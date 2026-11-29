@@ -427,22 +427,22 @@ def build_events(opts, sentences):
 
 
 # ───────────────────────── camera ─────────────────────────
-SHOT = {  # a -> b ; d = distance in eye-distances, yaw deg, py camera height, ty target height, roll deg
+SHOT = {  # framing kept at shoulders-up on purpose (side angles + wide = lingerie exposure); a -> b ; d = distance in eye-distances, yaw deg, py camera height, ty target height, roll deg
     'xclose': ({'d': 7, 'yaw': 14, 'py': .2, 'ty': -.55, 'roll': -3}, {'d': 5.8, 'yaw': 8, 'py': .15, 'ty': -.5, 'roll': -1}),
     'close': ({'d': 8, 'yaw': 16, 'py': -.2, 'ty': -.6, 'roll': 2}, {'d': 6.8, 'yaw': 22, 'py': -.25, 'ty': -.58, 'roll': 3}),
     'face': ({'d': 10.5, 'yaw': -12, 'py': .25, 'ty': -.85, 'roll': 0}, {'d': 9.2, 'yaw': -6, 'py': .2, 'ty': -.8, 'roll': 0}),
-    'medium': ({'d': 13.5, 'yaw': 18, 'py': .5, 'ty': -1.0, 'roll': -1}, {'d': 12, 'yaw': 10, 'py': .4, 'ty': -.95, 'roll': 0}),
-    'wide': ({'d': 18, 'yaw': -36, 'py': .9, 'ty': -1.3, 'roll': 0}, {'d': 12, 'yaw': -14, 'py': .4, 'ty': -.95, 'roll': 1}),
-    'orbit': ({'d': 20, 'yaw': 42, 'py': 1.2, 'ty': -1.35, 'roll': -2}, {'d': 12, 'yaw': -8, 'py': .35, 'ty': -.9, 'roll': 0}),
+    'medium': ({'d': 12, 'yaw': 12, 'py': .45, 'ty': -.9, 'roll': -1}, {'d': 11, 'yaw': 6, 'py': .4, 'ty': -.88, 'roll': 0}),
+    'wide': ({'d': 15, 'yaw': -16, 'py': .7, 'ty': -1.0, 'roll': 0}, {'d': 11, 'yaw': -6, 'py': .4, 'ty': -.85, 'roll': 1}),
+    'orbit': ({'d': 14, 'yaw': 30, 'py': .9, 'ty': -1.0, 'roll': -2}, {'d': 10.5, 'yaw': -6, 'py': .35, 'ty': -.85, 'roll': 0}),
     'low': ({'d': 11, 'yaw': 26, 'py': -.75, 'ty': -.85, 'roll': -6}, {'d': 10, 'yaw': 20, 'py': -.65, 'ty': -.8, 'roll': -6}),
     'high': ({'d': 12, 'yaw': -10, 'py': 1.6, 'ty': -.9, 'roll': 2}, {'d': 10.5, 'yaw': -4, 'py': 1.3, 'ty': -.85, 'roll': 1}),
-    'dutch': ({'d': 13, 'yaw': -32, 'py': .7, 'ty': -.8, 'roll': 9}, {'d': 15, 'yaw': -38, 'py': .8, 'ty': -.9, 'roll': 10}),
+    'dutch': ({'d': 11, 'yaw': -20, 'py': .6, 'ty': -.75, 'roll': 9}, {'d': 12.5, 'yaw': -24, 'py': .7, 'ty': -.8, 'roll': 10}),
     'crash': ({'d': 10, 'yaw': 0, 'py': .1, 'ty': -.5, 'roll': 0}, {'d': 5.3, 'yaw': 0, 'py': .05, 'ty': -.42, 'roll': 0}),
     'push': ({'d': 9.5, 'yaw': -10, 'py': .15, 'ty': -.6, 'roll': 0}, {'d': 5.4, 'yaw': 0, 'py': .1, 'ty': -.45, 'roll': -1}),
     'pull': ({'d': 6, 'yaw': 16, 'py': .2, 'ty': -.55, 'roll': 2}, {'d': 9, 'yaw': 4, 'py': .2, 'ty': -.65, 'roll': 0}),
-    'whip': ({'d': 11, 'yaw': -60, 'py': .3, 'ty': -.8, 'roll': -4}, {'d': 10, 'yaw': 12, 'py': .25, 'ty': -.8, 'roll': 2}),
-    'profile': ({'d': 11, 'yaw': 68, 'py': .2, 'ty': -.75, 'roll': 0}, {'d': 10, 'yaw': 58, 'py': .15, 'ty': -.75, 'roll': 0}),
-    'pullout': ({'d': 9, 'yaw': 0, 'py': .2, 'ty': -.8, 'roll': 0}, {'d': 20, 'yaw': -26, 'py': 1.0, 'ty': -1.3, 'roll': -3}),
+    'whip': ({'d': 10, 'yaw': -40, 'py': .3, 'ty': -.75, 'roll': -4}, {'d': 9.5, 'yaw': 10, 'py': .25, 'ty': -.75, 'roll': 2}),
+    'profile': ({'d': 8, 'yaw': 55, 'py': .2, 'ty': -.5, 'roll': 0}, {'d': 7.5, 'yaw': 48, 'py': .15, 'ty': -.5, 'roll': 0}),
+    'pullout': ({'d': 9, 'yaw': 0, 'py': .2, 'ty': -.8, 'roll': 0}, {'d': 15, 'yaw': -16, 'py': .8, 'ty': -1.0, 'roll': -3}),
 }
 EASE = {'crash': 'out', 'whip': 'out'}
 DYN_CYCLE = ['xclose', 'wide', 'close', 'orbit', 'push', 'low', 'face', 'dutch', 'xclose', 'medium', 'high', 'close', 'push', 'whip']
