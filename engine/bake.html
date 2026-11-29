@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#111}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// BRAWL bake: retarget Mixamo FBX clips onto any humanoid skeleton -> compact pose pack
+import * as THREE from 'three';
+import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const Q=()=>new THREE.Quaternion(),V=()=>new THREE.Vector3();
+const wq=(o,q=Q())=>o.getWorldQuaternion(q),wp=(o,v=V())=>o.getWorldPosition(v);
+const FPS=30;
+const SRC_BONES=['Hips','Spine','Spine1','Spine2','Neck','Head','LeftShoulder','LeftArm','LeftForeArm','LeftHand','RightShoulder','RightArm','RightForeArm','RightHand','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase','RightUpLeg','RightLeg','RightFoot','RightToeBase'];
+const DIR_CHILD={Hips:'Spine',Spine:'Spine1',Spine1:'Spine2',Spine2:'Neck',Neck:'Head',LeftShoulder:'LeftArm',LeftArm:'LeftForeArm',LeftForeArm:'LeftHand',LeftHand:'LeftHandMiddle1',
+ RightShoulder:'RightArm',RightArm:'RightForeArm',RightForeArm:'RightHand',RightHand:'RightHandMiddle1',LeftUpLeg:'LeftLeg',LeftLeg:'LeftFoot',LeftFoot:'LeftToeBase',RightUpLeg:'RightLeg',RightLeg:'RightFoot',RightFoot:'RightToeBase'};
+
+/* ---------------- target skeleton analysis ---------------- */
+const stripName=n=>n.replace(/^mixamorig\d*[:_]?/i,'').replace(/^(CC_Base_|J_Bip_|Bip0?1[ _]?|DEF[-_]|ORG[-_]|Armature[_|:]?)/i,'').replace(/[_.]\d+$/,'').replace(/_\d+$/,'');
+function sideOf(raw){const n=stripName(raw);
+ if(/left/i.test(n)||/(^|[^a-zA-Z])[lL]([^a-zA-Z]|$)/.test(n)||/^l(?=[A-Z])/.test(n)||/[._ ][lL]$/.test(n))return 'L';
+ if(/right/i.test(n)||/(^|[^a-zA-Z])[rR]([^a-zA-Z]|$)/.test(n)||/^r(?=[A-Z])/.test(n)||/[._ ][rR]$/.test(n))return 'R';
+ return null}
+const FINGER=/thumb|index|middle|ring|pinky|little|finger|carpal|digit/i;
+const HELPER=/twist|roll|helper|share|ik|pole|target|end$|nub|tip|bend_?bck|_bck|_fwd|_in$|_out$|knee_|kneeback|corrective|adj|_aux|jnt_|cloth|breast|hair|skirt|tail/i;
+function ancestors(b){const a=[];let p=b.parent;while(p){a.push(p);p=p.parent}return a}
+function lca(a,b){const A=new Set([a,...ancestors(a)]);let x=b;while(x&&!A.has(x))x=x.parent;return x}
+function pathDown(from,to){const p=[];let x=to;while(x&&x!==from){p.unshift(x);x=x.parent}return x===from?p:null}
+
+function analyze(root){
+ const bones=[];root.traverse(o=>{if(o.isBone)bones.push(o)});
+ if(!bones.length)throw new Error('В модели нет скелета (костей)');
+ const nm=b=>stripName(b.name).toLowerCase();
+ const pickSide=(cands)=>{const L=cands.filter(b=>sideOf(b.name)==='L'),R=cands.filter(b=>sideOf(b.name)==='R');return{L,R}};
+ const shallow=arr=>arr.sort((a,b)=>ancestors(a).length-ancestors(b).length);
+ // hands / feet / head
+ let hands=bones.filter(b=>/hand|wrist/.test(nm(b))&&!FINGER.test(b.name)&&!HELPER.test(stripName(b.name)));
+ let feet=bones.filter(b=>/foot|ankle/.test(nm(b))&&!/toe|ball/.test(nm(b))&&!HELPER.test(stripName(b.name)));
+ let heads=bones.filter(b=>/head/.test(nm(b))&&!/end|top|nub|tip|headtop|forehead/.test(nm(b)));
+ const hs=pickSide(hands),fs=pickSide(feet);
+ if(!hs.L.length||!hs.R.length||!fs.L.length||!fs.R.length||!heads.length)throw new Error('Не нашёл руки/ноги/голову в скелете: '+bones.slice(0,40).map(b=>b.name).join(', '));
+ const lH=shallow(hs.L)[0],rH=shallow(hs.R)[0],lF=shallow(fs.L)[0],rF=shallow(fs.R)[0],head=shallow(heads)[0];
+ const hips=lca(lca(lF,rF),head);
+ const M={};M.Hips=hips;M.Head=head;
+ // spine
+ const sp=(pathDown(hips,head)||[]).slice(0,-1);
+ const necks=sp.filter(b=>/neck/.test(nm(b)));
+ const neck=necks[0]||(sp.length>1?sp[sp.length-1]:null);
+ const spine=neck?sp.slice(0,sp.indexOf(neck)):sp;
+ if(neck)M.Neck=neck;
+ if(spine.length){M.Spine=spine[0];M.Spine2=spine[spine.length-1];if(spine.length>=3)M.Spine1=spine[Math.floor(spine.length/2)];}
+ // limbs
+ const limb=(end,isArm,side)=>{
+  const top=lca(end,isArm?head:(side==='L'?rF:lF));let ch=(pathDown(top,end)||[]).filter(b=>b===end||!HELPER.test(stripName(b.name)));
+  const P=b=>wp(b);
+  if(isArm){
+   // chain: [clavicle?, upper, fore..., hand]
+   if(ch.length<3)return null;
+   const hand=ch[ch.length-1];let start=0;let clav=null;
+   if(ch.length>=4){clav=ch[0];start=1}
+   const upper=ch[start];const mid=P(upper).add(P(hand)).multiplyScalar(.5);
+   let fore=null,best=1e9;for(const b of ch.slice(start+1,-1)){const d=P(b).distanceTo(mid);if(d<best){best=d;fore=b}}
+   return{clav,upper,fore,hand}}
+  else{
+   if(ch.length<3)return null;
+   const foot=ch[ch.length-1],upper=ch[0];const mid=P(upper).add(P(foot)).multiplyScalar(.5);
+   let knee=null,best=1e9;for(const b of ch.slice(1,-1)){const d=P(b).distanceTo(mid);if(d<best){best=d;knee=b}}
+   let toe=null;let x=foot;for(let k=0;k<3&&x;k++){const c=x.children.filter(o=>o.isBone&&!HELPER.test(stripName(o.name)));if(!c.length)break;x=c.find(o=>/toe|ball/.test(nm(o)))||c[0];toe=x;if(/toe|ball/.test(nm(x)))break}
+   return{upper,knee,foot,toe}}};
+ for(const [S,side,hand,foot] of [['Left','L',lH,lF],['Right','R',rH,rF]]){
+  const a=limb(hand,true,side),l=limb(foot,false,side);
+  if(!a||!l)throw new Error('Не разобрал цепочку руки/ноги '+side);
+  if(a.clav)M[S+'Shoulder']=a.clav;M[S+'Arm']=a.upper;if(a.fore)M[S+'ForeArm']=a.fore;M[S+'Hand']=a.hand;
+  M[S+'UpLeg']=l.upper;if(l.knee)M[S+'Leg']=l.knee;M[S+'Foot']=l.foot;if(l.toe)M[S+'ToeBase']=l.toe;
+ }
+ // hand direction child (middle finger or farthest child)
+ const handChild=h=>{const kids=[];h.traverse(o=>{if(o.isBone&&o!==h)kids.push(o)});const mid=kids.find(o=>/middle|mid/i.test(o.name)&&o.parent===h)||kids.find(o=>/middle|mid/i.test(o.name));
+  if(mid)return mid;let far=null,d=0;h.children.filter(o=>o.isBone).forEach(o=>{const dd=wp(o).distanceTo(wp(h));if(dd>d){d=dd;far=o}});return far};
+ M._LeftHandMiddle1=handChild(M.LeftHand);M._RightHandMiddle1=handChild(M.RightHand);
+ return {M,bones};
+}
+
+/* ---------------- loading ---------------- */
+async function loadModel(url){
+ if(/\.fbx$/i.test(url)){const g=await new FBXLoader().loadAsync(url);return{scene:g,anims:g.animations}}
+ const g=await new GLTFLoader().loadAsync(url);return{scene:g.scene,anims:g.animations};
+}
+function toBindPose(root){root.updateMatrixWorld(true)} // node default TRS is used as rest (skeleton.pose() breaks rigs with transformed armature parents)
+
+/* source (mixamo) */
+async function loadSource(file){
+ const g=await new FBXLoader().loadAsync('/anims/'+file);
+ const clip=g.animations[0];
+ const B={};g.traverse(o=>{if(o.isBone){const k=stripName(o.name);if(!B[k])B[k]=o}});
+ // normalize track names to bone uuids via renamed bones
+ g.traverse(o=>{if(o.isBone)o.name=stripName(o.name)});
+ clip.tracks.forEach(t=>{const [b,...rest]=t.name.split('.');t.name=stripName(b)+'.'+rest.join('.')});
+ return{g,clip,B};
+}
+
+/* ---------------- retarget ---------------- */
+let T=null; // target data
+window.prepare=async(modelUrl)=>{
+ const {scene}=await loadModel(modelUrl);
+ toBindPose(scene);
+ const {M,bones}=analyze(scene);
+ // reference source rest from the first anim's skeleton (all Mixamo files share T-pose rest)
+ const ref=await loadSource('Jab_Cross_2.fbx');
+ ref.g.updateMatrixWorld(true);
+ // facing & up of target
+ const up=V().set(0,1,0);
+ const lr=wp(M.LeftUpLeg).sub(wp(M.RightUpLeg));lr.y=0;
+ const fwdT=V().crossVectors(lr,up).normalize(); // forward of target
+ const lrS=wp(ref.B.LeftUpLeg).sub(wp(ref.B.RightUpLeg));lrS.y=0;const fwdS=V().crossVectors(lrS,up).normalize();
+ const G=Q().setFromUnitVectors(fwdS,fwdT); // source-canonical -> target world
+ const Gi=G.clone().invert();
+ const names=SRC_BONES.filter(n=>M[n]);
+ const tgtRestW={},srcRestW={},C={};
+ for(const n of names){
+  tgtRestW[n]=wq(M[n]);srcRestW[n]=wq(ref.B[n]);
+  const ch=DIR_CHILD[n];let tb=null,sb=null;
+  if(ch){tb=M[ch]||M['_'+ch];sb=ref.B[ch]}
+  if(tb&&sb){const dT=wp(tb).sub(wp(M[n])).normalize();const dS=wp(sb).sub(wp(ref.B[n])).applyQuaternion(G).normalize();
+   C[n]=Q().setFromUnitVectors(dT,dS)}else C[n]=Q();
+ }
+ // scale: leg length
+ const legT=wp(M.LeftUpLeg).distanceTo(wp(M.LeftFoot))+(M.LeftLeg?0:0),legS=wp(ref.B.LeftUpLeg).distanceTo(wp(ref.B.LeftFoot));
+ const hipT=wp(M.Hips),hipS=wp(ref.B.Hips);
+ const box=new THREE.Box3().setFromObject(scene);const height=box.max.y-box.min.y;
+ T={fwdT,scene,M,names,G,Gi,tgtRestW,srcRestW,C,k:legT/legS,hipT,hipS,height,floor:box.min.y,
+    restLocal:Object.fromEntries(names.map(n=>[n,M[n].quaternion.clone()])),hipsRestLocalPos:M.Hips.position.clone()};
+ window.__T=T;
+ return {mapping:Object.fromEntries(names.map(n=>[n,M[n].name])),height,bones:bones.length,unmapped:SRC_BONES.filter(n=>!M[n])};
+};
+
+function bakeClip(src,{fps=FPS}={}){
+ const {g,clip,B}=src;const mixer=new THREE.AnimationMixer(g);const act=mixer.clipAction(clip);act.play();
+ const n=Math.max(2,Math.round(clip.duration*fps)+1);const names=T.names;
+ const quats=new Float32Array(n*names.length*4),hips=new Float32Array(n*3),root=new Float32Array(n*2);
+ const order=names.slice().sort((a,b)=>ancestors(T.M[a]).length-ancestors(T.M[b]).length);
+ const idx=Object.fromEntries(names.map((nm,i)=>[nm,i]));
+ let root0=null;
+ const D=Q(),tmp=Q(),pw=Q();
+ for(let f=0;f<n;f++){
+  mixer.setTime(Math.min(clip.duration,f/fps));g.updateMatrixWorld(true);
+  // reset target mapped bones to rest
+  names.forEach(nm=>T.M[nm].quaternion.copy(T.restLocal[nm]));T.M.Hips.position.copy(T.hipsRestLocalPos);T.scene.updateMatrixWorld(true);
+  for(const nm of order){
+   const sb=B[nm];if(!sb)continue;
+   // D = G * (Qs * Rs^-1) * G^-1   (world delta, expressed in target frame)
+   D.copy(wq(sb,tmp)).multiply(T.srcRestW[nm].clone().invert());D.premultiply(T.G).multiply(T.Gi);
+   const want=D.clone().multiply(T.C[nm]).multiply(T.tgtRestW[nm]);
+   const b=T.M[nm];b.parent.getWorldQuaternion(pw);
+   b.quaternion.copy(pw.invert().multiply(want));
+   b.updateMatrixWorld(true);
+  }
+  // hips position (world delta, scaled), strip horizontal into root
+  const sh=wp(B.Hips).sub(T.hipS);// source canonical delta (cm)
+  if(!root0)root0=sh.clone();
+  const hor=V(sh.x-root0.x,0,sh.z-root0.z);
+  const vert=V(root0.x,sh.y,root0.z); // keep initial horizontal offset, vertical motion
+  const dw=vert.applyQuaternion(T.G).multiplyScalar(T.k);
+  const want=T.hipT.clone().add(dw);
+  const hp=T.M.Hips.parent;hp.updateMatrixWorld(true);const lp=hp.worldToLocal(want.clone());
+  hips.set([lp.x,lp.y,lp.z],f*3);
+  // root in source canonical: forward = +z, lateral = +x ; normalized by source hip height
+  root.set([hor.z/T.hipS.y,hor.x/T.hipS.y],f*2);
+  names.forEach((nm,i)=>{const q=T.M[nm].quaternion;quats.set([q.x,q.y,q.z,q.w],(f*names.length+i)*4)});
+ }
+ mixer.stopAllAction();
+ return{n,fps,quats,hips,root,dur:clip.duration};
+}
+function b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+window.bakeAll=async(files)=>{
+ const out={fps:FPS,bones:T.names.map(n=>({role:n,name:T.M[n].name})),height:T.height,floor:T.floor,hipH:T.hipT.y-T.floor,yaw:Math.atan2(T.fwdT.x,T.fwdT.z),clips:{}};
+ for(const f of files){const src=await loadSource(f);const r=bakeClip(src);
+  const q=new Int16Array(r.quats.length);for(let i=0;i<q.length;i++)q[i]=Math.round(Math.max(-1,Math.min(1,r.quats[i]))*32767);
+  out.clips[f.replace(/\.fbx$/i,'')]={n:r.n,dur:r.dur,q:b64(new Uint8Array(q.buffer)),hips:Array.from(r.hips,x=>+x.toFixed(4)),root:Array.from(r.root,x=>+x.toFixed(4))};
+ }
+ return JSON.stringify(out);
+};
+window.ready=true;
+</script></body></html>
