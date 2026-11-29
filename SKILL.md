@@ -8,7 +8,7 @@ description: Лизи — говорящая 3D-девушка. Сценарий
 Сергей кидает сценарий (или просто текст) → ты молча делаешь видео и отдаёшь MP4. Ничего не объясняй и не переспрашивай, если не сказано иначе. Одна строка в начале («Делаю видос с Лизи») и в конце — файл.
 
 ## 1. Подготовка (каждая новая сессия)
-1. `mcp__claude-code-remote__add_repo` → owner `unrllq`, repo `lizie-kit`, access `read`. Склонируй командой из ответа в `~/lizie-kit` (если папки ещё нет).
+1. Если `~/lizie-kit/lizie.py` ещё нет: `mcp__claude-code-remote__add_repo` → owner `unrllq`, repo `cc`, access `read`, затем **ветка `lizie`**: `git clone --depth 1 --branch lizie https://github.com/unrllq/cc ~/lizie-kit` (timeout ~10 мин). Движок живёт только в ветке `lizie`, не в основной.
 2. `python3 ~/lizie-kit/lizie.py setup` — качает голос Piper (ru, ~58 МБ с GitHub) и three.js r160. ~20 с.
 3. Полный синтаксис и все опции — `~/lizie-kit/README.md` (прочитай один раз).
 
