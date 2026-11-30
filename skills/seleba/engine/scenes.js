@@ -270,10 +270,18 @@ SCENES.stack = async (s, b) => {
 };
 
 // =============== DESKTOP (desktop-os) — a SaaS desktop: windows with analytics, agent chat, revenue, terminal, clips, toasts ===============
-function bloom(x, w, h) { const tb = tones(C.accent2), ta = tones(C.accent); const g = x.createRadialGradient(w / 2, h * .6, 0, w / 2, h * .6, w * .75); g.addColorStop(0, '#ffffff'); g.addColorStop(.55, tb[4] + '88'); g.addColorStop(1, tb[3]); x.fillStyle = g; x.fillRect(0, 0, w, h);
-  x.save(); x.translate(w / 2, h * .56); x.globalCompositeOperation = 'multiply'; const cs = [[tb[3], tb[1]], [ta[3], ta[1]], [tb[4], tb[2]], [tb[2], tb[0]]];
-  for (let k = 0; k < 9; k++) { x.save(); x.rotate((-160 + k * 40) * Math.PI / 180); const sc = 1.25 - (k % 3) * .12; x.scale(sc * 1.2, sc * 1.2); const gg = x.createLinearGradient(0, -40, 360, 60); gg.addColorStop(0, cs[k % 4][0]); gg.addColorStop(1, cs[k % 4][1]);
-    x.globalAlpha = .7; x.fillStyle = gg; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(120, -60, 260, -40, 360, 30); x.bezierCurveTo(260, 60, 120, 70, 0, 0); x.fill(); x.restore(); } x.restore(); }
+// system wallpaper (iOS-like): soft mesh of large blurred colour fields, no shapes; tinted by the episode palette; cached
+let WALL = null;
+function wallpaper(x, w, h) {
+  if (!WALL) { const c = document.createElement('canvas'); c.width = w / 4; c.height = h / 4; const g = c.getContext('2d'); const cw = c.width, chh = c.height;
+    const shift = (hex, dh) => { const c = new THREE.Color(hex), o = {}; c.getHSL(o); return '#' + new THREE.Color().setHSL((o.h + dh + 1) % 1, Math.min(1, o.s * 1.05), o.l).getHexString(); };
+    const tb = tones(C.accent2), ta = tones(shift(C.accent2, .11)).map((v, i) => i == 1 ? v : v), tc = tones(shift(C.accent2, -.08));
+    const base = g.createLinearGradient(0, 0, cw * .3, chh); base.addColorStop(0, tb[1]); base.addColorStop(1, tb[0]); g.fillStyle = base; g.fillRect(0, 0, cw, chh);
+    [[.15, .2, .75, tc[3]], [.85, .15, .7, ta[3]], [.75, .9, .8, ta[1]], [.2, .95, .6, tb[2]], [.5, .45, .55, tb[4]]].forEach(([fx, fy, r, cc]) => {
+      const gr = g.createRadialGradient(fx * cw, fy * chh, 0, fx * cw, fy * chh, r * cw); gr.addColorStop(0, cc + 'cc'); gr.addColorStop(1, cc + '00'); g.fillStyle = gr; g.fillRect(0, 0, cw, chh); });
+    const big = document.createElement('canvas'); big.width = w; big.height = h; const bx = big.getContext('2d'); bx.filter = 'blur(40px) saturate(1.15)'; bx.drawImage(c, -60, -60, w + 120, h + 120); WALL = big; }
+  x.drawImage(WALL, 0, 0);
+}
 function win(x, X, Y, w, h, title, hue, p) { x.save(); x.globalAlpha = p; x.translate(X + w / 2, Y + h / 2); const sc = .94 + .06 * p; x.scale(sc, sc); x.translate(-w / 2, -h / 2 + (1 - p) * 12);
   x.shadowColor = 'rgba(0,0,0,.28)'; x.shadowBlur = 60; x.shadowOffsetY = 24; rr(x, 0, 0, w, h, 12); x.fillStyle = '#fafafb'; x.fill(); x.shadowColor = 'transparent';
   x.save(); rr(x, 0, 0, w, h, 12); x.clip(); x.fillStyle = '#f1f2f4'; x.fillRect(0, 0, w, 52); x.restore();
@@ -284,7 +292,7 @@ SCENES.desktop = async (s, b) => {
   bgc(s, '#000'); const ws = items(b.items).length ? items(b.items) : [{type: 'analytics', t: 'Pulse Analytics'}, {type: 'chat', t: 'Agent Studio', msgs: [{from: 'me', t: 'How is MRR?'}, {from: 'ai', t: 'MRR is $84,230, up 6.2% month over month.'}]}];
   const hues = {analytics: 214, chat: 268, revenue: 152, terminal: 220, media: 336, notes: 24};
   return async (T, lt) => {
-    setCam([0, 0, Z_PX], [0, 0, 0]); const x = C2D; if (b.wallpaper !== false && !arr(b.under).length) bloom(x, W, H); b._slots = b._slots || {};
+    setCam([0, 0, Z_PX], [0, 0, 0]); const x = C2D; if (b.wallpaper !== false && !arr(b.under).length) wallpaper(x, W, H); b._slots = b._slots || {};
     x.fillStyle = 'rgba(238,240,244,.86)'; x.fillRect(0, H - 64, W, 64); x.fillStyle = 'rgba(0,0,0,.08)'; x.fillRect(0, H - 64, W, 1);
     txt(x, PLAN.product || 'Seleba Cloud', 70, H - 36, '500 17px "Inter Tight"', '#191a1d'); txt(x, 'All systems normal', 70, H - 15, '400 15px "Inter Tight"', 'rgba(25,26,29,.62)'); x.fillStyle = '#10b981'; x.beginPath(); x.arc(52, H - 32, 6, 0, 7); x.fill();
     ws.forEach((wi, k) => { const hu = hues[wi.type] || 214; const cx = 820 + k * 62; const g = x.createLinearGradient(cx, H - 52, cx + 40, H - 12); g.addColorStop(0, `hsl(${hu} 95% 66%)`); g.addColorStop(1, `hsl(${hu + 28} 85% 40%)`); x.fillStyle = g; rr(x, cx, H - 52, 40, 40, 10); x.fill();
