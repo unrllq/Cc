@@ -1,0 +1,20 @@
+{
+ "title": "AI GURU",
+ "theme": "acid",
+ "brand": "Seleba", "cta": "EP 004", "links": ["Dubai", "Toilet", "Business", "Contact"],
+ "music": "upbeat",
+ "voice": {"engine": "auto"},
+ "beats": [
+  {"say": "Блядь, каждый второй теперь эксперт по нейросетям.", "scene": "host", "media": "clip:host_lambo_b", "title": ["AI", "experts"], "titleAt": ["эксперт", "нейросет"], "label": "Ep 004 · AI guru"},
+  {"say": "Вчера продавал тапки на маркетплейсе, сегодня продаёт курс по искусственному интеллекту.", "scene": "morph", "media": "clip:host_lambo_c", "lead": "SHOES", "trail": "AI"},
+  {"say": "Курс по промптам. Курс по агентам. Курс по тому, как продавать курсы.", "scene": "cloth", "items": [{"t": "Prompt pro", "media": "clip:host_lambo_d", "desc": "How to say please to a robot.", "tags": ["9 990 RUB"]}, {"t": "Agent boss", "media": "clip:host_toilet_a", "desc": "Your bot will work, you will sleep.", "tags": ["29 990 RUB"]}, {"t": "Course of courses", "media": "clip:host_lambo_e", "desc": "Sell this course to sell courses.", "tags": ["99 990 RUB"]}]},
+  {"say": "И я подумала: а чем я хуже?", "scene": "host", "media": "clip:host_toilet_b", "start": 2},
+  {"say": "Открываю ноутбук прямо в туалете и пишу нейросети: сделай мне курс на миллион.", "scene": "keyboard", "title": "MAKE ME RICH", "sub": "PROMPT MODE"},
+  {"say": "Через пять минут у меня есть лендинг, отзывы и три тысячи учеников. Правда, все они боты.", "scene": "desktop", "items": [{"type": "revenue", "t": "Revenue", "value": 3000, "prefix": "", "suffix": " students", "label": "Students", "delta": "+3000 today", "at": "лендинг"}, {"type": "chat", "t": "Agent Studio", "msgs": [{"from": "me", "t": "Are they real people?"}, {"from": "ai", "t": "Define real."}], "at": "учеников"}, {"type": "toast", "app": "Stripe", "t": "0 payments", "body": "All students are bots", "at": "боты"}]},
+  {"say": "Реклама орёт на каждом углу.", "scene": "led", "items": ["AI GURU", "x100 INCOME", "NO CODE", "LAST SEATS", "BUY NOW"]},
+  {"say": "Лента забита такими же гуру до бесконечности.", "scene": "fisheye", "title": "Infinite gurus"},
+  {"say": "Итог эксперимента? Ноль рублей.", "scene": "squash", "title": ["ZERO."]},
+  {"say": "Зато нейросеть теперь продаёт курс про меня.", "scene": "host", "media": "clip:host_lambo_monkey", "title": ["Sold", "out"], "titleAt": ["продаёт", "меня"]},
+  {"say": "", "dur": 3.5, "scene": "end", "title": ["AI guru", "Ep 004"], "sub": "To be continued"}
+ ]
+}

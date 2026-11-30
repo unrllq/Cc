@@ -17,6 +17,24 @@ export const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; r
 // ---------- design tokens ----------
 export const C = {paper: '#f3f1ec', ink: '#0b0b0b', cream: '#f7f3ee', red: '#f2140c', teal: '#62c8d4', orange: '#e6511b', blue: '#2a2df4',
   neon: '#3b8fef', lilac: '#b9a6ff', grey: '#4e4e50', fog: '#e9e9ec', white: '#ffffff', black: '#000000', table: '#090a08', lime: '#d2e82e', muted: 'rgba(11,11,11,.55)'};
+// ---- episode theme: one palette per video, every scene reads it ----
+// PLAN.theme: preset name or {paper, ink, accent, accent2, dark}. accent = main signal colour (helix/end fields, transitions,
+// keyboard keys, neon, LED, liquid glow); accent2 = interaction colour (cursor disc, chart, chat bubbles, folder tint); dark = deep field.
+export const THEMES = {
+  signal: {paper: '#f3f1ec', ink: '#0b0b0b', accent: '#f2140c', accent2: '#2a2df4', dark: '#4e4e50'},
+  teal:   {paper: '#eef3f3', ink: '#0b1416', accent: '#62c8d4', accent2: '#e6511b', dark: '#0b2f3a'},
+  acid:   {paper: '#f4f4ee', ink: '#0b0b0b', accent: '#d2e82e', accent2: '#2a2df4', dark: '#151515'},
+  pink:   {paper: '#f7eef2', ink: '#14070d', accent: '#ff3fa4', accent2: '#3b8fef', dark: '#2b1020'},
+  money:  {paper: '#f3f0e6', ink: '#0c0904', accent: '#ffcf7a', accent2: '#16a34a', dark: '#1a1408'},
+  lilac:  {paper: '#f1effa', ink: '#0b0c10', accent: '#b9a6ff', accent2: '#e6511b', dark: '#2b2f45'},
+  orange: {paper: '#f5f1ec', ink: '#111215', accent: '#e6511b', accent2: '#2a2df4', dark: '#1a1b1f'},
+  noir:   {paper: '#ededed', ink: '#0b0b0b', accent: '#0b0b0b', accent2: '#f2140c', dark: '#111111'},
+};
+{ const th = typeof PLAN.theme === 'object' ? {...THEMES.signal, ...PLAN.theme} : (THEMES[PLAN.theme] || THEMES.signal);
+  Object.assign(C, {paper: th.paper, ink: th.ink, accent: th.accent, accent2: th.accent2, dark: th.dark}); }
+// tints of a colour for glows (neon / LED / liquid): [-2 darkest … +2 lightest]
+export function tones(hex) { const c = new THREE.Color(hex); const hsl = {}; c.getHSL(hsl);
+  return [-.32, -.18, 0, .16, .3].map(d => '#' + new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s * (d < 0 ? 1 : .8)), Math.max(.05, Math.min(.92, hsl.l + d))).getHexString()); }
 export const col = c => (c && C[c]) || c || C.ink;
 export const FT = {anton: 'Anton', outfit: '800 1px Outfit', tight: '"Inter Tight"', inter: 'Inter', mono: '"JetBrains Mono"', serif: '"Instrument Serif"', arch: '"Archivo Black"'};
 const isDark = c => { const h = col(c).replace('#', ''); if (h.length < 6) return false; const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16); return (r * .3 + g * .59 + b * .11) < 140; };
@@ -165,7 +183,7 @@ window.renderAt = async function (f) {
   const extra = await UPD(T, lt, left); if (typeof extra === 'string') ovh += extra;
   C2D.restore();
   const pick = j => BEATS[j].tr || TR_CYCLE[j % TR_CYCLE.length];
-  const tc = j => col(BEATS[j].trColor || (j % 2 ? C.ink : C.red));
+  const tc = j => col(BEATS[j].trColor || (j % 2 ? C.ink : C.accent));
   const wOut = cl(1 - left / .28), wIn = cl(1 - lt / .28);
   if (wOut > 0 && k < BEATS.length - 1 && pick(k) !== 'cut') ovh += TRANS(pick(k), eio(wOut), k, false, tc(k));
   if (wIn > 0 && k > 0 && pick(k - 1) !== 'cut') ovh += TRANS(pick(k - 1), 1 - eio(wIn), k, true, tc(k - 1));

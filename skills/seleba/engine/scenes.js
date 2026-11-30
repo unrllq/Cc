@@ -2,7 +2,7 @@
 // format-morph, cloth-works-gallery, helix-ribbon-hero, folding-card-reel, frosted-folder-lookbook, neon-pulse, led-badges,
 // rubber-band (kinetic stretch) text, squash-text, liquid-chrome, case-stack-scroll, desktop-os, mechanical-keyboard,
 // fisheye card grid, project-workflow cards. Host = Seleba's clips, never cut out.
-import {THREE, RoundedBoxGeometry, SCENES, PLAN, W, H, FPS, CAM, C2D, C, col, fgFor, M, cl, lerp, eo, eio, quint, spring, hash, lat, esc,
+import {THREE, RoundedBoxGeometry, SCENES, PLAN, W, H, FPS, CAM, C2D, C, col, fgFor, tones, M, cl, lerp, eo, eio, quint, spring, hash, lat, esc,
   img, cover, rr, txt, drawMedia, mediaPlane, cardPlane, canvasTex, frameUrl, aspectOf, setCam, Z_PX, at, wordT, arr, items, rise, pill, mono, frame} from './core.js';
 
 const HOSTS = ['clip:host_lambo_b', 'clip:host_lambo_c', 'clip:host_lambo_d', 'clip:host_lambo_e', 'clip:host_toilet_a', 'clip:host_toilet_b', 'clip:host_crowd_kiss', 'clip:host_lambo_monkey'];
@@ -28,7 +28,7 @@ SCENES.host = async (s, b) => {
 // =============== MORPH (format-morph) — media box morphs 9:16 → 16:9 → 1:1, words pushed apart ===============
 const RAT = r => { const [a, c] = String(r).split(':').map(Number); return a / c || 1; };
 SCENES.morph = async (s, b) => {
-  const bg = col(b.bg || C.grey); bgc(s, bg); const ref = b.media || HOSTS[0];
+  const bg = col(b.bg || C.dark); bgc(s, bg); const ref = b.media || HOSTS[0];
   const stages = arr(b.stages || ['9:16', '16:9', '1:1']).map((r, k) => [RAT(r), [4, -3, 0, 2][k % 4]]);
   const lead = lat(b.lead || 'SELE').toUpperCase(), trail = lat(b.trail || 'BA').toUpperCase(); const fg = col(b.color || '#fff');
   const MH = 640, MW = 700; const fit = r => { let w = MW, h = w / r; if (h > MH) { h = MH; w = h * r; } return [w, h]; };
@@ -77,7 +77,7 @@ SCENES.cloth = async (s, b) => {
 
 // =============== HELIX (helix-ribbon-hero) — name + portrait on a flat field, a ribbon of clips spirals up through it ===============
 SCENES.helix = async (s, b) => {
-  const bg = col(b.bg || C.red), fg = col(b.color || C.cream); bgc(s, bg);
+  const bg = col(b.bg || C.accent), fg = col(b.color || fgFor(b.bg || C.accent)); bgc(s, bg);
   const refs = refsOf(b, 12); const per = 7, dTh = Math.PI * 2 / per, R0 = 4.4, segH = R0 * dTh / 1.5, rise0 = segH * 1.34 / per;
   const grp = new THREE.Group(); const screw = new THREE.Group(); grp.add(screw); s.add(grp);
   const segs = refs.map((ref, k) => { const m0 = mediaPlane(ref, 1.5, 1, {start: k * .9}); const g = new THREE.CylinderGeometry(R0, R0, segH, 16, 1, true, k * dTh, dTh * .985);
@@ -120,7 +120,7 @@ SCENES.reel = async (s, b) => {
 
 // =============== FOLDER (frosted-folder-lookbook) — translucent folder on a dark table opens, prints slide out ===============
 SCENES.folder = async (s, b) => {
-  const tint = col(b.tint || C.teal); s.background = canvasTex(1024, 576, (x, w, h) => { x.fillStyle = C.table; x.fillRect(0, 0, w, h); const g = x.createRadialGradient(w / 2, h * .47, 10, w / 2, h * .47, w * .5); g.addColorStop(0, 'rgba(98,200,212,.16)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+  const tint = col(b.tint || C.accent2); s.background = canvasTex(1024, 576, (x, w, h) => { x.fillStyle = C.table; x.fillRect(0, 0, w, h); const g = x.createRadialGradient(w / 2, h * .47, 10, w / 2, h * .47, w * .5); g.addColorStop(0, 'rgba(98,200,212,.16)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
   const list = (items(b.items).length ? items(b.items) : refsOf(b, 4).map(m => ({media: m}))).slice(0, 4).map((it, k) => ({media: it.media || HOSTS[k], t: it.t || ['Shell Jacket', 'Dubai Look', 'Toilet Office', 'Fan Club'][k], code: it.code || 'Look 0' + (k + 1), detail: it.detail || ''}));
   const fh = 6.6, fw = fh * .75; const g = new THREE.Group(); s.add(g);
   const back = new THREE.Mesh(new RoundedBoxGeometry(fw, fh, .05, 4, .1), new THREE.MeshStandardMaterial({color: '#0a3440', roughness: .5})); g.add(back);
@@ -151,7 +151,7 @@ SCENES.folder = async (s, b) => {
 // =============== NEON (neon-pulse) — one word, pulse ripples outward from the centre ===============
 SCENES.neon = async (s, b) => {
   bgc(s, b.bg || C.black); const word = lat(arr(b.title)[0] || 'seleba').toLowerCase();
-  const P = {blue: ['#a7a6a7', '#80a6e8', '#3b8fef', '#393bd9', '#1915ac'], pink: ['#b8a6ad', '#ffa6d2', '#ff3fa4', '#d9396b', '#ac1554'], lime: ['#a9ab9f', '#d8ff9a', '#9bef3b', '#5bd939', '#2aac15'], orange: ['#aca59f', '#ffc38a', '#ff8a2a', '#e6511b', '#ac2f15']}[b.palette || 'blue'];
+  const NP = {blue: ['#a7a6a7', '#80a6e8', '#3b8fef', '#393bd9', '#1915ac'], pink: ['#b8a6ad', '#ffa6d2', '#ff3fa4', '#d9396b', '#ac1554'], lime: ['#a9ab9f', '#d8ff9a', '#9bef3b', '#5bd939', '#2aac15'], orange: ['#aca59f', '#ffc38a', '#ff8a2a', '#e6511b', '#ac2f15']}; const tn = tones(C.accent); const P = b.palette ? NP[b.palette] : ['#a7a6a7', tn[4], tn[2], tn[1], tn[0]];
   return (T, lt) => {
     setCam([0, 0, Z_PX], [0, 0, 0]);
     const x = C2D; x.save(); x.translate(960, 540); x.transform(1.47, 0, -Math.tan(23 * Math.PI / 180), 1, 0, 0);
@@ -171,7 +171,7 @@ SCENES.neon = async (s, b) => {
 // =============== LED (led-badges) — pile of gunmetal LED bars scrolling messages ===============
 SCENES.led = async (s, b) => {
   bgc(s, b.bg || C.black); const msgs = items(b.items).map(m => m.t); if (!msgs.length) msgs.push('SELEBA', 'NEW DROP', 'HI', 'ONLINE', 'MADE IN TOILET', '24/7', 'HELLO');
-  const COLS = ['#ff1f3c', '#2f74ff', '#ffaa22', '#1ff09c', '#2f6cff', '#bf36ff', '#62f52a'];
+  const tA = tones(C.accent), tB = tones(C.accent2); const COLS = b.multicolor ? ['#ff1f3c', C.accent2, '#ffaa22', '#1ff09c', '#2f6cff', '#bf36ff', '#62f52a'] : [tA[2], tB[2], tA[3], tB[3], tA[2], tB[2], tA[3]];
   const BARS = [[268, 137, -18, 366, 76, 0], [432, 190, 11.5, 358, 75, 1], [392, 287, 30, 326, 66, 0], [277, 369, 10.5, 350, 70, 0], [302, 466, 2, 318, 76, 0], [252, 574, 22, 342, 57, 1], [527, 427, -68.5, 328, 64, 1]];
   const sc = 1.5 / 100; const grp = new THREE.Group(); s.add(grp);
   const bars = BARS.slice(0, Math.max(3, Math.min(7, msgs.length))).map(([x0, y0, a, l, h, inv], k) => { const g = new THREE.Group(); const L = l * sc, Hh = h * sc;
@@ -239,7 +239,7 @@ void main(){vec2 p=v*uRes/uRes.y*(uCols/4.);float t=uTime*.05;float e=.003;float
 vec3 n=normalize(vec3((h0-hx)/e*.55,(h0-hy)/e*.55,1.));vec3 r=reflect(vec3(0.,0.,-1.),n);vec3 c=room(r);c=mix(c*.92,vec3(1.),pow(1.-n.z,2.)*.15);c*=.75+.25*smoothstep(.2,.8,h0);gl_FragColor=vec4(c,1.);}`;
 const LIQP = {lilac: ['#b9a6ff', '#2b2f45', '#0b0c10'], gold: ['#ffcf7a', '#4a3410', '#0c0904'], mercury: ['#dfe6ee', '#3a3f46', '#08090b'], teal: ['#62c8d4', '#0b2f3a', '#04090b'], red: ['#ff6a5e', '#4a0d0a', '#0c0403']};
 SCENES.liquid = async (s, b) => {
-  const P = LIQP[b.palette || 'lilac'] || LIQP.lilac; const u = {uRes: {value: new THREE.Vector2(W, H)}, uTime: {value: 0}, uCols: {value: 4}, uGlow: {value: new THREE.Color(P[0])}, uDeep: {value: new THREE.Color(P[1])}, uGround: {value: new THREE.Color(P[2])}};
+  const P = b.palette ? (LIQP[b.palette] || LIQP.lilac) : [C.accent, tones(C.accent)[0], '#07080a']; const u = {uRes: {value: new THREE.Vector2(W, H)}, uTime: {value: 0}, uCols: {value: 4}, uGlow: {value: new THREE.Color(P[0])}, uDeep: {value: new THREE.Color(P[1])}, uGround: {value: new THREE.Color(P[2])}};
   const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({uniforms: u, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,.999,1.);}', fragmentShader: LIQ, depthWrite: false}));
   q.frustumCulled = false; s.add(q); const lines = arr(b.title || 'Poured, not painted.');
   return (T, lt) => { u.uTime.value = 12 + T; setCam([0, 0, Z_PX], [0, 0, 0]);
@@ -265,13 +265,13 @@ SCENES.stack = async (s, b) => {
     return frame(b, C.ink) + `<div style="position:absolute;left:44px;top:50%;transform:translateY(-50%);color:${C.ink}"><div>${mono(front % list.length + 1 + '\\' + list.length, {fs: 15})}</div><div style="margin-top:8px;font:500 30px 'Inter Tight';letter-spacing:-.01em">${esc(it.cat || it.t || '')}</div></div>
       <div style="position:absolute;right:44px;top:50%;transform:translateY(-50%);font:500 30px 'Inter Tight';color:${C.ink}">${esc(b.right || list.length + ' projects')}</div>
       <div style="position:absolute;left:44px;bottom:84px;line-height:1.45">${mono(b.tagline || 'Filed by type.', {fs: 15})}<br>${mono(b.tagline2 || 'United by quality.', {fs: 15})}</div>
-      <div style="position:absolute;left:${1180 + Math.sin(lt * 1.3) * 60}px;top:${520 + Math.cos(lt) * 30}px;width:110px;height:110px;margin:-55px;border-radius:50%;background:${C.blue};color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font:500 13px/1.25 'JetBrains Mono';letter-spacing:.06em;text-transform:uppercase;transform:scale(${lift});box-shadow:0 10px 30px -10px rgba(42,45,244,.7)">${esc(b.cursor || 'View project')}</div>`;
+      <div style="position:absolute;left:${1180 + Math.sin(lt * 1.3) * 60}px;top:${520 + Math.cos(lt) * 30}px;width:110px;height:110px;margin:-55px;border-radius:50%;background:${C.accent2};color:${fgFor(C.accent2)};display:flex;align-items:center;justify-content:center;text-align:center;font:500 13px/1.25 'JetBrains Mono';letter-spacing:.06em;text-transform:uppercase;transform:scale(${lift});box-shadow:0 10px 30px -10px rgba(42,45,244,.7)">${esc(b.cursor || 'View project')}</div>`;
   };
 };
 
 // =============== DESKTOP (desktop-os) — a SaaS desktop: windows with analytics, agent chat, revenue, terminal, clips, toasts ===============
-function bloom(x, w, h) { const g = x.createRadialGradient(w / 2, h * .6, 0, w / 2, h * .6, w * .75); g.addColorStop(0, '#dbe8ff'); g.addColorStop(.55, '#c4d6f5'); g.addColorStop(1, '#a9bfe6'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-  x.save(); x.translate(w / 2, h * .56); x.globalCompositeOperation = 'multiply'; const cs = [['#60a5fa', '#1d4ed8'], ['#818cf8', '#4f46e5'], ['#38bdf8', '#0284c7'], ['#3b82f6', '#1e40af']];
+function bloom(x, w, h) { const tb = tones(C.accent2), ta = tones(C.accent); const g = x.createRadialGradient(w / 2, h * .6, 0, w / 2, h * .6, w * .75); g.addColorStop(0, '#ffffff'); g.addColorStop(.55, tb[4] + '88'); g.addColorStop(1, tb[3]); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.save(); x.translate(w / 2, h * .56); x.globalCompositeOperation = 'multiply'; const cs = [[tb[3], tb[1]], [ta[3], ta[1]], [tb[4], tb[2]], [tb[2], tb[0]]];
   for (let k = 0; k < 9; k++) { x.save(); x.rotate((-160 + k * 40) * Math.PI / 180); const sc = 1.25 - (k % 3) * .12; x.scale(sc * 1.2, sc * 1.2); const gg = x.createLinearGradient(0, -40, 360, 60); gg.addColorStop(0, cs[k % 4][0]); gg.addColorStop(1, cs[k % 4][1]);
     x.globalAlpha = .7; x.fillStyle = gg; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(120, -60, 260, -40, 360, 30); x.bezierCurveTo(260, 60, 120, 70, 0, 0); x.fill(); x.restore(); } x.restore(); }
 function win(x, X, Y, w, h, title, hue, p) { x.save(); x.globalAlpha = p; x.translate(X + w / 2, Y + h / 2); const sc = .94 + .06 * p; x.scale(sc, sc); x.translate(-w / 2, -h / 2 + (1 - p) * 12);
@@ -288,7 +288,7 @@ SCENES.desktop = async (s, b) => {
     x.fillStyle = 'rgba(238,240,244,.86)'; x.fillRect(0, H - 64, W, 64); x.fillStyle = 'rgba(0,0,0,.08)'; x.fillRect(0, H - 64, W, 1);
     txt(x, PLAN.product || 'Seleba Cloud', 70, H - 36, '500 17px "Inter Tight"', '#191a1d'); txt(x, 'All systems normal', 70, H - 15, '400 15px "Inter Tight"', 'rgba(25,26,29,.62)'); x.fillStyle = '#10b981'; x.beginPath(); x.arc(52, H - 32, 6, 0, 7); x.fill();
     ws.forEach((wi, k) => { const hu = hues[wi.type] || 214; const cx = 820 + k * 62; const g = x.createLinearGradient(cx, H - 52, cx + 40, H - 12); g.addColorStop(0, `hsl(${hu} 95% 66%)`); g.addColorStop(1, `hsl(${hu + 28} 85% 40%)`); x.fillStyle = g; rr(x, cx, H - 52, 40, 40, 10); x.fill();
-      if (T >= at(b, wi.at, k, ws.length)) { x.fillStyle = '#2f74ff'; rr(x, cx + 12, H - 7, 16, 4, 2); x.fill(); } });
+      if (T >= at(b, wi.at, k, ws.length)) { x.fillStyle = C.accent2; rr(x, cx + 12, H - 7, 16, 4, 2); x.fill(); } });
     txt(x, '9:42', W - 30, H - 36, '400 17px "Inter Tight"', '#191a1d', 'right'); txt(x, '30.11.2026', W - 30, H - 14, '400 15px "Inter Tight"', '#191a1d', 'right');
     const POS = [[150, 90, 1000, 640], [760, 200, 980, 640], [380, 300, 900, 560], [1000, 110, 760, 520]];
     let toast = '';
@@ -301,14 +301,14 @@ SCENES.desktop = async (s, b) => {
         K.forEach(([l, v, d], i) => { const cx = 30 + i * ((w - 60) / K.length); x.strokeStyle = 'rgba(0,0,0,.09)'; x.lineWidth = 1; rr(x, cx, ty + 96, (w - 60) / K.length - 12, 110, 10); x.stroke(); txt(x, l, cx + 16, ty + 124, '400 15px "Inter Tight"', 'rgba(25,26,29,.62)');
           txt(x, v, cx + 16, ty + 160, '600 28px "Inter Tight"', '#191a1d'); txt(x, d, cx + 16, ty + 188, '500 14px "Inter Tight"', /^[−-]/.test(String(d)) ? '#dc2626' : '#16a34a'); });
         const cy = ty + 240, chh = h - cy - 30; x.strokeStyle = 'rgba(0,0,0,.06)'; for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(30, cy + chh * i / 4); x.lineTo(w - 30, cy + chh * i / 4); x.stroke(); }
-        const shown = Math.floor(48 * eo(lt2 / 1.2)); x.beginPath(); for (let i = 0; i < shown; i++) x.lineTo(30 + i / 47 * (w - 60), cy + chh * (.85 - .25 * hash(i) - i / 48 * .55)); x.strokeStyle = '#2f74ff'; x.lineWidth = 3; x.stroke(); }
+        const shown = Math.floor(48 * eo(lt2 / 1.2)); x.beginPath(); for (let i = 0; i < shown; i++) x.lineTo(30 + i / 47 * (w - 60), cy + chh * (.85 - .25 * hash(i) - i / 48 * .55)); x.strokeStyle = C.accent2; x.lineWidth = 3; x.stroke(); }
       else if (wi.type === 'revenue') { const v = lerp(+wi.from || 0, +wi.value || 84230, 1 - Math.pow(1 - cl(lt2 / 1.1), 4)); txt(x, wi.label || 'MRR', 30, ty + 50, '400 17px "Inter Tight"', 'rgba(25,26,29,.62)');
         txt(x, (wi.prefix ?? '$') + Math.round(v).toLocaleString('en-US') + (wi.suffix || ''), 30, ty + 120, '600 64px "Inter Tight"', '#191a1d'); txt(x, wi.delta || '+6.2%', 30, ty + 156, '500 20px "Inter Tight"', '#16a34a');
-        [42, 46, 45, 51, 55, 58, 61, 63, 68, 72, 79, 84].forEach((bv, i) => { const bh = bv / 84 * (h - ty - 230) * eo((lt2 - i * .03) / .7); x.fillStyle = i == 11 ? '#2f74ff' : 'rgba(47,116,255,.35)'; rr(x, 30 + i * ((w - 60) / 12), h - 40 - bh, (w - 60) / 12 - 8, Math.max(1, bh), 3); x.fill(); }); }
+        [42, 46, 45, 51, 55, 58, 61, 63, 68, 72, 79, 84].forEach((bv, i) => { const bh = bv / 84 * (h - ty - 230) * eo((lt2 - i * .03) / .7); x.fillStyle = i == 11 ? C.accent2 : C.accent2 + '59'; rr(x, 30 + i * ((w - 60) / 12), h - 40 - bh, (w - 60) / 12 - 8, Math.max(1, bh), 3); x.fill(); }); }
       else if (wi.type === 'chat') { let yy = ty + 40; items(wi.msgs).forEach((m, i) => { const mt = .3 + i * 1.1; if (lt2 < mt) return; const me = m.from === 'me'; x.font = '400 19px "Inter Tight"';
           let full = lat(m.t); if (!me) full = full.slice(0, Math.floor(full.length * cl((lt2 - mt) / .9))); const words = full.split(' '); const lines = []; let cur = ''; for (const wd of words) { if (x.measureText(cur + ' ' + wd).width > w * .62 && cur) { lines.push(cur); cur = wd; } else cur = cur ? cur + ' ' + wd : wd; } lines.push(cur);
           const bw = Math.max(...lines.map(l => x.measureText(l).width)) + 32, bh = lines.length * 28 + 20; const bx = me ? w - 30 - bw : 30;
-          if (me) { x.fillStyle = '#2f74ff'; rr(x, bx, yy, bw, bh, 14); x.fill(); } lines.forEach((l, j) => txt(x, l, bx + 16, yy + 32 + j * 28, '400 19px "Inter Tight"', me ? '#fff' : '#191a1d'));
+          if (me) { x.fillStyle = C.accent2; rr(x, bx, yy, bw, bh, 14); x.fill(); } lines.forEach((l, j) => txt(x, l, bx + 16, yy + 32 + j * 28, '400 19px "Inter Tight"', me ? '#fff' : '#191a1d'));
           yy += bh + 14; }); }
       else if (wi.type === 'terminal') { x.fillStyle = '#0c0d10'; x.fillRect(0, ty, w, h - ty); let yy = ty + 34; let budget = lt2 * 40;
         arr(wi.lines || ['$ help']).forEach(l => { if (budget <= 0) return; const sh = lat(l).slice(0, Math.floor(budget)); budget -= l.length + 6; txt(x, sh, 24, yy, '400 18px "JetBrains Mono"', String(l).startsWith('$') ? '#34d399' : '#d6d9df'); yy += 28; }); }
@@ -321,7 +321,7 @@ SCENES.desktop = async (s, b) => {
 
 // =============== KEYBOARD (mechanical-keyboard) — aluminium board types a word; smart display + keystroke chips ===============
 SCENES.keyboard = async (s, b) => {
-  bgc(s, b.bg || C.white); const word = lat(arr(b.title)[0] || 'SELEBA').toUpperCase(); const U = .228; const acc = col(b.color || C.orange);
+  bgc(s, b.bg || C.white); const word = lat(arr(b.title)[0] || 'SELEBA').toUpperCase(); const U = .228; const acc = col(b.color || C.accent);
   const rowsDef = ['`1234567890-=', 'QWERTYUIOP[]\\', 'ASDFGHJKL;\'', 'ZXCVBNM,./']; const grp = new THREE.Group(); s.add(grp); const keys = {};
   const CW = 16.3 * U, CD = 6.6 * U;
   const chs = new THREE.Mesh(new RoundedBoxGeometry(CW, .06, CD, 6, .03), M.alu()); chs.position.y = -.015; grp.add(chs);
@@ -394,7 +394,7 @@ SCENES.workflow = async (s, b) => {
 
 // =============== END — flat red field, name rises out of blur and splits, ( TO BE CONTINUED ) ===============
 SCENES.end = async (s, b) => {
-  const bg = col(b.bg || C.red), fg = col(b.color || C.cream); bgc(s, bg); const lines = arr(b.title || ['Seleba', 'Ep 001']);
+  const bg = col(b.bg || C.accent), fg = col(b.color || fgFor(b.bg || C.accent)); bgc(s, bg); const lines = arr(b.title || ['Seleba', 'Ep 001']);
   return (T, lt) => { setCam([0, 0, Z_PX], [0, 0, 0]); const D = dur(b); const split = eio((lt - (D - 1.4)) / .9) * 1500; const fade = cl((lt - (D - .7)) / .7);
     return frame(b, fg) + `<div style="position:absolute;left:0;right:0;top:50%;transform:translateY(-55%);text-align:center;font:400 ${b.size || 250}px/.95 Anton;text-transform:uppercase;color:${fg}">
       ${lines.map((l, k) => `<div style="transform:translateX(${k % 2 ? -split : split}px)">${rise(l, T, b.s + .15 + k * .3)}</div>`).join('')}</div>
