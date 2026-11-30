@@ -30,6 +30,9 @@
 | `items` | список элементов сцены (см. таблицу) |
 | `bg`, `color` | фон и цвет текста бита, только из палитры эпизода: `paper ink accent accent2 dark white black` (или `#hex`, если очень нужно) |
 | `tr`, `trColor` | переход в следующую сцену: `wipe` `rise` `fade` `cut`; цвет шторки |
+| `under` | слои ПОД основной сценой: `[{"scene":"liquid", …параметры той сцены}]` — фон на весь кадр; у основы пропадает свой фон |
+| `over` | слои ПОВЕРХ: `[{"scene":"fisheye","rect":[x,y,w,h] или "slot:N","from":"слово","transparent":true}]` — картинка в картинке; `slot:N` = тело окна N сцены `desktop` (окно `{"type":"slot"}`); `from` — когда «открывается»; `transparent` — без фона (клавиатура парит над столом) |
+| `veil` | 0–1: полупрозрачная бумага между фоновым слоем и основой (чтобы читался текст) |
 | `sfx` | звук на начало фразы: hit whoosh pop glitch ding riser bass cash type |
 | `gap`, `dur`, `hold` | пауза после фразы; длина немого бита; хвост последнего бита |
 
@@ -63,6 +66,7 @@
 - `{"type":"terminal","lines":["$ deploy seleba","✓ live"]}`
 - `{"type":"media","t":"Seleba.mp4","media":"clip:host_lambo_b"}`
 - `{"type":"notes","t":"Plan","lines":["buy lambo","rent lambo"]}`
+- `{"type":"slot","t":"Feed.app","pos":[260,100,1000,720]}` — пустое окно под вставку другого элемента через `over` + `rect:"slot:N"` (N — номер окна в `items`)
 - `{"type":"toast","app":"Bank","t":"Payment declined","body":"…"}`
 У каждого окна можно `at` и `pos:[x,y,w,h]`.
 

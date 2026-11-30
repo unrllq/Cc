@@ -284,7 +284,7 @@ SCENES.desktop = async (s, b) => {
   bgc(s, '#000'); const ws = items(b.items).length ? items(b.items) : [{type: 'analytics', t: 'Pulse Analytics'}, {type: 'chat', t: 'Agent Studio', msgs: [{from: 'me', t: 'How is MRR?'}, {from: 'ai', t: 'MRR is $84,230, up 6.2% month over month.'}]}];
   const hues = {analytics: 214, chat: 268, revenue: 152, terminal: 220, media: 336, notes: 24};
   return async (T, lt) => {
-    setCam([0, 0, Z_PX], [0, 0, 0]); const x = C2D; bloom(x, W, H);
+    setCam([0, 0, Z_PX], [0, 0, 0]); const x = C2D; if (b.wallpaper !== false && !arr(b.under).length) bloom(x, W, H); b._slots = b._slots || {};
     x.fillStyle = 'rgba(238,240,244,.86)'; x.fillRect(0, H - 64, W, 64); x.fillStyle = 'rgba(0,0,0,.08)'; x.fillRect(0, H - 64, W, 1);
     txt(x, PLAN.product || 'Seleba Cloud', 70, H - 36, '500 17px "Inter Tight"', '#191a1d'); txt(x, 'All systems normal', 70, H - 15, '400 15px "Inter Tight"', 'rgba(25,26,29,.62)'); x.fillStyle = '#10b981'; x.beginPath(); x.arc(52, H - 32, 6, 0, 7); x.fill();
     ws.forEach((wi, k) => { const hu = hues[wi.type] || 214; const cx = 820 + k * 62; const g = x.createLinearGradient(cx, H - 52, cx + 40, H - 12); g.addColorStop(0, `hsl(${hu} 95% 66%)`); g.addColorStop(1, `hsl(${hu + 28} 85% 40%)`); x.fillStyle = g; rr(x, cx, H - 52, 40, 40, 10); x.fill();
@@ -295,7 +295,8 @@ SCENES.desktop = async (s, b) => {
     for (let k = 0; k < ws.length; k++) { const wi = ws[k]; const t0 = at(b, wi.at, k, ws.length); if (T < t0) continue; const p = eo((T - t0) / .25); const lt2 = T - t0;
       if (wi.type === 'toast') { const q = eo(lt2 / .3); toast += `<div style="position:absolute;right:${24 - (1 - q) * 40}px;bottom:84px;opacity:${q};width:420px;padding:18px;border-radius:12px;background:rgba(246,247,249,.94);box-shadow:0 24px 60px -12px rgba(0,0,0,.28);font:400 17px 'Inter Tight';color:#191a1d">
           <div style="font-size:14px;opacity:.5">${esc(wi.app || 'System')}</div><div style="font-weight:600;margin-top:3px">${esc(wi.t)}</div><div style="opacity:.62;margin-top:3px">${esc(wi.body || '')}</div></div>`; continue; }
-      const [X, Y, w, h] = wi.pos || POS[k % 4]; const done = win(x, X, Y, w, h, wi.t || wi.type, hues[wi.type] || 214, p); const ty = 52;
+      const [X, Y, w, h] = wi.pos || POS[k % 4]; const done = win(x, X, Y, w, h, wi.t || wi.type, hues[wi.type] || 214, p); const ty = 52; b._slots[k] = [X + 2, Y + 54, w - 4, h - 56];
+      if (wi.type === 'slot') { x.fillStyle = '#0c0d10'; x.fillRect(2, 54, w - 4, h - 56); done(); continue; }
       if (wi.type === 'analytics') { txt(x, wi.title || 'Overview', 30, ty + 48, '600 28px "Inter Tight"', '#191a1d'); txt(x, wi.sub || 'Last 24 hours · all channels', 30, ty + 74, '400 16px "Inter Tight"', 'rgba(25,26,29,.62)');
         const K = wi.kpis || [['Views', '48.2k', '+12.4%'], ['Fans', '1.2M', '+0.6%'], ['Watch', '4m 12s', '−8s'], ['Haters', '38.1%', '−2.1%']];
         K.forEach(([l, v, d], i) => { const cx = 30 + i * ((w - 60) / K.length); x.strokeStyle = 'rgba(0,0,0,.09)'; x.lineWidth = 1; rr(x, cx, ty + 96, (w - 60) / K.length - 12, 110, 10); x.stroke(); txt(x, l, cx + 16, ty + 124, '400 15px "Inter Tight"', 'rgba(25,26,29,.62)');

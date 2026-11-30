@@ -146,17 +146,31 @@ export function frame(b, fg, o = {}) {
   return nav + foot;
 }
 
-// ---------- scene loop ----------
+// ---------- scene loop with layers ----------
+// A beat = main element + optional layers under / over it (bottom → top):
+//   "under": [{scene:"liquid", palette:…}]                    — full-frame backdrop; the main element loses its own background
+//   "over":  [{scene:"fisheye", rect:[x,y,w,h] | "slot:1", from:"word"}] — picture-in-picture: another element inside a window / screen
+//   layer opts: rect, transparent (no background inside rect), from (word/sec when it opens), radius
+// Every layer is rendered in order: its 3D, then its 2D canvas as a texture on top — so z-order is exact.
 export const SCENES = {};   // name → async (scene, beat, setPost) → (T, lt, left) → html | void
-let SCN = null, CUR = -1, UPD = null, POST = null;
+let LAYERS = [], CUR = -1;
 const BEATS = PLAN.beats;
+const TIMING = ['i', 's', 'e', 't0', 't1', 'words'];
+async function buildLayer(spec, isMain, idx) {
+  const s = new THREE.Scene(); s.environment = ENV; s.background = new THREE.Color(C.paper);
+  s.add(new THREE.AmbientLight(0xffffff, .55)); const dl = new THREE.DirectionalLight(0xfffaf5, 1.6); dl.position.set(2.4, 5.5, 4); s.add(dl);
+  const dl2 = new THREE.DirectionalLight(0xcce0fc, .6); dl2.position.set(-3, 4, -1); s.add(dl2);
+  const L = {spec, isMain, scn: s, post: null};
+  L.upd = await (SCENES[spec.scene] || SCENES.host)(s, spec, p => { L.post = p; });
+  if ((idx > 0 && !spec.rect) || spec.transparent) s.background = null;
+  return L;
+}
 async function build(k) {
-  if (SCN) SCN.traverse(o => { if (o.geometry) o.geometry.dispose(); });
-  SCN = new THREE.Scene(); SCN.environment = ENV; SCN.background = new THREE.Color(C.paper);
-  SCN.add(new THREE.AmbientLight(0xffffff, .55)); const dl = new THREE.DirectionalLight(0xfffaf5, 1.6); dl.position.set(2.4, 5.5, 4); SCN.add(dl);
-  const dl2 = new THREE.DirectionalLight(0xcce0fc, .6); dl2.position.set(-3, 4, -1); SCN.add(dl2);
-  const b = BEATS[k]; const fn = SCENES[b.scene] || SCENES.host; POST = null;
-  UPD = await fn(SCN, b, p => { POST = p; }); CUR = k;
+  for (const L of LAYERS) L.scn.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  const b = BEATS[k]; const tim = {}; TIMING.forEach(f => tim[f] = b[f]);
+  const specs = [...arr(b.under).map(l => ({...tim, frame: false, ...l, _role: 'under'})), {...b, _role: 'main'}, ...arr(b.over).map(l => ({...tim, frame: false, ...l, _role: 'over'}))];
+  LAYERS = []; for (let n = 0; n < specs.length; n++) LAYERS.push(await buildLayer(specs[n], specs[n]._role === 'main', n));
+  CUR = k;
 }
 // transitions in the same language: a solid ink/paper panel wipes across, a soft fade, or a hard cut
 function TRANS(tr, p, k, inn, color) {
@@ -174,23 +188,40 @@ const PQ = {}; const ORTHO = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 function postPass(name) { if (!PQ[name]) { const s = new THREE.Scene(); const m = new THREE.ShaderMaterial({uniforms: {t: {value: RT.texture}}, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader: POSTS[name].replace(/}$/, '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}')}); s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m)); PQ[name] = s; } return PQ[name]; }
 
+const C2T = new THREE.CanvasTexture(document.getElementById('c2d')); C2T.colorSpace = THREE.SRGBColorSpace;
+const C2Q = new THREE.Scene(); C2Q.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({map: C2T, transparent: true, toneMapped: false, depthTest: false})));
+function resolveRect(r, main) { if (!r) return null; if (typeof r === 'string' && r.startsWith('slot:')) return (main && main._slots && main._slots[+r.slice(5)]) || null; return r; }
 window.renderAt = async function (f) {
   const T = f / FPS; let k = 0; for (let i = 0; i < BEATS.length; i++) if (T >= BEATS[i].s) k = i;
   if (k !== CUR) await build(k);
   const b = BEATS[k]; const lt = T - b.s; const left = b.e - T;
-  PENDING = []; C2D.clearRect(0, 0, W, H); C2D.save();
-  let ovh = '';
-  const extra = await UPD(T, lt, left); if (typeof extra === 'string') ovh += extra;
-  C2D.restore();
+  let ovh = ''; R.autoClear = false; R.setRenderTarget(null); R.setClearColor(0x000000, 1); R.clear();
+  const mainSpec = LAYERS.find(L => L.isMain).spec;
+  for (const L of LAYERS) {
+    let rect = resolveRect(L.spec.rect, mainSpec); if (L.spec.rect && !rect) continue;
+    if (rect && L.spec.from !== undefined) { const p = eio((T - at(b, L.spec.from)) / .45); if (p <= 0) continue; rect = [rect[0], rect[1] + rect[3] * (1 - p), rect[2], rect[3] * p]; }
+    PENDING = []; C2D.clearRect(0, 0, W, H); C2D.save();
+    const sc = rect ? rect[3] / H : 1, ox = rect ? rect[0] + (rect[2] - W * sc) / 2 : 0, oy = rect ? rect[1] : 0;
+    if (rect) { C2D.beginPath(); C2D.rect(rect[0], rect[1], rect[2], rect[3]); C2D.clip(); C2D.translate(ox, oy); C2D.scale(sc, sc); }
+    if (L.isMain && b.veil) { C2D.fillStyle = col(b.veilColor || C.paper); C2D.globalAlpha = b.veil; C2D.fillRect(0, 0, W, H); C2D.globalAlpha = 1; }
+    CAM.aspect = rect ? rect[2] / rect[3] : W / H; CAM.updateProjectionMatrix();
+    const html = await L.upd(T, lt, left); C2D.restore();
+    await Promise.all(PENDING);
+    if (typeof html === 'string' && (L.isMain || rect)) ovh += rect ? `<div style="position:absolute;left:${rect[0]}px;top:${rect[1]}px;width:${rect[2]}px;height:${rect[3]}px;overflow:hidden"><div style="position:absolute;left:${ox - rect[0]}px;top:0;width:${W}px;height:${H}px;transform:scale(${sc});transform-origin:0 0">${html}</div></div>` : html;
+    const bgClear = () => { const bg = L.scn.background; if (bg && bg.isColor) { R.setClearColor(bg, 1); R.clear(true, true, false); } else R.clearDepth(); };
+    const toRect = () => { if (rect) { const gy = H - rect[1] - rect[3]; R.setViewport(rect[0], gy, rect[2], rect[3]); R.setScissor(rect[0], gy, rect[2], rect[3]); R.setScissorTest(true); } };
+    if (L.post) { R.setRenderTarget(RT); R.setViewport(0, 0, W, H); R.setScissorTest(false); if (L.scn.background && L.scn.background.isColor) { R.setClearColor(L.scn.background, 1); } else R.setClearColor(0, 0); R.clear();
+      R.render(L.scn, CAM); R.setRenderTarget(null); toRect(); R.clearDepth(); R.render(postPass(L.post.name), ORTHO); }
+    else { toRect(); bgClear(); R.render(L.scn, CAM); }
+    C2T.needsUpdate = true; R.setViewport(0, 0, W, H); R.setScissorTest(false); R.clearDepth(); R.render(C2Q, ORTHO);
+  }
+  CAM.aspect = W / H; CAM.updateProjectionMatrix();
   const pick = j => BEATS[j].tr || TR_CYCLE[j % TR_CYCLE.length];
   const tc = j => col(BEATS[j].trColor || (j % 2 ? C.ink : C.accent));
   const wOut = cl(1 - left / .28), wIn = cl(1 - lt / .28);
   if (wOut > 0 && k < BEATS.length - 1 && pick(k) !== 'cut') ovh += TRANS(pick(k), eio(wOut), k, false, tc(k));
   if (wIn > 0 && k > 0 && pick(k - 1) !== 'cut') ovh += TRANS(pick(k - 1), 1 - eio(wIn), k, true, tc(k - 1));
   OV.innerHTML = ovh;
-  await Promise.all(PENDING);
-  if (POST) { R.setRenderTarget(RT); R.render(SCN, CAM); R.setRenderTarget(null); R.render(postPass(POST.name), ORTHO); }
-  else R.render(SCN, CAM);
   return 1;
 };
 window.loadAll = async () => { await loadFonts(); await import('./scenes.js'); window.ready = true; };
