@@ -480,7 +480,7 @@ def sfx_bank():
     SFX['type'] = y
 
 
-SCENE_SFX = {'counter': 'cash', 'keyboard': 'type', 'pixels': 'glitch', 'phone': 'ding', 'chat': 'pop', 'end': 'bass', 'title': 'hit', 'vs': 'bass'}
+SCENE_SFX = {'desktop': 'ding', 'keyboard': 'type', 'led': 'glitch', 'neon': 'riser', 'squash': 'hit', 'end': 'bass', 'workflow': 'pop', 'folder': 'whoosh'}
 
 
 def music_bed(style, n, t_end):

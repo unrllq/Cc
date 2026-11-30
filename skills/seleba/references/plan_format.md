@@ -3,68 +3,69 @@
 ```json
 {
   "title": "THE FAKE REALITY EXPERIMENT",
+  "brand": "Seleba", "cta": "EP 003", "links": ["Dubai", "Toilet", "Business", "Contact"],
   "music": "upbeat",                 // upbeat | dark | industrial | trap | none (синтезированная подложка)
   "voice": {"engine": "auto", "voice_name": "ru-RU-Wavenet-A", "speed": 1.08, "gap": 0.22},
   "beats": [
-    {"say": "Блядь, какой же охуенный мир!", "scene": "host", "media": "clip:host_lambo_b", "title": ["FAKE", "REALITY"]},
-    {"say": "Каждая вторая живёт в Дубае…", "scene": "host_card", "tags": [{"t": "DUBAI", "at": "дубае"}]},
-    {"say": "", "dur": 3.5, "scene": "end", "title": ["THE FAKE REALITY", "EXPERIMENT"]}
+    {"say": "Блядь, какой же охуенный мир!", "scene": "host", "media": "clip:host_lambo_b", "title": ["Fake", "reality"], "label": "Dubai · 2026"},
+    {"say": "…", "scene": "morph", "media": "clip:host_lambo_c", "lead": "FA", "trail": "KE"},
+    {"say": "", "dur": 3.5, "scene": "end", "title": ["Fake reality", "Ep 003"]}
   ]
 }
 ```
 
 Бит = фраза закадра = сцена. Длина бита = длина озвучки фразы (+ `gap`). Бит без `say` держится `dur` секунд.
+`brand`, `cta`, `links` — тонкая навигация сверху на всех сценах (единая рамка). `"frame": false` на бите или плане убирает её.
 
 ## Общие поля бита
 | поле | что |
 |---|---|
 | `say` | текст закадра |
 | `scene` | тип сцены (ниже) |
-| `media` / `medias` | `clip:ИМЯ` (клип ведущей из `seleba.py clips` или файл `JOB/media/ИМЯ.mp4`), `img:файл.jpg` (из `JOB/media/`) |
-| `title` | строка или массив строк 3D-заголовка (латиница/английский) |
-| `titleAt` | массив слов/секунд, когда появляется каждая строка |
-| `tags` | брелоки: `[{"t":"DUBAI","at":"дубае","color":"blue"}]` |
-| `bg` | фон: `#hex`, `grad:pink|acid|blue|night|sunset|grey|red|mint`, `grad:#a:#b`, `poster`, `poster:#fff`, `streaks` |
-| `tr` | переход в следующую сцену: `bars` `iris` `flash` `glitch` `none` |
-| `chip` | маленькая плашка снизу слева (текст), `chipColor` |
+| `media` / `medias` | `clip:ИМЯ` (клип ведущей из `seleba.py clips` или `JOB/media/ИМЯ.mp4`), `img:файл.jpg` (из `JOB/media/`) |
+| `title` | строка или массив строк (латиница / английский) |
+| `titleAt` | слова/секунды появления строк |
+| `label` | мелкая моно-подпись снизу слева |
+| `items` | список элементов сцены (см. таблицу) |
+| `bg`, `color` | фон и цвет текста: имя токена (`paper ink cream red teal orange blue neon lilac grey fog white black table lime`) или `#hex` |
+| `tr`, `trColor` | переход в следующую сцену: `wipe` `rise` `fade` `cut`; цвет шторки |
 | `sfx` | звук на начало фразы: hit whoosh pop glitch ding riser bass cash type |
 | `gap`, `dur`, `hold` | пауза после фразы; длина немого бита; хвост последнего бита |
 
-`at` везде: слово (часть слова в нижнем регистре, как в `say`) → элемент появляется, когда это слово звучит; число → секунды от начала фразы; не указано → равномерно по фразе.
-Цвета: `hot pink acid lime blue red purple orange cyan white black` или `#hex`. Материалы: `chrome`, `chrome:#ffd1ec`, `puffy:pink`, `gloss:acid`, `glass:#fff`.
+`at`: слово (кусок слова в нижнем регистре, как в `say`) → появляется, когда слово звучит; число → секунды от начала фразы; нет → равномерно по фразе.
 
-## Сцены
-| scene | что на экране | параметры |
-|---|---|---|
-| `host` | клип ведущей на весь кадр, лёгкий наезд, 3D-заголовок и брелоки по краям | `media`, `title`, `titleAt`, `tags`, `start` (сек клипа) |
-| `host_card` | ведущая в 3D-карточке, брелоки на цепочках, камера облетает | `media`, `bg`, `title`, `tags` |
-| `title` | огромные хромовые/надутые слова, звёзды | `title`, `font` (climate/archivo/bagel/unbounded), `mat`, `sub`, `subAt`, `blobs:true`, `bg` |
-| `tags` | хром-плашка со словом или клип + брелоки на цепях | `title` или `media`, `tags`, `color` |
-| `phone` | 3D-айфон с клипом + всплывающие уведомления | `media`, `title`, `notes:[{t,icon,at,color}]`, `phoneColor` |
-| `cards` | карточки в стиле App Store | `cards:[{kicker,t,price,color,media,icon,at}]`, `title` |
-| `galaxy` | облако карточек-клипов вокруг слова | `medias`, `title` |
-| `counter` | хромовая цифра крутится | `from`, `to`, `prefix`, `suffix`, `title`, `at`, `dur` |
-| `chat` | пузыри переписки | `msgs:[{t, from:"me"|"them", at}]`, `title` |
-| `vs` | два клипа друг против друга, VS, счёт | `items:[{t,media},{t,media}]`, `score`, `scoreAt`, `vsAt` |
-| `pixels` | кадр рассыпается на 3D-пиксели | `media`, `title:[до, после]`, `breakWord` |
-| `ribbon` | гигантский текст + радужная лента | `title` (строки), `tags`, `color` |
-| `cloth` | ряд постеров-флагов колышется при прокрутке, заголовок меняется | `medias`, `names` |
-| `helix` | клипы на спирали-ленте, имя разъезжается | `medias`, `title:[строка1, строка2]`, `bg` |
-| `reel` | квадратные карточки перелистываются через шарнир | `medias`, `title`, `bg` |
-| `folder` | матовая папка открывается, снимки выезжают | `medias` (до 4), `title`, `sub`, `openAt` |
-| `neon` | пульсирующее неоновое слово | `title`, `color`, `sub` |
-| `led` | LED-бейджи с бегущей строкой | `items` (строки) |
-| `stretch` | слово тянется волной как резина + ряд кадров | `title`, `medias`, `color`, `bg` |
-| `squash` | буквы падают и сплющиваются | `title` (строки), `bg`, `color` |
-| `liquid` | жидкий хром на фоне + 3D-заголовок | `palette` (lilac/gold/mercury/pink/acid), `title`, `tags` |
-| `stack` | стопка карточек-клипов листается | `medias`, `items:[{t}]`, `right` |
-| `desktop` | рабочий стол, открываются окна | `items:[{t, media} или {t, big, sub}]`, `product` |
-| `morph` | рамка с клипом меняет формат 9:16→16:9→1:1, слова раздвигаются | `media`, `lead`, `trail`, `bg` |
-| `keyboard` | 3D-клавиатура печатает слово | `title`, `color` |
-| `fisheye` | бесконечная лента карточек с рыбьим глазом и RGB-сдвигом | `medias`, `title` |
-| `end` | финальная карточка | `title:[серия, эпизод]`, `sub` |
+## Сцены (все в одном стиле)
+| scene | компонент-референс | что на экране | параметры |
+|---|---|---|---|
+| `host` | — | Селеба на весь кадр, медленный наезд, заголовок Anton поднимается из размытия, в конце строки разъезжаются | `media`, `start`, `title`, `titleAt`, `size`, `label` |
+| `morph` | format-morph | рамка с клипом меняет формат 9:16 → 16:9 → 1:1, слова по бокам раздвигаются | `media`, `lead`, `trail`, `stages:["9:16","16:9","1:1"]`, `bg`, `color` |
+| `cloth` | cloth-works-gallery | ряд постеров-клипов колышется как ткань, большое название текущего, описание и теги справа, пилюля Index | `items:[{t, media, desc, tags}]`, `bg` |
+| `helix` | helix-ribbon-hero | красное поле, имя Anton + портрет между словами, лента клипов спиралью поднимается, строки разъезжаются | `title:[строка1, строка2]`, `portrait`, `medias`, `count`, `desc`, `bg`, `color` |
+| `reel` | folding-card-reel | квадратные карточки-клипы перелистываются через шарнир | `medias`, `title`, `bg` |
+| `folder` | frosted-folder-lookbook | матовая бирюзовая папка открывается, 4 снимка выезжают с подписями | `items:[{media, t, code, detail}]`, `title`, `sub`, `line`, `wordmark`, `openAt`, `tint` |
+| `neon` | neon-pulse | одно слово неоном, пульс от центра | `title`, `palette: blue|pink|lime|orange`, `sub` |
+| `led` | led-badges | куча LED-плашек с бегущими строками | `items` (строки) |
+| `stretch` | rubber-band text | огромное слово тянется волной + ряд из 5 карточек с подписями | `title`, `items:[{t, cat, media}]`, `bg`, `color` |
+| `squash` | squash-text | буквы падают, отскакивают и сплющиваются | `title` (строки), `titleAt`, `bg`, `color`, `size` |
+| `liquid` | liquid-chrome | жидкий металл, снизу моно-кикер и заголовок | `palette: lilac|gold|mercury|teal|red`, `kicker`, `title` |
+| `stack` | case-stack-scroll | стопка кейсов-клипов листается, слева категория, справа число, синий диск «View project» | `items:[{t, cat, media}]`, `right`, `tagline`, `tagline2`, `cursor` |
+| `desktop` | desktop-os | рабочий стол с окнами: цифры, графики, чат с ИИ, терминал, клип, уведомление | `items:[{type, t, at, …}]` (ниже) |
+| `keyboard` | mechanical-keyboard | алюминиевая клавиатура печатает слово, дисплей, чипы нажатых клавиш | `title` (слово), `sub` (на дисплее), `color` |
+| `fisheye` | fisheye card grid | бесконечная лента карточек-клипов, рыбий глаз и RGB по краям, пилюля в центре | `medias`, `title` |
+| `workflow` | project-workflow | карточки проекта всплывают: клиент, задача, заметки, подзадача, роли (без линий) | `items:[{kind: client|task|notes|subtask|role, t, sub, at}]` |
+| `end` | helix-ribbon-hero | красное поле, название поднимается и разъезжается, ( TO BE CONTINUED ) | `title:[серия, эпизод]`, `sub` |
+
+### Окна `desktop`
+- `{"type":"revenue","t":"Revenue","value":84230,"from":0,"prefix":"$","delta":"+6.2%","label":"MRR"}` — цифра крутится + столбики
+- `{"type":"analytics","t":"Pulse","kpis":[["Views","48.2k","+12%"],["Fans","1.2M","+0.6%"]]}` — KPI + рисующийся график
+- `{"type":"chat","t":"Agent Studio","msgs":[{"from":"me","t":"…"},{"from":"ai","t":"…"}]}` — ответ печатается
+- `{"type":"terminal","lines":["$ deploy seleba","✓ live"]}`
+- `{"type":"media","t":"Seleba.mp4","media":"clip:host_lambo_b"}`
+- `{"type":"notes","t":"Plan","lines":["buy lambo","rent lambo"]}`
+- `{"type":"toast","app":"Bank","t":"Payment declined","body":"…"}`
+У каждого окна можно `at` и `pos:[x,y,w,h]`.
 
 ## Ритм
-- Хук: `host` с `title`. Каждые 3–5 бит — снова ведущая (`host`/`host_card`/`phone`/`vs`).
-- Не две одинаковые сцены подряд; один и тот же клип не чаще раза в 4 бита (меняй `start`).
-- Короткие фразы (<1.2 с) лучше склеить с соседней.
+- Хук: `host` с `title`. Каждые 3–5 бит снова ведущая (`host`) или сцена, где она в карточках.
+- Не две одинаковые сцены подряд; один клип не чаще раза в 4 бита (меняй `start`).
+- Фразы короче 1.2 с лучше склеить с соседней.
