@@ -149,15 +149,20 @@ function bodyPose(F,tv){
  [[ARM.lU,ARM.lF,ARM.lH,1,G[0]],[ARM.rU,ARM.rF,ARM.rH,-1,G[1]]].forEach(([U,Fo,Hn,s,g])=>{if(!U||!Fo)return;
   const wob=Math.sin(tv*1.3+s)*.03;
   // upper arm: hang down, slightly out, lift forward when gesturing
-  const want=up.clone().multiplyScalar(-1).addScaledVector(side,s*(.16+g*.12)).addScaledVector(fwd,.05+g*.32).normalize();
+  const want=up.clone().multiplyScalar(-1).addScaledVector(side,s*(.3+g*.12)).addScaledVector(fwd,.07+g*.32).normalize();
   rotWorldQ(U,_qa.setFromUnitVectors(wp(Fo).sub(wp(U)).normalize(),want));U.updateMatrixWorld(true);
+  // keep the elbow outside the torso (no arm sinking into the body)
+  const chest=wp(ARM.sp2||ARM.sp1);
+  for(let it=0;it<6;it++){const lat=wp(Fo).sub(chest).dot(side)*s;if(lat>=.215)break;rotBoneWorld(U,fwd,s*.07);U.updateMatrixWorld(true)}
   // forearm: explicit direction (elbow bend forward + outward for open gesture)
-  const b=.22+g*1.05+wob;const fd=up.clone().multiplyScalar(-Math.cos(b)).addScaledVector(fwd,Math.sin(b)).addScaledVector(side,s*(.06+g*.38)).normalize();
+  const b=.22+g*1.05+wob;const fd=up.clone().multiplyScalar(-Math.cos(b)).addScaledVector(fwd,Math.sin(b)).addScaledVector(side,s*(.14+g*.38)).normalize();
   if(Hn){rotWorldQ(Fo,_qa.setFromUnitVectors(wp(Hn).sub(wp(Fo)).normalize(),fd));Fo.updateMatrixWorld(true);
    // hand: continue forearm with slight wrist extension, palm opens on gesture
    const kids=Hn.children.filter(o=>o.isBone);let tip=null,dd=0;kids.forEach(o=>{const d=wp(o).distanceTo(wp(Hn));if(d>dd){dd=d;tip=o}});
    if(tip){const hd=fd.clone().addScaledVector(up,.15*g).addScaledVector(side,s*.1).normalize();rotWorldQ(Hn,_qa.setFromUnitVectors(wp(tip).sub(wp(Hn)).normalize(),hd));}
-   rotBoneWorld(Hn,fd,s*g*.5*(G[2]>0?1:-1))}
+   rotBoneWorld(Hn,fd,s*g*.5*(G[2]>0?1:-1));
+   for(let it=0;it<6;it++){Hn.updateMatrixWorld(true);const hp=wp(Hn),lat=hp.clone().sub(chest).dot(side)*s,frontness=hp.clone().sub(chest).dot(fwd);
+    if(lat>=.19||frontness>.16)break;rotBoneWorld(Fo,fwd,s*.08);Fo.updateMatrixWorld(true)}}
  });
  model.updateMatrixWorld(true);
 }
