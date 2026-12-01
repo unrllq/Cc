@@ -7,10 +7,14 @@
 // LIZIE render engine — stateless per-frame renderer driven by plan.json (built by lizie.py)
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {BokehPass} from 'three/addons/postprocessing/BokehPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 const JOB=new URLSearchParams(location.search).get('job')||'';
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const easeOut=x=>1-Math.pow(1-clamp(x),3);
-let plan,W,H,renderer,scene,camera,model,mixer,out,ox,sub,sx;
+let plan,W,H,renderer,scene,camera,model,mixer,out,ox,sub,sx,LGT;
 const B={},morphMeshes=[];
 const BN={jaw:'CC_Base_JawRoot_040',head:'CC_Base_Head_038',lEye:'CC_Base_L_Eye_046',rEye:'CC_Base_R_Eye_045',teethL:'CC_Base_Teeth02_044'};
 const V=()=>new THREE.Vector3(),wp=(o,v=V())=>o.getWorldPosition(v);
@@ -59,7 +63,7 @@ window.setup=async()=>{
  const LI=LIGHTS[O.light]||LIGHTS.neon;renderer.toneMappingExposure=LI.exp;
  const hemi=new THREE.HemisphereLight(0xfff0f4,0x2a1a33,LI.hemi);scene.add(hemi);
  const mk=a=>{const l=new THREE.DirectionalLight(a[0],a[1]);scene.add(l);scene.add(l.target);return l};
- const keyL=mk(LI.key),fillL=mk(LI.fill),rimA=mk(LI.rimA),rimB=mk(LI.rimB);
+ const keyL=mk(LI.key),fillL=mk(LI.fill),rimA=mk(LI.rimA),rimB=mk(LI.rimB);LGT={hemi,keyL,fillL,rimA,rimB};
  sub=document.createElement('canvas');sub.width=W;sub.height=H;sx=sub.getContext('2d');
  out=document.createElement('canvas');out.width=W;out.height=H;ox=out.getContext('2d');
  const g=await new Promise((res,rej)=>new GLTFLoader().load('/kit/assets/lizie.glb',res,undefined,rej));
@@ -70,8 +74,10 @@ window.setup=async()=>{
   else if(/Occlusion/.test(n)){m.transparent=true;m.opacity=.55;m.depthWrite=false;o.renderOrder=4}
   else if(/Eyelash/.test(n)){m.transparent=true;m.depthWrite=false;m.alphaTest=.05;o.renderOrder=5}
   else if(n==='obj_default'){m.transparent=false;m.alphaTest=.4;m.depthWrite=true}
-  else if(n==='material'){m.transparent=false;m.alphaTest=.5}
-  if(/Skin/.test(n))m.roughness=.46;
+  else if(n==='material'||/Underwear/.test(n)){m.transparent=false;m.alphaTest=0;m.depthWrite=true;m.side=THREE.DoubleSide;
+   // original clothing kept, made fully opaque and pushed out slightly so the body never shows through
+   const g=o.geometry,P=g.attributes.position,N=g.attributes.normal;if(P&&N){for(let k=0;k<P.count;k++)P.setXYZ(k,P.getX(k)+N.getX(k)*.35,P.getY(k)+N.getY(k)*.35,P.getZ(k)+N.getZ(k)*.35);P.needsUpdate=true}}
+  if(/Skin/.test(n))m.roughness=plan.scene?.6:.46;
   if(o.morphTargetDictionary)morphMeshes.push(o)});
  for(const k in BN)B[k]=model.getObjectByName(BN[k]);
  ['jaw','head','lEye','rEye'].forEach(k=>B[k].userData.rest={q:B[k].quaternion.clone(),p:B[k].position.clone()});
@@ -88,11 +94,122 @@ window.setup=async()=>{
  rimA.position.copy(fc).addScaledVector(f.fwd,-d).addScaledVector(f.side,d*.45).addScaledVector(f.up,d*.5);
  rimB.position.copy(fc).addScaledVector(f.fwd,-d).addScaledVector(f.side,-d*.45).addScaledVector(f.up,d*.55);
  [keyL,fillL,rimA,rimB].forEach(x=>x.target.position.copy(fc));
+ if(plan.scene)await setupScene();
  // subtitle chunks
  const maxw=+O.subs_words||3;let ch=[];const words=plan.words;words.forEach(w=>{ch.push(w);if(ch.length>=maxw||/[.!?,;:…—]$/.test(w.w)){ch.forEach(x=>x.chunk=ch);ch=[]}});ch.forEach(x=>x.chunk=ch);
  try{await document.fonts.load('900 80px "Inter Display"')}catch(e){}
  return {n:plan.n,W,H,jawSign};
 };
+
+
+/* ================= SCENE MODE (location) ================= */
+let SC=null,liz=null,lizYaw0=0,colliders=[],composer=null,bokeh=null,ARM=null,hideTop=[];
+const ray=new THREE.Raycaster();
+const findBone=re=>{let r=null;model.traverse(o=>{if(!r&&o.isBone&&re.test(o.name))r=o});return r};
+async function setupScene(){
+ SC=await (await fetch('/kit/scenes/'+plan.scene+'/scene.json')).json();
+ const g=await new Promise((res,rej)=>new GLTFLoader().load('/kit/scenes/'+plan.scene+'/'+SC.glb,res,undefined,rej));
+ const env=g.scene;scene.add(env);env.updateMatrixWorld(true);
+ env.traverse(o=>{if(!o.isMesh)return;if((SC.hide||[]).some(h=>o.name.startsWith(h)))hideTop.push(o);if(!/SM_BG/.test(o.name))colliders.push(o)});
+ scene.background=new THREE.Color(0x0b0b0d);
+ liz=new THREE.Group();scene.add(liz);liz.add(model);model.updateMatrixWorld(true);
+ const bb=new THREE.Box3();model.traverse(o=>{if(o.isMesh&&/Skin_(Body|Leg|Head)/.test(o.material.name||''))bb.expandByObject(o)});
+ const h=bb.max.y-bb.min.y,c=bb.getCenter(V());
+ model.position.x-=c.x;model.position.z-=c.z;model.position.y-=bb.min.y;liz.scale.setScalar(1.68/h);liz.updateMatrixWorld(true);
+ const f=basis();lizYaw0=Math.atan2(f.fwd.x,f.fwd.z);
+ // outfit
+ const O=plan.opts;
+ if(O.outfit&&O.outfit!=='none'){const col={black:0x0c0c0f,white:0xe9e6e1,red:0x7a0f1c,beige:0xb9a48a,navy:0x16203a,grey:0x55565c,acid:0x9fd62a}[O.outfit]??0x121216;
+  model.traverse(o=>{if(!o.isMesh)return;const n=o.material.name||'';
+   if(/Skin_Body|Skin_Leg/.test(n)){const m=new THREE.MeshStandardMaterial({color:col,roughness:.97,metalness:0});m.name=n;o.material=m}
+   if(/Underwear|^material$|Nails/.test(n))o.visible=false})}
+ // body bones
+ ARM={lU:findBone(/L_Upperarm_\d+$/),lF:findBone(/L_Forearm_\d+$/),lH:findBone(/L_Hand_\d+$/),rU:findBone(/R_Upperarm_\d+$/),rF:findBone(/R_Forearm_\d+$/),rH:findBone(/R_Hand_\d+$/),
+  waist:findBone(/Waist_\d+$/),sp1:findBone(/Spine01_\d+$/),sp2:findBone(/Spine02_\d+$/)};
+ Object.values(ARM).forEach(b=>{if(b)b.userData.rest={q:b.quaternion.clone(),p:b.position.clone()}});
+ // lights tuned for interiors
+ const L=SC.light||{};LGT.hemi.color.set(L.hemi?L.hemi[0]:0xffeedd);LGT.hemi.groundColor.set(L.hemi?L.hemi[1]:0x5c4030);LGT.hemi.intensity=L.hemi?L.hemi[2]:.85;
+ LGT.keyL.color.set(0xfff2e6);LGT.keyL.intensity=1.35;LGT.fillL.intensity=.5;LGT.rimA.color.set(0xffc38a);LGT.rimA.intensity=1.1;LGT.rimB.color.set(0xa8c8ff);LGT.rimB.intensity=.7;
+ renderer.toneMappingExposure=(L.exposure||1);
+ // contact shadow
+ const cs=document.createElement('canvas');cs.width=cs.height=128;const cg=cs.getContext('2d');const rg=cg.createRadialGradient(64,64,2,64,64,62);rg.addColorStop(0,'rgba(0,0,0,.55)');rg.addColorStop(1,'rgba(0,0,0,0)');cg.fillStyle=rg;cg.fillRect(0,0,128,128);
+ const shadow=new THREE.Mesh(new THREE.PlaneGeometry(.95,.75),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cs),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.006;shadow.renderOrder=1;window.__shadow=shadow;scene.add(shadow);
+ // DOF
+ composer=new EffectComposer(renderer);composer.setPixelRatio(1);composer.setSize(W,H);composer.addPass(new RenderPass(scene,camera));
+ bokeh=new BokehPass(scene,camera,{focus:1.7,aperture:0,maxblur:.009});composer.addPass(bokeh);composer.addPass(new OutputPass());
+}
+const _qa=new THREE.Quaternion(),_qb=new THREE.Quaternion();
+function rotWorldQ(b,q){b.parent.getWorldQuaternion(_qb);b.quaternion.premultiply(_qb.clone().invert().multiply(q).multiply(_qb))}
+function bodyPose(F,tv){
+ if(!ARM)return;const f=basis(),up=f.up,side=f.side,fwd=f.fwd;const G=F.g||[0,0,0];
+ if(ARM.waist)rotBoneWorld(ARM.waist,up,Math.sin(tv*.45)*.05+G[2]*.05);
+ if(ARM.sp1)rotBoneWorld(ARM.sp1,fwd,Math.sin(tv*.6)*.022);
+ if(ARM.sp2)rotBoneWorld(ARM.sp2,side,Math.sin(tv*1.7)*.012-(G[0]+G[1])*.02);
+ model.updateMatrixWorld(true);
+ [[ARM.lU,ARM.lF,ARM.lH,1,G[0]],[ARM.rU,ARM.rF,ARM.rH,-1,G[1]]].forEach(([U,Fo,Hn,s,g])=>{if(!U||!Fo)return;
+  const wob=Math.sin(tv*1.3+s)*.03;
+  // upper arm: hang down, slightly out, lift forward when gesturing
+  const want=up.clone().multiplyScalar(-1).addScaledVector(side,s*(.16+g*.12)).addScaledVector(fwd,.05+g*.32).normalize();
+  rotWorldQ(U,_qa.setFromUnitVectors(wp(Fo).sub(wp(U)).normalize(),want));U.updateMatrixWorld(true);
+  // forearm: explicit direction (elbow bend forward + outward for open gesture)
+  const b=.22+g*1.05+wob;const fd=up.clone().multiplyScalar(-Math.cos(b)).addScaledVector(fwd,Math.sin(b)).addScaledVector(side,s*(.06+g*.38)).normalize();
+  if(Hn){rotWorldQ(Fo,_qa.setFromUnitVectors(wp(Hn).sub(wp(Fo)).normalize(),fd));Fo.updateMatrixWorld(true);
+   // hand: continue forearm with slight wrist extension, palm opens on gesture
+   const kids=Hn.children.filter(o=>o.isBone);let tip=null,dd=0;kids.forEach(o=>{const d=wp(o).distanceTo(wp(Hn));if(d>dd){dd=d;tip=o}});
+   if(tip){const hd=fd.clone().addScaledVector(up,.15*g).addScaledVector(side,s*.1).normalize();rotWorldQ(Hn,_qa.setFromUnitVectors(wp(tip).sub(wp(Hn)).normalize(),hd));}
+   rotBoneWorld(Hn,fd,s*g*.5*(G[2]>0?1:-1))}
+ });
+ model.updateMatrixWorld(true);
+}
+function sceneCamera(F,tv){
+ const C=F.c,sp=SC.spots[C.s];const yaw=THREE.MathUtils.degToRad(sp.yaw);
+ const fb=basis(),eyes=fb.mid.clone(),up=new THREE.Vector3(0,1,0);
+ const fwd=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),right=new THREE.Vector3().crossVectors(fwd,up).normalize();
+ const P=new THREE.Vector3(...sp.pos);
+ let tgt,pos,fov=C.fov;
+ hideTop.forEach(m=>m.visible=C.k!=='top');
+ if(C.fx0==='est'||C.fx0==='cctv'){tgt=eyes.clone().addScaledVector(up,-.35);const pre=C.fx0==='est'?(sp.est[C.pi]||sp.est[0]):sp.cctv;pos=new THREE.Vector3(...pre).lerp(tgt,C.push);
+  const v=pos.clone().sub(tgt),dist=v.length();v.normalize();ray.set(tgt,v);ray.far=dist;const hit=ray.intersectObjects(colliders,false)[0];if(hit&&hit.distance<dist)pos=tgt.clone().addScaledVector(v,Math.max(.6,hit.distance-.12))}
+ else if(C.fx0==='broll'){const b=sp.broll[C.pi]||sp.broll[0];tgt=new THREE.Vector3(...b.look);pos=new THREE.Vector3(...b.pos).lerp(tgt,C.push);
+  tgt.addScaledVector(right,Math.sin(tv*.4)*.15)}
+ else if(C.fx0==='top'){tgt=eyes.clone().addScaledVector(up,-.25);pos=P.clone().addScaledVector(fwd,.75).setY(P.y+2.42);pos.lerp(tgt,C.push)}
+ else{tgt=eyes.clone().addScaledVector(up,C.ty);const dir=fwd.clone().applyAxisAngle(up,THREE.MathUtils.degToRad(C.yaw));
+  pos=tgt.clone().addScaledVector(dir,C.d);pos.y=P.y+C.h;
+  if(C.vert){fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(C.fov)/2)*C.d0/C.d))}
+  const v=pos.clone().sub(tgt),dist=v.length();v.normalize();ray.set(tgt,v);ray.far=dist;const hit=ray.intersectObjects(colliders,false)[0];
+  if(hit&&hit.distance<dist){pos=tgt.clone().addScaledVector(v,Math.max(.3,hit.distance-.14))}}
+ const amp=C.amp;pos.addScaledVector(right,C.n1*amp).addScaledVector(up,C.n2*amp);
+ camera.position.copy(pos);camera.up.set(0,1,0);camera.lookAt(tgt);camera.rotateZ(THREE.MathUtils.degToRad((C.roll||0)+C.n1*.25));
+ camera.fov=fov;camera.near=.04;camera.far=200;camera.updateProjectionMatrix();
+ // lights follow camera side
+ const cdir=pos.clone().sub(eyes).setY(0).normalize();const kd=cdir.clone().applyAxisAngle(up,.7);
+ LGT.keyL.position.copy(eyes).addScaledVector(kd,3).addScaledVector(up,1.6);LGT.fillL.position.copy(eyes).addScaledVector(cdir.clone().applyAxisAngle(up,-.9),3).addScaledVector(up,.4);
+ LGT.rimA.position.copy(eyes).addScaledVector(cdir,-3).addScaledVector(right,1.5).addScaledVector(up,1.2);LGT.rimB.position.copy(eyes).addScaledVector(cdir,-3).addScaledVector(right,-1.5).addScaledVector(up,1.4);
+ [LGT.keyL,LGT.fillL,LGT.rimA,LGT.rimB].forEach(l=>l.target.position.copy(eyes));
+ window.__shadow.position.set(P.x,P.y+.006,P.z);
+ bokeh.uniforms.focus.value=pos.distanceTo(eyes);bokeh.uniforms.aperture.value=.0022*(C.dof||0);
+ return C;
+}
+function drawOverlays(C,F,tv){
+ const O=plan.opts;
+ if(C&&C.k==='cctv'){ox.save();ox.globalCompositeOperation='saturation';ox.fillStyle='hsl(0,0%,50%)';ox.globalAlpha=.75;ox.fillRect(0,0,W,H);ox.restore();
+  ox.fillStyle='rgba(60,255,140,.07)';ox.fillRect(0,0,W,H);
+  ox.fillStyle='rgba(0,0,0,.18)';for(let y=(tv*60|0)%4;y<H;y+=4)ox.fillRect(0,y,W,1);
+  const vg=ox.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.6)');ox.fillStyle=vg;ox.fillRect(0,0,W,H);
+  const fs=Math.round(W*.04);ox.font=`600 ${fs}px "DejaVu Sans Mono",monospace`;ox.fillStyle='#e8ffe8';ox.textBaseline='top';
+  const d=new Date(Date.UTC(2026,11,1,3,12,0)+tv*1000);const ts=d.toISOString().replace('T',' ').slice(0,19);
+  ox.fillText((O.cctv_label||'CAM')+' 0'+(C.s+1)+'  '+SC.spots[C.s].name.toUpperCase(),W*.05,H*.04);ox.fillText(ts,W*.05,H*.04+fs*1.3);
+  if(Math.floor(tv*2)%2===0){ox.fillStyle='#ff3030';ox.beginPath();ox.arc(W*.9,H*.04+fs*.55,fs*.4,0,Math.PI*2);ox.fill();ox.fillStyle='#e8ffe8';ox.fillText('REC',W*.9-fs*2.6,H*.04)}}
+ if(O.letterbox==='on'||O.style==='cinema'){const bh=Math.round(H*(W>H?.11:.07));ox.fillStyle='#000';ox.fillRect(0,0,W,bh);ox.fillRect(0,H-bh,W,bh)}
+ if(F.lt!==undefined&&O.name){const p=F.lt,a=Math.min(1,p/.1,(1-p)/.1),x0=W*.06,y0=H*.6,fs=Math.round(W*.062),fs2=Math.round(W*.034);
+  ox.save();ox.globalAlpha=Math.max(0,a);const sl=(1-easeOut(Math.min(1,p/.12)))*W*.3;
+  ox.font=`900 ${fs}px "Inter Display",Inter,sans-serif`;const w1=ox.measureText(O.name.toUpperCase()).width;ox.font=`600 ${fs2}px "Inter Display",Inter,sans-serif`;const w2=ox.measureText(O.role||'').width;
+  const bw=Math.max(w1,w2)+W*.06;ox.fillStyle='rgba(10,10,14,.72)';ox.fillRect(x0-sl,y0,bw,fs*1.15+(O.role?fs2*1.6:0)+W*.02);
+  ox.fillStyle=O.accent||'#c6ff3d';ox.fillRect(x0-sl,y0,W*.012,fs*1.15+(O.role?fs2*1.6:0)+W*.02);
+  ox.textBaseline='top';ox.fillStyle='#fff';ox.font=`900 ${fs}px "Inter Display",Inter,sans-serif`;ox.fillText(O.name.toUpperCase(),x0+W*.03-sl,y0+W*.012);
+  if(O.role){ox.font=`600 ${fs2}px "Inter Display",Inter,sans-serif`;ox.fillStyle='rgba(255,255,255,.8)';ox.fillText(O.role,x0+W*.03-sl,y0+W*.012+fs*1.1)}
+  ox.restore()}
+}
 
 function drawSubs(t){sx.clearRect(0,0,W,H);const O=plan.opts;if(O.subs==='off')return;
  const w=plan.words.find(x=>t>=x.chunk[0].t0-.05&&t<x.chunk[x.chunk.length-1].t1+.12);if(!w)return;
@@ -110,6 +227,8 @@ const CH=['jaw','m0','m1','m2','m3','m4','m5','m6','m7'];
 window.frame=(i)=>{
  const F=plan.frames[i],tv=i/plan.fps;
  ['jaw','head','lEye','rEye'].forEach(k=>{B[k].quaternion.copy(B[k].userData.rest.q);B[k].position.copy(B[k].userData.rest.p)});
+ if(ARM)Object.values(ARM).forEach(b=>{if(b){b.quaternion.copy(b.userData.rest.q);b.position.copy(b.userData.rest.p)}});
+ if(plan.scene){const sp=SC.spots[F.c.s];liz.position.set(...sp.pos);liz.rotation.y=THREE.MathUtils.degToRad(sp.yaw)-lizYaw0;liz.updateMatrixWorld(true)}
  morphMeshes.forEach(m=>m.morphTargetInfluences.fill(0));
  mixer.setTime(3.2+tv);model.updateMatrixWorld(true);
  const sp=F.sp,mute=sp*.85;
@@ -122,17 +241,20 @@ window.frame=(i)=>{
  rotBoneWorld(B.head,f.side,F.h[0]);rotBoneWorld(B.head,f.fwd,F.h[1]);rotBoneWorld(B.head,f.up,F.h[2]);
  if(F.er>0)[B.lEye,B.rEye].forEach(e=>rotBoneWorld(e,f.side,-.38*F.er));
  model.updateMatrixWorld(true);
+ let SCC=null;
+ if(plan.scene){bodyPose(F,tv);SCC=sceneCamera(F,tv);composer.render()}else{
  const fb=basis(),C=F.c,tgt=fb.mid.clone().addScaledVector(fb.up,C.ty*eyeDist),dir=fb.fwd.clone().applyAxisAngle(fb.up,THREE.MathUtils.degToRad(C.yaw)),sh=C.amp*eyeDist;
  camera.position.copy(tgt).addScaledVector(dir,C.d*eyeDist).addScaledVector(fb.up,C.py*eyeDist+C.n2*sh).addScaledVector(fb.side,C.n1*sh);
  camera.up.copy(fb.up);camera.lookAt(tgt);camera.rotateZ(THREE.MathUtils.degToRad(C.roll+C.n1*.3));
  camera.near=eyeDist*.05;camera.far=eyeDist*4000;camera.updateProjectionMatrix();
- renderer.render(scene,camera);
+ renderer.render(scene,camera);}
  drawSubs(F.ta);
  // composite + fx
  const X=F.fx||{};ox.save();ox.clearRect(0,0,W,H);
  if(X.bw)ox.filter='grayscale(1) contrast(1.25)';
  if(X.zoom){const s=1+.15*X.zoom;ox.translate(W/2,H/2);ox.scale(s,s);ox.translate(-W/2,-H/2)}
  ox.drawImage(renderer.domElement,0,0);ox.restore();ox.filter='none';
+ if(plan.scene)drawOverlays(SCC,F,tv);
  if(X.rgb||X.glitch){const k=(X.rgb||0)+(X.glitch||0),o=Math.round(W*.012*k);ox.globalCompositeOperation='screen';ox.globalAlpha=.55*k;
   ox.drawImage(renderer.domElement,o,0);ox.drawImage(renderer.domElement,-o,0);ox.globalAlpha=1;ox.globalCompositeOperation='source-over'}
  if(X.glitch){let s=i*9301+49297;const rnd=()=>((s=(s*233280+49297)%233280)/233280);for(let k=0;k<9;k++){const y=rnd()*H,h=H*(.01+rnd()*.05),dx=(rnd()-.5)*W*.12*X.glitch;

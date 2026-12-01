@@ -45,6 +45,8 @@ def setup():
                         'https://github.com/mrdoob/three.js', THREE_DIR], check=True)
         subprocess.run(['git', '-C', THREE_DIR, 'sparse-checkout', 'set', 'build', 'examples/jsm/loaders', 'examples/jsm/utils'],
                        check=True)
+    if not os.path.exists(os.path.join(THREE_DIR, 'examples', 'jsm', 'postprocessing', 'BokehPass.js')):
+        subprocess.run(['git', '-C', THREE_DIR, 'sparse-checkout', 'add', 'examples/jsm/postprocessing', 'examples/jsm/shaders'], check=True)
     # link engine assets so the http server can serve everything from CACHE
     for name, src in (('kit', KIT),):
         dst = os.path.join(CACHE, name)
@@ -71,6 +73,8 @@ DEFAULTS = {
     'format': '9:16', 'res': '1080', 'bg': 'purple', 'light': 'neon', 'music': 'beat', 'music_vol': '0.16',
     'bpm': '96', 'subs': 'on', 'accent': '#c6ff3d', 'subs_pos': '0.73', 'subs_words': '3', 'subs_case': 'upper',
     'camera': 'dynamic', 'flash': 'on', 'shake': '1', 'speed': '1.0', 'voice': 'piper', 'ending': 'wink',
+    'scene': 'none', 'style': 'dynamic', 'name': '', 'role': '', 'outfit': 'none', 'letterbox': 'off', 'dof': 'on',
+    'gestures': 'on', 'spots': '', 'cctv_label': 'CAM',
     'auto_emotions': 'on', 'seed': '7', 'grade': 'on', 'pause': '0.22', 'para_pause': '0.45', 'lead': '0.25', 'tail': '0.8',
 }
 TAG_RE = re.compile(r'\[([^\]]+)\]')
@@ -353,7 +357,8 @@ EMO = {
 EMO_ALIASES = {'ухмылка': 'smirk', 'улыбка': 'smile', 'подмиг': 'wink', 'брови': 'brows', 'удивление': 'surprise', 'шок': 'shock',
                'скепсис': 'skeptic', 'хмурая': 'frown', 'злая': 'angry', 'грусть': 'sad', 'глаза': 'eyeroll', 'прищур': 'squint',
                'поцелуй': 'kiss', 'флирт': 'flirt', 'кивок': 'nod', 'surprised': 'surprise', 'happy': 'smile', 'mad': 'angry'}
-CAMS = ['xclose', 'close', 'face', 'medium', 'wide', 'orbit', 'low', 'high', 'dutch', 'crash', 'push', 'pull', 'whip', 'pullout', 'profile']
+CAMS = ['xclose', 'close', 'face', 'medium', 'wide', 'orbit', 'low', 'high', 'dutch', 'crash', 'push', 'pull', 'whip', 'pullout', 'profile',
+        'est', 'cctv', 'broll', 'ia', 'ib', 'vertigo', 'top', 'interview']
 FX = ['flash', 'glitch', 'zoom', 'shake', 'bw', 'rgb', 'strobe']
 
 
@@ -361,9 +366,10 @@ def parse_tag(tag):
     """'smirk:2' -> ('emo','smirk',2.0); 'cam:crash' -> ('cam','crash',None); 'glitch' -> ('fx','glitch',None)"""
     t = tag.strip().lower()
     dur = None
-    m = re.match(r'^(cam|fx)\s*:\s*([\w-]+)(?::([\d.]+))?$', t)
+    m = re.match(r'^(cam|fx|spot|room)\s*:\s*([\w-]+)(?::([\d.]+))?$', t)
     if m:
-        return m.group(1), m.group(2), float(m.group(3)) if m.group(3) else None
+        k = 'spot' if m.group(1) in ('spot', 'room') else m.group(1)
+        return k, m.group(2), float(m.group(3)) if m.group(3) else None
     m = re.match(r'^([\w\-а-яё]+)(?::([\d.]+))?$', t)
     if not m:
         return None, t, None
@@ -535,13 +541,186 @@ def ss(x):
 
 
 # ───────────────────────── plan ─────────────────────────
+
+# ───────────────────────── scene (location) shots ─────────────────────────
+# d: camera distance (m), yaw: deg from her facing, h: camera height (m above floor), ty: target offset from eyes (m), fov, roll
+SC_SHOT = {
+    'est':     {'fixed': 'est', 'a': {'push': 0, 'fov': 56}, 'b': {'push': .2, 'fov': 52}, 'dof': 0, 'tripod': 1},
+    'cctv':    {'fixed': 'cctv', 'a': {'push': 0, 'fov': 80}, 'b': {'push': .04, 'fov': 78}, 'dof': 0, 'tripod': 1},
+    'broll':   {'fixed': 'broll', 'a': {'push': 0, 'fov': 46}, 'b': {'push': .18, 'fov': 42}, 'dof': 0},
+    'top':     {'fixed': 'top', 'a': {'push': 0, 'fov': 62}, 'b': {'push': .12, 'fov': 58}, 'dof': 0, 'tripod': 1},
+    'wide':    {'a': {'d': 3.6, 'yaw': -26, 'h': 1.55, 'ty': -.55, 'fov': 46, 'roll': 0}, 'b': {'d': 3.0, 'yaw': -12, 'h': 1.5, 'ty': -.5, 'fov': 44, 'roll': 0}, 'dof': .2},
+    'medium':  {'a': {'d': 2.1, 'yaw': 16, 'h': 1.5, 'ty': -.3, 'fov': 36, 'roll': 0}, 'b': {'d': 1.85, 'yaw': 10, 'h': 1.5, 'ty': -.28, 'fov': 35, 'roll': 0}, 'dof': .6},
+    'ia':      {'a': {'d': 1.75, 'yaw': 20, 'h': 1.52, 'ty': -.13, 'fov': 29, 'roll': 0}, 'b': {'d': 1.68, 'yaw': 18, 'h': 1.52, 'ty': -.12, 'fov': 28, 'roll': 0}, 'dof': 1, 'tripod': 1, 'noflip': 1},
+    'ib':      {'a': {'d': 1.45, 'yaw': -52, 'h': 1.56, 'ty': -.08, 'fov': 26, 'roll': 0}, 'b': {'d': 1.4, 'yaw': -49, 'h': 1.56, 'ty': -.08, 'fov': 25, 'roll': 0}, 'dof': 1, 'tripod': 1, 'noflip': 1},
+    'close':   {'a': {'d': 1.0, 'yaw': 12, 'h': 1.58, 'ty': -.06, 'fov': 30, 'roll': 0}, 'b': {'d': .88, 'yaw': 8, 'h': 1.58, 'ty': -.05, 'fov': 30, 'roll': 0}, 'dof': 1},
+    'xclose':  {'a': {'d': .6, 'yaw': 6, 'h': 1.6, 'ty': -.03, 'fov': 28, 'roll': -1}, 'b': {'d': .52, 'yaw': 3, 'h': 1.6, 'ty': -.03, 'fov': 28, 'roll': 0}, 'dof': 1, 'tripod': 1},
+    'orbit':   {'a': {'d': 2.1, 'yaw': 62, 'h': 1.42, 'ty': -.32, 'fov': 38, 'roll': 0}, 'b': {'d': 1.9, 'yaw': -38, 'h': 1.62, 'ty': -.25, 'fov': 38, 'roll': 0}, 'dof': .5},
+    'push':    {'a': {'d': 2.9, 'yaw': -10, 'h': 1.48, 'ty': -.42, 'fov': 34, 'roll': 0}, 'b': {'d': 1.0, 'yaw': 0, 'h': 1.58, 'ty': -.06, 'fov': 32, 'roll': 0}, 'dof': .7},
+    'pull':    {'a': {'d': .9, 'yaw': 8, 'h': 1.58, 'ty': -.06, 'fov': 32, 'roll': 0}, 'b': {'d': 3.0, 'yaw': 22, 'h': 1.7, 'ty': -.45, 'fov': 36, 'roll': -2}, 'dof': .5},
+    'crash':   {'a': {'d': 1.9, 'yaw': 0, 'h': 1.56, 'ty': -.12, 'fov': 42, 'roll': 0}, 'b': {'d': 1.9, 'yaw': 0, 'h': 1.57, 'ty': -.05, 'fov': 15, 'roll': 0}, 'dof': .8, 'ease': 'out', 'dur': .28},
+    'vertigo': {'a': {'d': .95, 'yaw': 4, 'h': 1.57, 'ty': -.08, 'fov': 40, 'roll': 0}, 'b': {'d': 2.7, 'yaw': 4, 'h': 1.57, 'ty': -.08, 'fov': 40, 'roll': 0}, 'dof': .6, 'vert': 1},
+    'low':     {'a': {'d': 1.7, 'yaw': 26, 'h': .55, 'ty': -.25, 'fov': 40, 'roll': -4}, 'b': {'d': 1.5, 'yaw': 20, 'h': .6, 'ty': -.2, 'fov': 40, 'roll': -5}, 'dof': .4},
+    'dutch':   {'a': {'d': 1.5, 'yaw': -30, 'h': 1.5, 'ty': -.15, 'fov': 32, 'roll': 11}, 'b': {'d': 1.65, 'yaw': -36, 'h': 1.52, 'ty': -.16, 'fov': 32, 'roll': 13}, 'dof': .6},
+}
+SC_ALIAS = {'face': 'close', 'interview': 'ia', 'pullout': 'pull', 'whip': 'orbit', 'high': 'top', 'profile': 'ib'}
+STYLE_CYCLE = {
+    'dynamic': ['push', 'close', 'ia', 'orbit', 'xclose', 'crash', 'ib', 'cctv', 'vertigo', 'low', 'close', 'dutch', 'top', 'broll', 'medium', 'orbit'],
+    'interview': ['ia', 'ib', 'ia', 'close', 'ib', 'broll', 'ia', 'xclose', 'ib', 'medium'],
+    'vlog': ['medium', 'close', 'push', 'wide', 'xclose', 'orbit', 'low', 'close'],
+    'cinema': ['wide', 'push', 'orbit', 'close', 'vertigo', 'broll', 'low', 'est', 'xclose'],
+}
+OPENERS = {'dynamic': ['est', 'cctv', 'wide', 'est'], 'interview': ['est', 'wide'], 'vlog': ['wide', 'medium'], 'cinema': ['est', 'wide', 'broll']}
+
+
+def load_scene(name):
+    d = os.path.join(KIT, 'scenes', name)
+    if not os.path.isdir(d):
+        sys.exit(f'нет локации scenes/{name}')
+    sc = json.load(open(os.path.join(d, 'scene.json')))
+    return sc
+
+
+def build_scene_shots(opts, sentences, dur, lead, sc):
+    rnd = np.random.default_rng(int(opts['seed']))
+    style = opts['style'] if opts['style'] in STYLE_CYCLE else 'dynamic'
+    names = [s['name'] for s in sc['spots']]
+    allowed = [i for i, nm in enumerate(names) if not opts['spots'] or nm in [x.strip() for x in opts['spots'].split(',')]] or list(range(len(names)))
+    maxlen = {'dynamic': 3.1, 'interview': 5.5, 'vlog': 3.6, 'cinema': 4.2}[style]
+    block = {'dynamic': 3, 'interview': 99, 'vlog': 4, 'cinema': 3}[style]
+    cuts = []  # (t, forced_cam, forced_spot, para_start)
+    for si, s in enumerate(sentences):
+        if 't0' not in s:
+            continue
+        para = si == 0 or sentences[si - 1].get('para_end')
+        cuts.append([s['t0'] - .06, None, None, para])
+        if s['t1'] - s['t0'] > maxlen:
+            toks = [t for t in s['tokens'] if 't0' in t]
+            nparts = int((s['t1'] - s['t0']) // maxlen)
+            for k in range(1, nparts + 1):
+                at = s['t0'] + (s['t1'] - s['t0']) * k / (nparts + 1)
+                best = min(toks, key=lambda t: abs(t['t1'] - at) - (0.5 if re.search(r'[,—:]$', t['w']) else 0))
+                if s['t0'] + .8 < best['t1'] < s['t1'] - .7:
+                    cuts.append([best['t1'] + .02, None, None, False])
+        for tok in s['tokens']:
+            for tg in tok.get('tags', []) + tok.get('post', []):
+                kind, nm, _ = parse_tag(tg)
+                if kind in ('cam', 'spot') and 't0' in tok:
+                    at = tok['t0'] - .04 if tg in tok.get('tags', []) else tok['t1']
+                    hit = next((c for c in cuts if abs(c[0] - at) < .45), None)
+                    if not hit:
+                        hit = [at, None, None, False]
+                        cuts.append(hit)
+                    if kind == 'cam':
+                        hit[1] = SC_ALIAS.get(nm, nm)
+                    else:
+                        if nm in names:
+                            hit[2] = names.index(nm)
+    cuts.sort(key=lambda c: c[0])
+    cuts[0][0] = -lead - .1
+    clean = []
+    for c in cuts:
+        if clean and c[0] - clean[-1][0] < .45:
+            clean[-1][1] = clean[-1][1] or c[1]
+            clean[-1][2] = clean[-1][2] if clean[-1][2] is not None else c[2]
+            continue
+        clean.append(c)
+    cuts = clean
+    cyc = STYLE_CYCLE[style]
+    ci = int(rnd.integers(0, len(cyc)))
+    order = list(allowed)
+    rnd.shuffle(order)
+    spot = order[0]
+    oi = 0
+    since = 0
+    shots = []
+    last = None
+    for k, (t0, fcam, fspot, para) in enumerate(cuts):
+        t1 = cuts[k + 1][0] if k + 1 < len(cuts) else 1e9
+        changed = k == 0
+        if fspot is not None and fspot != spot:
+            spot, changed = fspot, True
+        elif k > 0 and fspot is None and ((style == 'interview' and para) or (style != 'interview' and since >= block)) and len(order) > 1:
+            oi += 1
+            spot = order[oi % len(order)]
+            changed = True
+        since = 0 if changed else since + 1
+        if fcam:
+            kind = fcam
+        elif k == len(cuts) - 1 and len(cuts) > 2 and style != 'interview':
+            kind = 'pull'
+        elif changed:
+            ops = OPENERS[style]
+            kind = ops[int(rnd.integers(0, len(ops)))]
+        else:
+            kind = cyc[ci % len(cyc)]
+            ci += 1
+            if kind == last or (kind in ('top', 'cctv', 'broll') and last in ('top', 'cctv', 'broll')):
+                kind = cyc[ci % len(cyc)]
+                ci += 1
+        if kind not in SC_SHOT:
+            kind = 'medium'
+        sp = sc['spots'][spot]
+        if kind == 'broll' and not sp.get('broll'):
+            kind = 'wide'
+        last = kind
+        D = SC_SHOT[kind]
+        a, b = dict(D['a']), dict(D['b'])
+        flip = 1
+        if 'fixed' not in D and not D.get('noflip') and rnd.random() < .5:
+            flip = -1
+        if 'yaw' in a:
+            jit = rnd.uniform(-4, 4)
+            for x in (a, b):
+                x['yaw'] = x['yaw'] * flip + jit
+                x['roll'] = x['roll'] * flip
+        pi = 0
+        if D.get('fixed') in ('est', 'broll'):
+            lst = sp.get(D['fixed']) or []
+            pi = int(rnd.integers(0, max(1, len(lst))))
+        span = (t1 - t0) if t1 < 1e8 else 4.0
+        shots.append({'t0': t0 + lead, 't1': t1 + lead, 'name': kind, 'spot': spot, 'a': a, 'b': b, 'pi': pi,
+                      'ease': D.get('ease', 'io'), 'dur': max(.2, D.get('dur', span)), 'dof': D.get('dof', .5), 'tripod': D.get('tripod', 0),
+                      'vert': D.get('vert', 0), 'fixed': D.get('fixed')})
+    return shots
+
+
+def build_gestures(opts, sentences, lips, lead):
+    if opts['gestures'] != 'on':
+        return []
+    rnd = np.random.default_rng(int(opts['seed']) + 3)
+    ev, last, side = [], -9, 0
+    for s in sentences:
+        excl = s['text'].endswith('!')
+        for tok in s['tokens']:
+            if 't0' not in tok or not tok.get('w'):
+                continue
+            f = int((tok['t0'] + lead) * FPS)
+            lv = max((lips[j]['lvl'] for j in range(f, min(len(lips), f + 8))), default=0)
+            if lv > .5 and tok['t0'] - last > 1.0:
+                d = float(rnd.uniform(.8, 1.4))
+                amp = float(rnd.uniform(.55, 1.0))
+                both = excl and rnd.random() < .5
+                ev.append({'t0': tok['t0'] - .12, 't1': tok['t0'] + d, 'side': 2 if both else side, 'amp': amp,
+                           'turn': float(rnd.uniform(-1, 1))})
+                side = 1 - side
+                last = tok['t0']
+    return ev
+
+
 def build_plan(opts, sentences, audio, sr, workdir, draft=False):
     lead, tail = float(opts['lead']), float(opts['tail'])
     dur = len(audio) / sr
     n = int(math.ceil((dur + lead + tail) * FPS))
     lips = lipsync(audio, sr, n, lead)
     events = build_events(opts, sentences)
-    shots = build_shots(opts, sentences, dur, lead)
+    scene = None if opts['scene'] in ('none', '', 'off') else load_scene(opts['scene'])
+    shots = build_scene_shots(opts, sentences, dur, lead, scene) if scene else build_shots(opts, sentences, dur, lead)
+    gest = build_gestures(opts, sentences, lips, lead) if scene else []
+    lt_t0 = None
+    if scene and opts['name']:
+        first = next((s for s in shots if s['name'] in ('ia', 'ib', 'medium', 'close', 'push') and s['t0'] >= .4), None)
+        lt_t0 = (first['t0'] + .35) if first else 1.0
     spans = [(s['t0'], s['t1']) for s in sentences if 't0' in s]
     # fx tags
     fx = []
@@ -588,7 +767,14 @@ def build_plan(opts, sentences, audio, sr, workdir, draft=False):
         sh = next((s for s in shots if s['t0'] <= tv < s['t1']), shots[-1])
         k = ease((tv - sh['t0']) / sh['dur'], sh['ease'])
         cam = {p: round(sh['a'][p] + (sh['b'][p] - sh['a'][p]) * k, 4) for p in sh['a']}
-        amp = (.015 + .035 * L['lvl']) * min(1, 9 / cam['d']) * shake_k
+        if scene:
+            amp = ((.0015 if sh['tripod'] else .006 + .01 * L['lvl'])) * shake_k
+            cam.update({'k': sh['name'], 's': sh['spot'], 'pi': sh['pi'], 'dof': sh['dof'] if opts['dof'] == 'on' else 0,
+                        'vert': sh['vert'], 'fx0': sh.get('fixed') or ''})
+            if sh['vert']:
+                cam['d0'] = sh['a']['d']
+        else:
+            amp = (.015 + .035 * L['lvl']) * min(1, 9 / cam['d']) * shake_k
         fxa = {}
         for f in fx:
             age = tv - f['t']
@@ -597,7 +783,7 @@ def build_plan(opts, sentences, audio, sr, workdir, draft=False):
                 if f['name'] == 'flash':
                     fxa['flash'] = max(fxa.get('flash', 0), (.22 if f.get('soft') else .8) * (1 - x))
                 elif f['name'] == 'shake':
-                    amp += .09 * (1 - x) * min(1, 9 / cam['d'])
+                    amp += (.02 if scene else .09 * min(1, 9 / cam['d'])) * (1 - x)
                 else:
                     fxa[f['name']] = max(fxa.get(f['name'], 0), 1 - x if f['name'] in ('zoom', 'glitch', 'rgb') else 1)
         cam['n1'] = round(math.sin(tv * 11.3) * .6 + math.sin(tv * 17.7) * .4, 4)
@@ -609,6 +795,21 @@ def build_plan(opts, sentences, audio, sr, workdir, draft=False):
             'h': [round(nod - lean * .6 - eyer * .06, 4), round(tilt + math.sin(tv * .8) * .02 * speak, 4),
                   round(math.sin(tv * .47) * .035 * speak, 4)],
             'jx': round(jaw_x, 3), 'er': round(eyer, 3), 'c': cam, 'fx': fxa, 'ta': round(ta, 4)})
+        if scene:
+            gl = gr = 0.0
+            gt = 0.0
+            for g in gest:
+                a2 = ss((ta - g['t0']) / .3) * ss((g['t1'] - ta) / .35)
+                if a2 <= 0:
+                    continue
+                if g['side'] in (0, 2):
+                    gl = max(gl, a2 * g['amp'])
+                if g['side'] in (1, 2):
+                    gr = max(gr, a2 * g['amp'])
+                gt += g['turn'] * a2
+            frames[-1]['g'] = [round(gl, 3), round(gr, 3), round(gt, 3)]
+            if lt_t0 is not None and lt_t0 <= tv < lt_t0 + 3.8:
+                frames[-1]['lt'] = round((tv - lt_t0) / 3.8, 3)
     words = []
     for s in sentences:
         for tok in s['tokens']:
@@ -616,7 +817,9 @@ def build_plan(opts, sentences, audio, sr, workdir, draft=False):
                 words.append({'w': tok['w'].replace('+', ''), 't0': round(tok['t0'], 3), 't1': round(tok['t1'], 3)})
     W, H = dims(opts, draft)
     plan = {'W': W, 'H': H, 'fps': FPS, 'n': n, 'frames': frames, 'words': words,
-            'opts': {k: opts[k] for k in ('bg', 'light', 'subs', 'accent', 'subs_pos', 'subs_words', 'subs_case', 'grade')},
+            'opts': {k: opts[k] for k in ('bg', 'light', 'subs', 'accent', 'subs_pos', 'subs_words', 'subs_case', 'grade', 'name', 'role',
+                                          'outfit', 'letterbox', 'cctv_label', 'style')},
+            'scene': opts['scene'] if scene else None,
             'shots': [{'t0': s['t0'], 'name': s['name']} for s in shots]}
     bg = opts['bg']
     if bg.startswith('image:') or os.path.exists(os.path.expanduser(bg)):
@@ -795,8 +998,13 @@ def make(args):
     log(f'аудио {len(audio) / sr:.1f} с')
     plan = build_plan(opts, sentences, audio, sr, workdir, draft=args.draft)
     log(f'план: {plan["n"]} кадров, {plan["W"]}x{plan["H"]}, планы камеры: ' + ' → '.join(s['name'] for s in plan['shots']))
-    if args.stills:
-        idx = sorted(set(int(x) for x in np.linspace(int(.15 * FPS), plan['n'] - int(.6 * FPS), 8)))
+    if args.stills or args.shotcheck:
+        if args.shotcheck:
+            sh = plan['shots']
+            idx = sorted(set(min(plan['n'] - 1, max(0, int(((sh[k]['t0'] + (sh[k + 1]['t0'] if k + 1 < len(sh) else plan['n'] / FPS)) / 2) * FPS)))
+                             for k in range(len(sh))))
+        else:
+            idx = sorted(set(int(x) for x in np.linspace(int(.15 * FPS), plan['n'] - int(.6 * FPS), 8)))
         render(workdir, idx)
         sheet = os.path.splitext(out)[0] + '_stills.jpg'
         contact(workdir, idx, sheet)
@@ -819,6 +1027,7 @@ def main():
     mk.add_argument('-o', '--out')
     mk.add_argument('--work')
     mk.add_argument('--stills', action='store_true', help='только 8 кадров-превью')
+    mk.add_argument('--shotcheck', action='store_true', help='по кадру из середины каждого плана')
     mk.add_argument('--draft', action='store_true', help='540p черновик')
     mk.add_argument('--workers', type=int)
     mk.add_argument('--set', action='append', help='переопределить опцию, напр. --set bg=pink')
