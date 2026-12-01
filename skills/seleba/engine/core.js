@@ -1,6 +1,6 @@
-// SELEBA engine core — one editorial design system (from the reference components):
-// paper / ink / signal red / teal / orange / electric blue, Anton + Outfit + Inter Tight + JetBrains Mono + Instrument Serif,
-// thin nav on top, mono captions, pills, springy motion, letters rising out of blur.
+// SELEBA engine core — style DIMENSION: everything happens inside a living digital world.
+// Dark void, point-cloud terrain, floating browser tabs at angles, scans, encrypted text, node links; mono + heavy italic type;
+// chip HUD on top, glitch cuts, camera flies between scenes through one shared world.
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 export {THREE, RoundedBoxGeometry};
@@ -15,30 +15,28 @@ export const spring = t => { t = Math.max(0, t); return 1 - Math.exp(-6.5 * t) *
 export const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 // ---------- design tokens ----------
-export const C = {paper: '#f3f1ec', ink: '#0b0b0b', cream: '#f7f3ee', red: '#f2140c', teal: '#62c8d4', orange: '#e6511b', blue: '#2a2df4',
+export const C = {hot: '#ff7a1a', paper: '#f3f1ec', ink: '#0b0b0b', cream: '#f7f3ee', red: '#f2140c', teal: '#62c8d4', orange: '#e6511b', blue: '#2a2df4',
   neon: '#3b8fef', lilac: '#b9a6ff', grey: '#4e4e50', fog: '#e9e9ec', white: '#ffffff', black: '#000000', table: '#090a08', lime: '#d2e82e', muted: 'rgba(11,11,11,.55)'};
 // ---- episode theme: one palette per video, every scene reads it ----
 // PLAN.theme: preset name or {paper, ink, accent, accent2, dark}. accent = main signal colour (helix/end fields, transitions,
 // keyboard keys, neon, LED, liquid glow); accent2 = interaction colour (cursor disc, chart, chat bubbles, folder tint); dark = deep field.
 export const THEMES = {
-  signal: {paper: '#f3f1ec', ink: '#0b0b0b', accent: '#f2140c', accent2: '#2a2df4', dark: '#4e4e50'},
-  teal:   {paper: '#eef3f3', ink: '#0b1416', accent: '#62c8d4', accent2: '#e6511b', dark: '#0b2f3a'},
-  acid:   {paper: '#f4f4ee', ink: '#0b0b0b', accent: '#d2e82e', accent2: '#2a2df4', dark: '#151515'},
-  pink:   {paper: '#f7eef2', ink: '#14070d', accent: '#ff3fa4', accent2: '#3b8fef', dark: '#2b1020'},
-  money:  {paper: '#f3f0e6', ink: '#0c0904', accent: '#ffcf7a', accent2: '#16a34a', dark: '#1a1408'},
-  lilac:  {paper: '#f1effa', ink: '#0b0c10', accent: '#b9a6ff', accent2: '#e6511b', dark: '#2b2f45'},
-  orange: {paper: '#f5f1ec', ink: '#111215', accent: '#e6511b', accent2: '#2a2df4', dark: '#1a1b1f'},
-  noir:   {paper: '#ededed', ink: '#0b0b0b', accent: '#0b0b0b', accent2: '#f2140c', dark: '#111111'},
+  void:    {paper: '#05060a', ink: '#e8ebf1', accent: '#3346ff', accent2: '#a6f5a0', dark: '#000000', hot: '#ff7a1a'},
+  toxic:   {paper: '#050705', ink: '#e9efe6', accent: '#b6ff3a', accent2: '#ff2b39', dark: '#000000', hot: '#ff7a1a'},
+  thermal: {paper: '#06070a', ink: '#eef0f4', accent: '#ff7a1a', accent2: '#8fd8ff', dark: '#000000', hot: '#ffd23a'},
+  pink:    {paper: '#08050a', ink: '#f4eaf1', accent: '#ff3fa4', accent2: '#8fb4ff', dark: '#000000', hot: '#ff7a1a'},
+  money:   {paper: '#070604', ink: '#f2eee4', accent: '#ffcf4a', accent2: '#3ddc84', dark: '#000000', hot: '#ff7a1a'},
+  noir:    {paper: '#060606', ink: '#ededed', accent: '#ffffff', accent2: '#ff2b39', dark: '#000000', hot: '#ff7a1a'},
 };
-{ const th = typeof PLAN.theme === 'object' ? {...THEMES.signal, ...PLAN.theme} : (THEMES[PLAN.theme] || THEMES.signal);
-  Object.assign(C, {paper: th.paper, ink: th.ink, accent: th.accent, accent2: th.accent2, dark: th.dark}); }
+{ const th = typeof PLAN.theme === 'object' ? {...THEMES.void, ...PLAN.theme} : (THEMES[PLAN.theme] || THEMES.void);
+  Object.assign(C, {paper: th.paper, ink: th.ink, accent: th.accent, accent2: th.accent2, dark: th.dark, hot: th.hot || '#ff7a1a'}); }
 // tints of a colour for glows (neon / LED / liquid): [-2 darkest … +2 lightest]
 export function tones(hex) { const c = new THREE.Color(hex); const hsl = {}; c.getHSL(hsl);
   return [-.32, -.18, 0, .16, .3].map(d => '#' + new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s * (d < 0 ? 1 : .8)), Math.max(.05, Math.min(.92, hsl.l + d))).getHexString()); }
 export const col = c => (c && C[c]) || c || C.ink;
 export const FT = {anton: 'Anton', outfit: '800 1px Outfit', tight: '"Inter Tight"', inter: 'Inter', mono: '"JetBrains Mono"', serif: '"Instrument Serif"', arch: '"Archivo Black"'};
 const isDark = c => { const h = col(c).replace('#', ''); if (h.length < 6) return false; const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16); return (r * .3 + g * .59 + b * .11) < 140; };
-export const fgFor = bg => isDark(bg) ? C.cream : C.ink;
+export const fgFor = bg => isDark(bg) ? '#f4f5f8' : '#0b0b0b';
 
 // ---------- renderer ----------
 export const R = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, alpha: false});
@@ -135,15 +133,20 @@ export function pill(text, o = {}) { return `<span style="display:inline-flex;al
 export const mono = (text, o = {}) => `<span style="font:${o.w || 500} ${o.fs || 17}px 'JetBrains Mono';letter-spacing:.14em;text-transform:uppercase;color:${o.c || 'inherit'}">${esc(text)}</span>`;
 
 // ---------- editorial frame: thin nav + counter, same on every scene ----------
+export function chip(text, bg, fg, o = {}) { return `<span style="display:inline-block;padding:7px 12px 6px;margin-right:6px;background:${bg};color:${fg};font:500 ${o.fs || 17}px 'Inter Tight';letter-spacing:.01em;white-space:nowrap;${o.u ? 'text-decoration:underline;' : ''}${o.bd ? 'border:1px solid ' + o.bd + ';' : ''}">${esc(text)}</span>`; }
 export function frame(b, fg, o = {}) {
   if (PLAN.frame === false || b.frame === false) return '';
-  const links = arr(PLAN.links || ['Dubai', 'Toilet', 'Business', 'Contact']);
-  const n = PLAN.beats.length, i = b.i + 1; const shadow = o.shadow ? 'text-shadow:0 1px 12px rgba(0,0,0,.45);' : '';
-  const nav = `<div style="position:absolute;left:44px;right:44px;top:30px;display:flex;justify-content:space-between;align-items:center;font:700 19px 'Inter Tight';letter-spacing:.02em;text-transform:uppercase;color:${fg};${shadow}">
-    <span>${esc(PLAN.brand || 'Seleba')}</span>${o.noLinks ? '' : `<span style="opacity:.75;font-weight:600">${links.map(esc).join(' &nbsp;/&nbsp; ')}</span>`}<span>${esc(PLAN.cta || PLAN.episode || 'EP 001')}</span></div>`;
-  const foot = `<div style="position:absolute;right:44px;bottom:30px;font:500 16px 'JetBrains Mono';letter-spacing:.14em;color:${fg};${shadow}">( ${String(i).padStart(2, '0')} / ${String(n).padStart(2, '0')} )</div>` +
-    (b.label ? `<div style="position:absolute;left:44px;bottom:30px;font:500 16px 'JetBrains Mono';letter-spacing:.14em;text-transform:uppercase;color:${fg};${shadow}">${esc(b.label)}</div>` : '');
-  return nav + foot;
+  const links = arr(PLAN.links || ['Crypto', 'Dubai', 'Toilet']); const n = PLAN.beats.length, i = b.i + 1;
+  const tc = [C.accent, '#ff5a4e', '#1fbf4a', '#111'];
+  const row1 = chip(PLAN.brand || 'Seleba', C.accent2, '#000', {u: 1}) + chip(PLAN.cta || 'EP 001', '#f2f2f2', '#000') + links.map((l, k) => chip(l, tc[k % 4], fgFor(tc[k % 4]))).join('');
+  const row2 = chip('Now viewing', '#f2f2f2', '#000', {fs: 15}) + chip('▸ ' + (b.label || b.chapter || PLAN.title || 'Feed'), 'rgba(255,255,255,.92)', '#000', {fs: 15});
+  const pr = (b.s + (b.e - b.s) * .5) / (PLAN.total || 1);
+  return `<div style="position:absolute;left:28px;top:24px">${row1}<div style="height:6px"></div>${row2}</div>
+  <div style="position:absolute;right:34px;top:30px;display:flex;align-items:center;gap:14px;font:500 15px 'JetBrains Mono';letter-spacing:.12em;color:${C.ink}">
+    <span>( ${String(i).padStart(2, '0')} / ${String(n).padStart(2, '0')} )</span>
+    <span style="position:relative;width:150px;height:1px;background:${C.ink}"><span style="position:absolute;left:0;top:-4px;width:1px;height:9px;background:${C.ink}"></span><span style="position:absolute;right:0;top:-4px;width:1px;height:9px;background:${C.ink}"></span><span style="position:absolute;left:${pr * 100}%;top:-5px;width:11px;height:11px;margin-left:-5px;border-radius:50%;background:${C.ink}"></span></span></div>
+  <div style="position:absolute;left:34px;bottom:28px;font:500 15px 'JetBrains Mono';letter-spacing:.14em;text-transform:uppercase;color:${C.ink};opacity:.8">${esc(b.code || `SLB-${String(PLAN.ep || 5).padStart(3, '0')}-${String(i).padStart(2, '0')}`)}${b.sub2 ? ' · ' + esc(b.sub2) : ''}</div>
+  <div style="position:absolute;right:34px;bottom:24px;display:flex;align-items:center;gap:12px;font:500 15px 'JetBrains Mono';letter-spacing:.12em;color:${C.ink}"><span style="opacity:.8">${esc((b.file || 'FILE_' + String(i).padStart(2, '0')).toUpperCase())}</span><span style="border:1px solid ${C.ink};border-radius:999px;padding:6px 14px;font:500 15px 'Inter Tight';letter-spacing:0">View file</span></div>`;
 }
 
 // ---------- scene loop with layers ----------
@@ -166,7 +169,7 @@ async function buildLayer(spec, isMain, idx) {
   return L;
 }
 async function build(k) {
-  for (const L of LAYERS) L.scn.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  for (const L of LAYERS) L.scn.traverse(o => { if (o.userData.keep) return; if (o.geometry) o.geometry.dispose(); if (o.material) arr(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
   const b = BEATS[k]; const tim = {}; TIMING.forEach(f => tim[f] = b[f]);
   const specs = [...arr(b.under).map(l => ({...tim, frame: false, ...l, _role: 'under'})), {...b, _role: 'main'}, ...arr(b.over).map(l => ({...tim, frame: false, ...l, _role: 'over'}))];
   LAYERS = []; for (let n = 0; n < specs.length; n++) LAYERS.push(await buildLayer(specs[n], specs[n]._role === 'main', n));
@@ -174,19 +177,31 @@ async function build(k) {
 }
 // transitions in the same language: a solid ink/paper panel wipes across, a soft fade, or a hard cut
 function TRANS(tr, p, k, inn, color) {
+  if (tr === 'glitch') { let h = ''; for (let j = 0; j < 9; j++) { const r = hash(k * 31 + j * 7.3), r2 = hash(k * 17 + j * 3.1 + (inn ? 5 : 0)); if (r2 > p * 1.25) continue;
+      const y = r * 100, hh = 1.5 + hash(j * 9 + k) * 9, x = (hash(j + k * 3) - .5) * 60 * p, c = [color, C.ink, '#000', C.accent2][j % 4];
+      h += `<div style="position:absolute;left:${x}%;top:${y}%;width:${60 + r2 * 80}%;height:${hh}%;background:${c};opacity:${.55 + .45 * p}"></div>`; }
+    return h + `<div style="position:absolute;inset:0;background:${color};opacity:${Math.pow(p, 3) * .55};mix-blend-mode:screen"></div>`; }
   if (tr === 'fade') return `<div style="position:absolute;inset:0;background:${color};opacity:${p}"></div>`;
   if (tr === 'wipe') { const x = inn ? (1 - p) * 100 : 0, w = p * 100; return `<div style="position:absolute;top:0;bottom:0;left:${inn ? 100 - w : 0}%;width:${w}%;background:${color}"></div>`; }
   if (tr === 'rise') return `<div style="position:absolute;left:0;right:0;bottom:0;height:${p * 100}%;background:${color};border-radius:${(1 - p) * 60}px ${(1 - p) * 60}px 0 0"></div>`;
   return '';
 }
-const TR_CYCLE = ['wipe', 'cut', 'rise', 'fade'];
-const RT = new THREE.WebGLRenderTarget(W, H, {samples: 4});
+const TR_CYCLE = ['glitch'];
+const RT = new THREE.WebGLRenderTarget(W, H, {samples: 4}); RT.texture.colorSpace = THREE.SRGBColorSpace;
+export const FX = {tm: 0, gl: 0};
 const POSTS = {
+  dim: `uniform sampler2D t;uniform float tm,gl,ab;varying vec2 v;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){vec2 u=v;float row=floor(u.y*36.);float r=h(vec2(row,floor(tm*24.)));u.x+=gl*step(.62,r)*(r-.81)*.35;
+vec2 p=u*2.-1.;float ca=ab*(.0012+.0022*dot(p,p))+.016*gl;vec3 c=vec3(texture2D(t,u+p*ca).r,texture2D(t,u).g,texture2D(t,u-p*ca).b);
+c*=.95+.05*sin(v.y*1080.*3.14159);c+=(h(v*vec2(1913.,1079.)+fract(tm*7.13))-.5)*.035;c*=1.-.32*dot(p*vec2(.75,1.),p*vec2(.75,1.))*.5;
+gl_FragColor=vec4(max(c,0.),1.);}`,
   fisheye: 'uniform sampler2D t;varying vec2 v;void main(){vec2 p=v*2.-1.;float r=max(abs(p.x),abs(p.y));float e=smoothstep(.75,1.05,r);float k=.3*e;vec2 d=p/(1.+k*r*r);vec2 u=d*.5+.5;vec2 o=normalize(p+1e-5)*e*.008;gl_FragColor=vec4(texture2D(t,u+o).r,texture2D(t,u).g,texture2D(t,u-o).b,1.);}',
 };
 const PQ = {}; const ORTHO = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 function postPass(name) { if (!PQ[name]) { const s = new THREE.Scene(); const m = new THREE.ShaderMaterial({uniforms: {t: {value: RT.texture}}, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader: POSTS[name].replace(/}$/, '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}')}); s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m)); PQ[name] = s; } return PQ[name]; }
+  fragmentShader: POSTS[name].replace(/}$/, (name === 'dim' ? '' : '\n#include <tonemapping_fragment>') + '\n#include <colorspace_fragment>\n}')});
+  m.uniforms.tm = {value: 0}; m.uniforms.gl = {value: 0}; m.uniforms.ab = {value: 1}; s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m)); s.userData.m = m; PQ[name] = s; }
+  const u = PQ[name].userData.m.uniforms; u.tm.value = FX.tm; u.gl.value = FX.gl; u.ab.value = FX.ab ?? 1; return PQ[name]; }
 
 const C2T = new THREE.CanvasTexture(document.getElementById('c2d')); C2T.colorSpace = THREE.SRGBColorSpace;
 const C2Q = new THREE.Scene(); C2Q.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({map: C2T, transparent: true, toneMapped: false, depthTest: false})));
@@ -195,6 +210,7 @@ window.renderAt = async function (f) {
   const T = f / FPS; let k = 0; for (let i = 0; i < BEATS.length; i++) if (T >= BEATS[i].s) k = i;
   if (k !== CUR) await build(k);
   const b = BEATS[k]; const lt = T - b.s; const left = b.e - T;
+  { const wo = cl(1 - left / .3), wi = cl(1 - lt / .3); FX.tm = T; FX.gl = Math.max(k < BEATS.length - 1 ? wo * wo : 0, k > 0 ? wi * wi : 0) * (b.glitch ?? 1); }
   let ovh = ''; R.autoClear = false; R.setRenderTarget(null); R.setClearColor(0x000000, 1); R.clear();
   const mainSpec = LAYERS.find(L => L.isMain).spec;
   for (const L of LAYERS) {
@@ -217,8 +233,8 @@ window.renderAt = async function (f) {
   }
   CAM.aspect = W / H; CAM.updateProjectionMatrix();
   const pick = j => BEATS[j].tr || TR_CYCLE[j % TR_CYCLE.length];
-  const tc = j => col(BEATS[j].trColor || (j % 2 ? C.ink : C.accent));
-  const wOut = cl(1 - left / .28), wIn = cl(1 - lt / .28);
+  const tc = j => col(BEATS[j].trColor || (j % 2 ? C.accent2 : C.accent));
+  const wOut = cl(1 - left / .2), wIn = cl(1 - lt / .2);
   if (wOut > 0 && k < BEATS.length - 1 && pick(k) !== 'cut') ovh += TRANS(pick(k), eio(wOut), k, false, tc(k));
   if (wIn > 0 && k > 0 && pick(k - 1) !== 'cut') ovh += TRANS(pick(k - 1), 1 - eio(wIn), k, true, tc(k - 1));
   OV.innerHTML = ovh;

@@ -480,7 +480,7 @@ def sfx_bank():
     SFX['type'] = y
 
 
-SCENE_SFX = {'desktop': 'ding', 'keyboard': 'type', 'led': 'glitch', 'neon': 'riser', 'squash': 'hit', 'end': 'bass', 'workflow': 'pop', 'folder': 'whoosh'}
+SCENE_SFX = {'decrypt': 'type', 'tabs': 'pop', 'nodes': 'pop', 'scan': 'glitch', 'terrain': 'whoosh', 'iso': 'ding', 'orbit': 'whoosh', 'nosignal': 'bass', 'glitch': 'hit', 'end': 'bass'}
 
 
 def music_bed(style, n, t_end):
@@ -556,7 +556,7 @@ def mix_audio(plan, job):
 
 
 def encode(job, frames_dir, audio, out, total, max_mb=95):
-    vk = int(min(6000, (max_mb * 8 * 1024 / total) - 160))
+    vk = int(min(6000, (max_mb * 8 * 1000 / total) - 170))
     log(f'кодирую {vk} kbps (2 прохода, ≤{max_mb} МБ)')
     base = ['ffmpeg', '-v', 'error', '-y', '-framerate', str(FPS), '-i', os.path.join(frames_dir, '%05d.jpg')]
     subprocess.run(base + ['-c:v', 'libx264', '-preset', 'medium', '-b:v', f'{vk}k', '-pass', '1', '-passlogfile', os.path.join(job, 'pass'),
@@ -640,7 +640,7 @@ def main():
         p.add_argument('-o', '--out')
         p.add_argument('--workers', type=int, default=max(2, (os.cpu_count() or 4)))
         p.add_argument('--fresh', action='store_true', help='перерисовать все кадры')
-        p.add_argument('--max-mb', type=float, default=95)
+        p.add_argument('--max-mb', type=float, default=92)
     sp.add_parser('clips')
     sp.add_parser('setup')
     a = ap.parse_args()

@@ -1,234 +1,1075 @@
 {
- "title": "AI GURU",
- "theme": "acid",
+ "title": "CARTEL CRYPTO",
+ "theme": "void",
+ "ep": 5,
  "brand": "Seleba",
- "cta": "EP 004",
+ "cta": "EP 005",
  "links": [
-  "Dubai",
-  "Toilet",
-  "Business",
-  "Contact"
+  "Crypto",
+  "Cartel",
+  "Fiction"
  ],
- "music": "upbeat",
+ "music": "dark",
+ "world_words": [
+  "0x7A..F3",
+  "NO SIGNAL",
+  "EL BANCO",
+  "HOP 03",
+  "CASE 040",
+  "LEDGER",
+  "NO KYC",
+  "CASH 24/7",
+  "TOXIC CLUB",
+  "ENCRYPTED",
+  "TACO EXPRESS",
+  "SINALOA"
+ ],
  "voice": {
-  "engine": "auto"
+  "engine": "auto",
+  "speed": 1.0,
+  "gap": 0.3
  },
  "beats": [
   {
-   "say": "Блядь, каждый второй теперь эксперт по нейросетям.",
+   "say": "Блядь. Я не планировала лезть к картелю. Я просто хотела понять, откуда у меня сорок долларов.",
    "scene": "host",
    "media": "clip:host_lambo_b",
    "title": [
-    "AI",
-    "experts"
+    "Cartel",
+    "crypto"
    ],
    "titleAt": [
-    "эксперт",
-    "нейросет"
+    "картел",
+    "сорок"
    ],
-   "label": "Ep 004 · AI guru"
-  },
-  {
-   "say": "Вчера продавал тапки на маркетплейсе, сегодня продаёт курс по искусственному интеллекту.",
-   "scene": "morph",
-   "media": "clip:host_lambo_c",
-   "lead": "SHOES",
-   "trail": "AI"
-  },
-  {
-   "say": "Курс по промптам. Курс по агентам. Курс по тому, как продавать курсы.",
-   "scene": "cloth",
-   "items": [
+   "label": "01 · The forty dollars",
+   "side": [
     {
-     "t": "Prompt pro",
-     "media": "clip:host_lambo_d",
-     "desc": "How to say please to a robot.",
-     "tags": [
-      "9 990 RUB"
-     ]
+     "kind": "hex"
     },
     {
-     "t": "Agent boss",
-     "media": "clip:host_toilet_a",
-     "desc": "Your bot will work, you will sleep.",
-     "tags": [
-      "29 990 RUB"
-     ]
-    },
-    {
-     "t": "Course of courses",
-     "media": "clip:host_lambo_e",
-     "desc": "Sell this course to sell courses.",
-     "tags": [
-      "99 990 RUB"
+     "t": "wallet_0x7a",
+     "lines": [
+      "+40.00 USDT",
+      "from 0x7A..F3",
+      "sender: unknown",
+      "fee: 0.00",
+      "status: ok"
      ]
     }
    ]
   },
   {
-   "say": "И я подумала: а чем я хуже?",
+   "say": "Короче. Сижу я в своём офисе. Офис у меня, напомню, в туалете. И мне падает перевод.",
+   "scene": "host",
+   "media": "clip:host_toilet_a",
+   "label": "01 · Toilet HQ"
+  },
+  {
+   "say": "Да, я бизнесвумен. Да, я сижу в туалете. Это называется оптимизация расходов на аренду. Илон Маск тоже с чего-то начинал.",
+   "scene": "host",
+   "media": "clip:host_toilet_short"
+  },
+  {
+   "say": "Сорок долларов в крипте. От кошелька, у которого нулей больше, чем у меня подписчиков.",
+   "scene": "decrypt",
+   "items": [
+    {
+     "type": "doc",
+     "t": "wallet.app",
+     "title": "+40 USDT",
+     "lines": [
+      "Received: 40.00 USDT",
+      "From: 0x7A..F3",
+      "Sender: unknown",
+      "Zeros in balance: too many"
+     ],
+     "stamp": "UNKNOWN",
+     "at": "сорок"
+    }
+   ]
+  },
+  {
+   "say": "Нормальный человек обрадовался бы и купил шаурму. А я, блядь, пошла смотреть, откуда они.",
+   "scene": "host",
+   "media": "clip:host_lambo_c"
+  },
+  {
+   "say": "Копирую адрес кошелька. Вставляю в блокчейн-обозреватель. Жму энтер, как будто я хакер из фильма.",
+   "scene": "decrypt",
+   "items": [
+    {
+     "type": "term",
+     "t": "terminal — trace",
+     "lines": [
+      "$ trace wallet 0x7A..F3",
+      "> hop 1 ...... 12 wallets",
+      "> hop 2 ...... 380 wallets",
+      "> hop 3 ...... 4 112 wallets",
+      "> warning: you should not be here"
+     ],
+     "at": "копирую"
+    },
+    {
+     "type": "doc",
+     "t": "explorer.html",
+     "title": "0x7A..F3",
+     "lines": [
+      "Balance: 0.00",
+      "Tx count: 31 902",
+      "First seen: 2019",
+      "Label: none"
+     ],
+     "at": "обозреватель"
+    }
+   ]
+  },
+  {
+   "say": "Через минуту у меня на экране паутина. Двенадцать кошельков. Потом триста восемьдесят. Потом четыре тысячи. Потом я перестала считать и пошла за чаем.",
+   "scene": "terrain",
+   "label": "02 · The trail",
+   "items": [
+    {
+     "t": "Hop 01 · 12 wallets",
+     "sub": "first ring",
+     "at": "двенадцать"
+    },
+    {
+     "t": "Hop 02 · 380 wallets",
+     "sub": "mixers",
+     "at": "триста"
+    },
+    {
+     "t": "Hop 03 · 4 112 wallets",
+     "sub": "stopped counting",
+     "at": "тысячи"
+    }
+   ],
+   "value": 4112
+  },
+  {
+   "say": "Блокчейн, если что, публичный. Там всё видно. Просто никто не смотрит, потому что всем лень.",
+   "scene": "host",
+   "media": "clip:host_toilet_b"
+  },
+  {
+   "say": "И все эти деньги текут в одну точку. Сорок восемь миллионов долларов. За одну неделю.",
+   "scene": "host",
+   "media": "clip:host_lambo_d",
+   "title": [
+    "48",
+    "million"
+   ],
+   "titleAt": [
+    "сорок",
+    "миллион"
+   ]
+  },
+  {
+   "say": "Сорок восемь, сука, миллионов.",
+   "scene": "glitch",
+   "title": [
+    "$48M."
+   ],
+   "titleAt": [
+    "сорок"
+   ]
+  },
+  {
+   "say": "Я сначала подумала, что это какой-то фонд. Благотворительный. Помогает котикам. Ну мало ли.",
+   "scene": "host",
+   "media": "clip:host_lambo_e"
+  },
+  {
+   "say": "Но у кошельков есть подписи. Тако Экспресс. Шаурма Пабло. Химчистка Эль Чапито. Автомойка Синалоа. Барбершоп Гольфстрим.",
+   "scene": "tabs",
+   "title": [
+    "6 fronts"
+   ],
+   "titleAt": [
+    "подписи"
+   ],
+   "items": [
+    {
+     "t": "Taco Express",
+     "tags": [
+      "Food",
+      "$9.1M/wk"
+     ],
+     "media": "clip:leopard_bar",
+     "at": "тако"
+    },
+    {
+     "t": "Shawarma Pablo",
+     "tags": [
+      "Food",
+      "$7.4M/wk"
+     ],
+     "media": "clip:kawasaki_chaos",
+     "at": "шаурма"
+    },
+    {
+     "t": "El Chapito Cleaners",
+     "tags": [
+      "Laundry",
+      "$12.8M/wk"
+     ],
+     "media": "clip:pink_bar",
+     "at": "химчистка"
+    },
+    {
+     "t": "Sinaloa Car Wash",
+     "tags": [
+      "Car wash",
+      "$8.3M/wk"
+     ],
+     "media": "clip:leopard_scooter",
+     "at": "автомойка"
+    },
+    {
+     "t": "Gulfstream Barber",
+     "tags": [
+      "Beauty",
+      "$6.2M/wk"
+     ],
+     "media": "clip:scarf_blogger",
+     "at": "барбершоп"
+    }
+   ]
+  },
+  {
+   "say": "Я не детектив. Но даже я понимаю: химчистка не может зарабатывать двенадцать миллионов в неделю. Если только она чистит не рубашки.",
+   "scene": "host",
+   "media": "clip:host_toilet_c"
+  },
+  {
+   "say": "Я погуглила адреса. Тако Экспресс — это гараж. Шаурма Пабло — ларёк размером с мой офис. А химчистка Эль Чапито находится на заброшенной заправке, где последний раз что-то чистили в девяносто седьмом.",
+   "scene": "host",
+   "media": "clip:host_lambo_bts"
+  },
+  {
+   "say": "Потом мне в личку прилетает архив. Без текста. Просто папка. Внутри сканы, накладные и фотки людей, которые очень не любят фотографироваться.",
+   "scene": "orbit",
+   "label": "03 · The leak",
+   "title": [
+    "Case 040"
+   ],
+   "titleAt": [
+    "архив"
+   ],
+   "media": "img:boss.jpg",
+   "items": [
+    {
+     "t": "El Jefe",
+     "media": "img:boss.jpg",
+     "at": "папка"
+    },
+    {
+     "t": "Cash room",
+     "media": "img:gym.jpg",
+     "at": "сканы"
+    },
+    {
+     "t": "Local news",
+     "media": "clip:vhs_reporter",
+     "at": "накладные"
+    },
+    {
+     "t": "Podcast room",
+     "media": "img:studio.jpg",
+     "at": "фотки"
+    },
+    {
+     "t": "Door cam",
+     "media": "img:thermal_cam.jpg",
+     "at": "людей"
+    },
+    {
+     "t": "Accountant",
+     "media": "img:av_smoke.jpg",
+     "at": "любят"
+    },
+    {
+     "t": "Courier 2",
+     "media": "img:av_devil.jpg",
+     "at": "фотографироваться"
+    },
+    {
+     "t": "Location",
+     "media": "img:lidar_city.jpg",
+     "at": "очень"
+    }
+   ]
+  },
+  {
+   "say": "И тут до меня доходит. Это не просто картель. У них, сука, свой банк.",
+   "scene": "host",
+   "media": "clip:host_lambo_b",
+   "start": 5,
+   "title": [
+    "Own",
+    "bank"
+   ],
+   "titleAt": [
+    "свой",
+    "банк"
+   ]
+  },
+  {
+   "say": "Подпольный банк. Снаружи шаурмичная. Внутри центробанк с чесночным соусом.",
+   "scene": "decrypt",
+   "items": [
+    {
+     "type": "doc",
+     "t": "menu.pdf",
+     "title": "Shawarma Pablo",
+     "lines": [
+      "Shawarma classic ...... $5",
+      "Extra garlic ......... $1",
+      "Cash in .............. 3%",
+      "Cash out ............. 3%",
+      "Swap to crypto ....... 3%"
+     ],
+     "stamp": "CENTRAL BANK",
+     "at": "снаружи"
+    }
+   ]
+  },
+  {
+   "say": "Схема простая, как табуретка. Есть клиент. Есть курьер. Есть бабушка-обменник, которая считает купюры быстрее машинки. И есть главный, которого никто никогда не видел.",
+   "scene": "nodes",
+   "title": [
+    "The scheme"
+   ],
+   "titleAt": [
+    "схема"
+   ],
+   "items": [
+    {
+     "code": "SLB-CLIENT",
+     "big": "LLC",
+     "t": "Cartel LLC",
+     "fields": [
+      [
+       "Client",
+       "Cartel LLC"
+      ],
+      [
+       "Since",
+       "1997"
+      ],
+      [
+       "Status",
+       "Active"
+      ]
+     ],
+     "at": "клиент"
+    },
+    {
+     "code": "SLB-COURIER",
+     "media": "clip:leopard_scooter",
+     "t": "Courier",
+     "fields": [
+      [
+       "Role",
+       "Courier"
+      ],
+      [
+       "Vehicle",
+       "Scooter"
+      ],
+      [
+       "Cut",
+       "1%"
+      ]
+     ],
+     "at": "курьер"
+    },
+    {
+     "code": "SLB-EXCHANGE",
+     "media": "img:av_smoke.jpg",
+     "t": "Babushka",
+     "fields": [
+      [
+       "Role",
+       "Babushka Exchange"
+      ],
+      [
+       "Speed",
+       "Faster than machine"
+      ],
+      [
+       "Hours",
+       "24/7"
+      ]
+     ],
+     "at": "бабушк"
+    },
+    {
+     "code": "SLB-JEFE",
+     "big": "?",
+     "t": "El Jefe",
+     "fields": [
+      [
+       "Role",
+       "Boss"
+      ],
+      [
+       "Seen",
+       "Never"
+      ],
+      [
+       "Status",
+       "Unknown"
+      ]
+     ],
+     "at": "главный"
+    }
+   ]
+  },
+  {
+   "say": "Курьером, кстати, у них работает вон тот парень на самокате. Шучу. Это обезьяна. Но, судя по лицу, у неё процент больше, чем у меня.",
+   "scene": "host",
+   "media": "clip:host_lambo_monkey",
+   "start": 1
+  },
+  {
+   "say": "А ещё у банка есть реклама. Прямо в подворотне. Без проверок, без вопросов, без возврата. Кредит под залог почки.",
+   "scene": "tabs",
+   "title": [
+    "El Banco",
+    "ads"
+   ],
+   "titleAt": [
+    "реклама",
+    "подворотне"
+   ],
+   "items": [
+    {
+     "t": "NO KYC",
+     "tags": [
+      "Ad",
+      "24/7"
+     ],
+     "media": "img:nosignal_garden.jpg",
+     "at": "проверок"
+    },
+    {
+     "t": "NO QUESTIONS",
+     "tags": [
+      "Ad",
+      "Cash"
+     ],
+     "media": "img:cloud.jpg",
+     "at": "вопросов"
+    },
+    {
+     "t": "NO REFUNDS",
+     "tags": [
+      "Ad",
+      "Final"
+     ],
+     "media": "img:lidar_slabs.jpg",
+     "at": "возврата"
+    },
+    {
+     "t": "KIDNEY LOANS",
+     "tags": [
+      "Ad",
+      "0%"
+     ],
+     "media": "img:lidar_city.jpg",
+     "at": "почки"
+    }
+   ]
+  },
+  {
+   "say": "И клиенты, судя по всему, довольны. Сервис уровня люкс.",
+   "scene": "host",
+   "media": "clip:host_crowd_kiss"
+  },
+  {
+   "say": "Я, честно, даже немного обиделась. У меня банк блокирует карту, когда я покупаю шаурму в другом районе. А тут люди гоняют миллионы, и никто ничего не спрашивает.",
    "scene": "host",
    "media": "clip:host_toilet_b",
    "start": 2
   },
   {
-   "say": "Открываю ноутбук прямо в туалете и пишу нейросети: сделай мне курс на миллион.",
-   "scene": "desktop",
-   "items": [
-    {
-     "type": "chat",
-     "t": "Agent Studio",
-     "pos": [
-      460,
-      80,
-      1000,
-      470
-     ],
-     "msgs": [
-      {
-       "from": "me",
-       "t": "Make me a course for one million"
-      },
-      {
-       "from": "ai",
-       "t": "Done. Landing, reviews and 3000 students are ready."
-      }
-     ],
-     "at": "нейросети"
-    }
-   ],
-   "over": [
-    {
-     "scene": "keyboard",
-     "title": "MAKE ME RICH",
-     "rect": [
-      360,
-      520,
-      1200,
-      560
-     ],
-     "transparent": true
-    }
-   ]
-  },
-  {
-   "say": "Через пять минут у меня есть лендинг, отзывы и три тысячи учеников. Правда, все они боты.",
-   "scene": "desktop",
-   "items": [
-    {
-     "type": "revenue",
-     "t": "Revenue",
-     "value": 3000,
-     "prefix": "",
-     "suffix": " students",
-     "label": "Students",
-     "delta": "+3000 today",
-     "at": "лендинг"
-    },
-    {
-     "type": "chat",
-     "t": "Agent Studio",
-     "msgs": [
-      {
-       "from": "me",
-       "t": "Are they real people?"
-      },
-      {
-       "from": "ai",
-       "t": "Define real."
-      }
-     ],
-     "at": "учеников"
-    },
-    {
-     "type": "toast",
-     "app": "Stripe",
-     "t": "0 payments",
-     "body": "All students are bots",
-     "at": "боты"
-    }
-   ]
-  },
-  {
-   "say": "Реклама орёт на каждом углу.",
-   "scene": "led",
-   "items": [
-    "AI GURU",
-    "x100 INCOME",
-    "NO CODE",
-    "LAST SEATS",
-    "BUY NOW"
-   ]
-  },
-  {
-   "say": "Лента забита такими же гуру до бесконечности.",
-   "scene": "desktop",
-   "items": [
-    {
-     "type": "slot",
-     "t": "Feed.app",
-     "pos": [
-      260,
-      100,
-      1000,
-      720
-     ],
-     "at": 0.05
-    },
-    {
-     "type": "toast",
-     "app": "Feed",
-     "t": "999+ new gurus",
-     "body": "Keep scrolling",
-     "at": "бесконечн"
-    }
-   ],
-   "over": [
-    {
-     "scene": "fisheye",
-     "rect": "slot:0",
-     "from": 0.2
-    }
-   ]
-  },
-  {
-   "say": "Итог эксперимента? Ноль рублей.",
-   "scene": "squash",
+   "say": "Знакомьтесь. Леопард. Курьер, бухгалтер и, как выяснилось, моя соседка по коворкингу.",
+   "scene": "scan",
+   "label": "04 · Leopard",
+   "media": "clip:leopard_bar",
    "title": [
-    "ZERO."
+    "Have you",
+    "seen",
+    "Leopard?"
    ],
    "titleAt": [
-    "ноль"
+    "знакомьтесь",
+    "леопард",
+    "леопард"
    ],
-   "veil": 0.55,
-   "under": [
+   "marks": [
+    "(courier)",
+    "(accountant)",
+    "(neighbour)",
+    "(coworking)",
+    "(leopard print)",
+    "(uniform)"
+   ],
+   "stream": [
+    "courier",
+    "not who you know",
+    "who you do know",
+    "yet"
+   ],
+   "boxes": [
+    [
+     "full body",
+     [
+      0.3,
+      0.05,
+      0.4,
+      0.9
+     ]
+    ],
+    [
+     "eye.1",
+     [
+      0.42,
+      0.18,
+      0.08,
+      0.07
+     ]
+    ],
+    [
+     "phone",
+     [
+      0.55,
+      0.45,
+      0.14,
+      0.18
+     ]
+    ],
+    [
+     "hand.2",
+     [
+      0.3,
+      0.55,
+      0.14,
+      0.16
+     ]
+    ],
+    [
+     "bag",
+     [
+      0.62,
+      0.7,
+      0.16,
+      0.2
+     ]
+    ]
+   ]
+  },
+  {
+   "say": "Днём она катается по городу на самокате с рюкзаком. Ночью сидит с ноутбуком и что-то очень быстро считает.",
+   "scene": "tabs",
+   "items": [
     {
-     "scene": "fisheye"
+     "t": "Day · scooter",
+     "tags": [
+      "Berlin",
+      "Backpack"
+     ],
+     "media": "clip:leopard_scooter",
+     "at": "днём"
+    },
+    {
+     "t": "Bar · meetings",
+     "tags": [
+      "Night"
+     ],
+     "media": "clip:leopard_bar",
+     "at": "городу"
+    },
+    {
+     "t": "Night · counting",
+     "tags": [
+      "Laptop"
+     ],
+     "media": "clip:leopard_night",
+     "at": "ночью"
+    },
+    {
+     "t": "Laptop · panic",
+     "tags": [
+      "Fast"
+     ],
+     "media": "clip:leopard_laptop",
+     "at": "считает"
     }
    ]
   },
   {
-   "say": "Зато нейросеть теперь продаёт курс про меня.",
+   "say": "Я ей пишу. Привет, а ты случайно не работаешь на картель? Она отвечает: смотря сколько тебе нужно.",
+   "scene": "decrypt",
+   "items": [
+    {
+     "type": "chat",
+     "t": "messages — leopard",
+     "w": 8.6,
+     "h": 5.6,
+     "msgs": [
+      {
+       "from": "me",
+       "t": "Hi! Do you work for a cartel by any chance?",
+       "at": "пишу"
+      },
+      {
+       "from": "them",
+       "t": "Depends. How much do you need?",
+       "at": "отвечает"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "say": "Блядь. Она подумала, что я клиентка.",
+   "scene": "host",
+   "media": "clip:host_toilet_a",
+   "start": 4
+  },
+  {
+   "say": "Ну и я решила подыграть. Пишу: мне надо много. Очень много. Она присылает смайлик с мешком денег, адрес и слово: завтра.",
+   "scene": "host",
+   "media": "clip:host_toilet_c",
+   "start": 3,
+   "side": [
+    {
+     "t": "messages",
+     "lines": [
+      "me: i need a lot",
+      "me: like a lot",
+      "leopard: $$$",
+      "leopard: tomorrow"
+     ]
+    },
+    {
+     "kind": "hex"
+    }
+   ]
+  },
+  {
+   "say": "И вот тут во мне проснулся не журналист. Во мне проснулся предприниматель.",
+   "scene": "host",
+   "media": "clip:host_lambo_c",
+   "start": 5,
+   "title": [
+    "Business",
+    "mode"
+   ],
+   "titleAt": [
+    "журналист",
+    "предпринимател"
+   ]
+  },
+  {
+   "say": "Я прикинула. Комиссия у них три процента. С сорока восьми миллионов это почти полтора ляма в неделю. За то, что бабушка пересчитывает бумажки.",
+   "scene": "iso",
+   "value": 1440000,
+   "prefix": "$",
+   "label": "Weekly fee · 3% of $48M",
+   "delta": "for counting paper",
+   "valueAt": "комиссия",
+   "kpis": [
+    [
+     "Volume",
+     "$48,000,000",
+     "/week"
+    ],
+    [
+     "Fee",
+     "3%",
+     ""
+    ],
+    [
+     "Babushka",
+     "1",
+     ""
+    ],
+    [
+     "My plan",
+     "toilet + babushka",
+     "+∞"
+    ]
+   ]
+  },
+  {
+   "say": "Я поняла, что всю жизнь делала бизнес неправильно.",
+   "scene": "host",
+   "media": "clip:host_lambo_d",
+   "start": 6
+  },
+  {
+   "say": "Встречу мне назначили ночью. В клубе. С флагом биологической опасности на входе.",
+   "scene": "tabs",
+   "label": "05 · The club",
+   "title": [
+    "Toxic club"
+   ],
+   "titleAt": [
+    "клубе"
+   ],
+   "items": [
+    {
+     "t": "Toxic Club",
+     "tags": [
+      "Members only"
+     ],
+     "media": "clip:toxic_flag",
+     "at": "встречу"
+    },
+    {
+     "t": "Location",
+     "tags": [
+      "Night"
+     ],
+     "media": "img:lidar_city.jpg",
+     "at": "ночью"
+    },
+    {
+     "t": "Inside",
+     "tags": [
+      "No signal"
+     ],
+     "media": "img:nosignal_garden.jpg",
+     "at": "клубе"
+    },
+    {
+     "t": "Door cam",
+     "tags": [
+      "Thermal"
+     ],
+     "media": "img:thermal_cam.jpg",
+     "at": "флагом"
+    }
+   ]
+  },
+  {
+   "say": "Вход по паролю. Пароль: сорок долларов.",
+   "scene": "decrypt",
+   "items": [
+    {
+     "type": "chat",
+     "t": "messages — unknown",
+     "w": 8,
+     "h": 5.2,
+     "msgs": [
+      {
+       "from": "them",
+       "t": "Password: 40",
+       "at": "пароль"
+      },
+      {
+       "from": "them",
+       "t": "Come alone. Bring no phone.",
+       "at": "сорок"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "say": "Внутри боксёрские груши, комната для подкастов со звукоизоляцией, и мужик в очках, лицо которого как будто нарисовал ребёнок маркером.",
+   "scene": "scan",
+   "media": "img:boss.jpg",
+   "title": [
+    "Who",
+    "is",
+    "El Jefe?"
+   ],
+   "titleAt": [
+    "внутри",
+    "мужик",
+    "очках"
+   ],
+   "marks": [
+    "(boss)",
+    "(live fast)",
+    "(glasses)",
+    "(marker face)",
+    "(never seen)"
+   ],
+   "stream": [
+    "el jefe",
+    "not who you know",
+    "who you do know"
+   ],
+   "boxes": [
+    [
+     "face",
+     [
+      0.2,
+      0.05,
+      0.6,
+      0.9
+     ]
+    ],
+    [
+     "glasses.1",
+     [
+      0.27,
+      0.3,
+      0.2,
+      0.16
+     ]
+    ],
+    [
+     "glasses.2",
+     [
+      0.52,
+      0.3,
+      0.2,
+      0.16
+     ]
+    ],
+    [
+     "mouth.1",
+     [
+      0.38,
+      0.62,
+      0.24,
+      0.14
+     ]
+    ],
+    [
+     "text",
+     [
+      0.2,
+      0.8,
+      0.6,
+      0.14
+     ]
+    ]
+   ]
+  },
+  {
+   "say": "Он смотрит на меня и спрашивает: сколько ты хочешь отмыть? Я говорю: сорок долларов. Свои. Которые вы мне прислали.",
+   "scene": "host",
+   "media": "clip:host_toilet_b",
+   "start": 6
+  },
+  {
+   "say": "В комнате тишина.",
+   "scene": "nosignal",
+   "title": [
+    "Silence."
+   ],
+   "titleAt": [
+    "тишина"
+   ]
+  },
+  {
+   "say": "Секунд десять никто не дышит. Охранница в чёрном костюме медленно поворачивается ко мне. А я уже мысленно пишу завещание. Туалет оставляю обезьяне.",
+   "scene": "scan",
+   "media": "clip:agent_suit",
+   "thermal": true,
+   "title": [
+    "Do",
+    "not",
+    "look."
+   ],
+   "titleAt": [
+    "никто",
+    "охранница",
+    "поворачивается"
+   ],
+   "marks": [
+    "(security)",
+    "(black suit)",
+    "(turning)",
+    "(10 sec)",
+    "(testament)"
+   ],
+   "stream": [
+    "do not look",
+    "do not breathe",
+    "toilet goes to the monkey"
+   ],
+   "boxes": [
+    [
+     "body.1",
+     [
+      0.3,
+      0.05,
+      0.4,
+      0.92
+     ]
+    ],
+    [
+     "head",
+     [
+      0.42,
+      0.06,
+      0.14,
+      0.16
+     ]
+    ],
+    [
+     "hand.1",
+     [
+      0.3,
+      0.5,
+      0.12,
+      0.14
+     ]
+    ],
+    [
+     "hand.2",
+     [
+      0.58,
+      0.5,
+      0.12,
+      0.14
+     ]
+    ]
+   ]
+  },
+  {
+   "say": "А потом он начинает ржать. Оказывается, эти сорок баксов были тестовым переводом. Они так проверяют новые кошельки.",
+   "scene": "host",
+   "media": "clip:host_lambo_b",
+   "start": 8
+  },
+  {
+   "say": "И мой кошелёк, сука, попал у них в базу как надёжный. Потому что я полгода покупала мемкоины, гоняла крипту туда-сюда и ни разу не вышла в плюс.",
+   "scene": "iso",
+   "value": 98,
+   "suffix": "%",
+   "label": "Risk engine · Seleba wallet",
+   "delta": "trusted",
+   "valueAt": "базу",
+   "kpis": [
+    [
+     "Trust",
+     "98%",
+     "+98%"
+    ],
+    [
+     "Profit",
+     "-100%",
+     "-100%"
+    ],
+    [
+     "Memecoins",
+     "312",
+     "+312"
+    ],
+    [
+     "Brain",
+     "0",
+     "-"
+    ]
+   ]
+  },
+  {
+   "say": "Для их алгоритма я идеальный клиент: активная, бедная и вообще ничего не понимаю.",
+   "scene": "host",
+   "media": "clip:host_lambo_e",
+   "start": 4,
+   "title": [
+    "Perfect",
+    "client"
+   ],
+   "titleAt": [
+    "идеальн",
+    "понима"
+   ]
+  },
+  {
+   "say": "И мне предложили работу. Должность: партнёр по связям с общественностью. Зарплата: в тако. Соцпакет: меня не найдут в реке.",
+   "scene": "decrypt",
+   "label": "06 · The offer",
+   "items": [
+    {
+     "type": "doc",
+     "t": "offer.pdf",
+     "title": "Job offer",
+     "lines": [
+      "Role: PR partner",
+      "Salary: tacos",
+      "Benefits: not found in a river",
+      "Start: tonight"
+     ],
+     "stamp": "SIGN",
+     "at": "работу"
+    }
+   ]
+  },
+  {
+   "say": "Я сказала, что подумаю. И ушла через туалет. Привычка.",
+   "scene": "host",
+   "media": "clip:host_toilet_c",
+   "start": 1
+  },
+  {
+   "say": "Сейчас я в Дубае. Обезьяна со мной. Она, кстати, тоже подумала.",
    "scene": "host",
    "media": "clip:host_lambo_monkey",
+   "start": 6
+  },
+  {
+   "say": "Архив, кстати, я никому не отправляла. Он лежит у меня в папке. Рядом с мемкоинами. Там ему самое место, оба ничего не стоят, пока их кто-нибудь не найдёт.",
+   "scene": "host",
+   "media": "clip:host_lambo_e",
+   "start": 7,
+   "side": [
+    {
+     "t": "archive_040.zip",
+     "media": "img:boss.jpg",
+     "blur": 6
+    },
+    {
+     "t": "memecoins",
+     "lines": [
+      "$PEPE2 -99%",
+      "$TACO -100%",
+      "$SELEBA -100%",
+      "$MONKEY +0%"
+     ]
+    }
+   ]
+  },
+  {
+   "say": "Мораль? Не проверяй, откуда пришли сорок долларов. Просто иди и купи шаурму.",
+   "scene": "host",
+   "media": "clip:host_lambo_d",
+   "start": 2,
    "title": [
-    "Sold",
-    "out"
+    "Just buy",
+    "shawarma"
    ],
    "titleAt": [
-    "продаёт",
-    "меня"
+    "мораль",
+    "шаурм"
    ]
+  },
+  {
+   "say": "Подписывайся, пока меня не нашли. Следующий выпуск, если он будет, снимаю из Дубая. Если не будет — значит, я всё-таки согласилась на тако.",
+   "scene": "host",
+   "media": "clip:host_crowd_kiss",
+   "start": 3
   },
   {
    "say": "",
-   "dur": 3.5,
    "scene": "end",
+   "dur": 4,
    "title": [
-    "AI guru",
-    "Ep 004"
+    "Cartel crypto",
+    "Ep 005"
    ],
-   "sub": "To be continued"
+   "sub": "To be continued · all characters are fictional"
   }
  ]
 }
