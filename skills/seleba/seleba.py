@@ -181,7 +181,8 @@ def pick_engine(o):
 
 # ───────────────────────── own voiceover alignment ─────────────────────────
 def align_file(audio, beats):
-    """split a user's voiceover into beats at pauses, proportional to syllables (dynamic programming)"""
+    """split a user's voiceover into beats: sentences are matched to pauses by dynamic programming
+    (each sentence's length should fit its syllables at the speaker's own rate; longer pauses are preferred as boundaries)"""
     k = int(.01 * SR)
     env = np.sqrt(np.convolve(audio ** 2, np.ones(k) / k, 'same'))[::k]
     thr = max(np.percentile(env, 30) * 1.8, env.max() * .04)
@@ -193,42 +194,68 @@ def align_file(audio, beats):
             j = i
             while j < len(sil) and sil[j]:
                 j += 1
-            if j - i >= 15 and i > 0 and j < len(sil):
-                pauses.append(((i + j) / 2 * .01, (j - i) * .01))
+            if j - i >= 10 and i > 0 and j < len(sil):
+                pauses.append((i * .01, j * .01))
             i = j
         else:
             i += 1
     voiced = np.where(~sil)[0]
     t_start, t_end = voiced[0] * .01, voiced[-1] * .01
-    syls = [sum(syl(w) for w in clean_tts(b.get('say', '')).split()) or 1 for b in beats]
-    cum = np.cumsum(syls) / sum(syls)
-    target = [t_start + c * (t_end - t_start) for c in cum[:-1]]
-    P = [p for p, _ in pauses]
-    nb, npz = len(target), len(P)
-    if npz < nb:
-        bounds = target
+    # sentences, remembering which beat each belongs to
+    sents = []
+    for bi, b in enumerate(beats):
+        parts = [x for x in re.split(r'(?<=[.!?…])\s+', clean_tts(b.get('say', ''))) if x.strip()] or ['a']
+        for x in parts:
+            sents.append((bi, sum(syl(w) for w in x.split()) or 1))
+    ns, npz = len(sents), len(pauses)
+    if npz < ns - 1:
+        log('  мало пауз в озвучке — режу пропорционально слогам')
+        syls = [s for _, s in sents]
+        cum = np.cumsum(syls) / sum(syls)
+        bnd = [(t_start + c * (t_end - t_start),) * 2 for c in cum[:-1]]
     else:
+        rate = sum(s for _, s in sents) / max(1, (t_end - t_start) - sum(min(.4, b - a) for a, b in pauses))
+        starts = [t_start] + [b for _, b in pauses]          # possible sentence starts (after pause idx-1)
+        ends = [a for a, _ in pauses] + [t_end]                # possible sentence ends (at pause idx)
+        plen = [b - a for a, b in pauses] + [0]
         INF = 1e18
-        D = np.full((nb + 1, npz + 1), INF)
-        D[0, :] = 0
-        back = np.zeros((nb + 1, npz + 1), int)
-        for a in range(1, nb + 1):
-            for b2 in range(a, npz + 1):
-                c1 = D[a, b2 - 1]
-                c2 = D[a - 1, b2 - 1] + (P[b2 - 1] - target[a - 1]) ** 2 - dict(pauses).get(P[b2 - 1], 0) * .3
-                if c2 < c1:
-                    D[a, b2], back[a, b2] = c2, 1
-                else:
-                    D[a, b2], back[a, b2] = c1, 0
-        bounds, a, b2 = [], nb, npz
-        while a > 0:
-            if back[a, b2]:
-                bounds.append(P[b2 - 1])
-                a -= 1
-            b2 -= 1
-        bounds = bounds[::-1]
-    edges = [t_start] + bounds + [t_end]
-    return [(edges[i], edges[i + 1]) for i in range(len(beats))]
+        # D[q][p]: best cost with sentences 0..q-1 placed and sentence q-1 ending at pause p-1 (p=0 → nothing placed)
+        D = np.full((ns + 1, npz + 2), INF)
+        D[0][0] = 0
+        back = np.zeros((ns + 1, npz + 2), int)
+        W = 40
+        for q in range(1, ns + 1):
+            exp = sents[q - 1][1] / rate
+            last = q == ns
+            prange = [npz + 1] if last else range(q, npz + 1)
+            for pe in prange:                                  # sentence ends at ends[pe-1]
+                lo = max(0, pe - W)
+                best, arg = INF, 0
+                for ps in range(lo, pe):                       # previous sentence ended at pause ps-1 → starts at starts[ps]
+                    if D[q - 1][ps] >= INF:
+                        continue
+                    d = ends[pe - 1] - starts[ps]
+                    if d <= .05:
+                        continue
+                    c = D[q - 1][ps] + np.log(d / exp) ** 2 - (0 if last else min(1.2, plen[pe - 1]) * .8)
+                    if c < best:
+                        best, arg = c, ps
+                D[q][pe], back[q][pe] = best, arg
+        bnd = []
+        q, pe = ns, npz + 1
+        while q > 1:
+            ps = back[q][pe]
+            bnd.append(pauses[ps - 1])
+            q, pe = q - 1, ps
+        bnd = bnd[::-1]
+    # beat spans = from start of its first sentence to end of its last sentence
+    edges_s = [t_start] + [b for a, b in bnd]
+    edges_e = [a for a, b in bnd] + [t_end]
+    out = []
+    for bi in range(len(beats)):
+        idx = [n for n, (b2, _) in enumerate(sents) if b2 == bi]
+        out.append((edges_s[idx[0]], edges_e[idx[-1]]))
+    return out
 
 
 # ───────────────────────── voice for the whole plan ─────────────────────────
