@@ -2,4 +2,4 @@
 __pycache__/
 *.pyc
 node_modules/
-skills/vizual/template/out/
+.claude/skills/vizual/engine/out/
