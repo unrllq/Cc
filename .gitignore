@@ -1,3 +1,5 @@
 .netlify/
 __pycache__/
 *.pyc
+node_modules/
+skills/vizual/template/out/

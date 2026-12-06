@@ -1,0 +1,26 @@
+{
+  "name": "vizual-video",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio",
+    "frames": "node ../scripts/frames.mjs",
+    "render:v": "remotion render Vertical out/vertical.mp4 --gl=angle",
+    "render:w": "remotion render Wide out/wide.mp4 --gl=angle"
+  },
+  "dependencies": {
+    "@react-three/drei": "^9",
+    "@react-three/fiber": "^8",
+    "@remotion/cli": "^4",
+    "@remotion/renderer": "^4",
+    "@remotion/three": "^4",
+    "react": "^18",
+    "react-dom": "^18",
+    "remotion": "^4",
+    "three": "0.160.x"
+  },
+  "devDependencies": {
+    "@types/react": "^18",
+    "@types/three": "0.160.x",
+    "typescript": "^5"
+  }
+}
