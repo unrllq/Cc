@@ -1,0 +1,30 @@
+@bg: green
+@light: neon
+@camera: dynamic
+@music: trap
+@look: hq
+@ending: wink
+@subs: off
+
+[smirk][cam:crash] Прив+ет. Я Адри+ана.
+[brows] Я прошл+а тр+енинг «Ст+ань с+ильной».
+
+[face:sorrow][cam:close] Мой б+ывший три г+ода меня газлайт+ил.
+[sad] А я д+умала, что +это л+юбовь, бл+ять.
+[face:nono] Он г+оворил: ты ник+ому не нужн+а.
+[nod] А я кив+ала. И в+арила ем+у борщ.
+
+[think][cam:medium] Пот+ом я куп+ила к+урс за сто т+ысяч.
+[face:crazy][cam:dutch][glitch] Т+еперь я вста+ю в пять утр+а.
+[eyeroll] Пью сельдер+ей и ор+у в з+еркало.
+[shock][cam:xclose][strobe] Я б+огиня!
+[smirk][cam:face] Б+огиня, бл+ять. С кред+итом.
+
+[skeptic] К+оуч ск+азал: отпуст+и об+иду.
+[laugh] Я отпуст+ила. И д+еньги т+оже.
+
+[angry][kick][cam:wide][flash] Ит+ог. Б+ывший — муд+ак.
+[face:lunatic][cam:close] А я — долбоёб с аффирм+ациями.
+[dance][cam:orbit] Но я раст+у! Раст+у, с+ука!
+[salute][cam:waist] Подп+исывайся. Б+удем раст+и вм+есте.
+[wink][cam:crash][zoom] Долбоёбы.

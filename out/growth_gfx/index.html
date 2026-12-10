@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;background:transparent;overflow:hidden}
+*{box-sizing:border-box}
+.scene{position:absolute;top:0;width:1080px;height:1920px;overflow:hidden}
+#bg{left:0;background:#050505}
+#fg{left:1080px}
+.abs{position:absolute}
+.heavy{font-family:'Inter Display','Inter';font-weight:900;font-style:italic;letter-spacing:-0.02em}
+.mono{font-family:'JetBrains Mono',monospace;font-weight:800}
+.serif{font-family:'DejaVu Serif',serif;font-style:italic}
+.mq{white-space:nowrap;font-size:300px;line-height:1;text-transform:uppercase}
+.out{color:transparent;-webkit-text-stroke:4px #fff}
+.rain{background:linear-gradient(90deg,#ff2fb3,#ffe94a,#39ff14,#1e6bff,#ff8fdc,#ff2fb3);-webkit-background-clip:text;background-clip:text;color:transparent}
+.plate{background:#050505;border:3px solid #fff;color:#fff;padding:10px 18px;font-size:28px;white-space:nowrap}
+.win{background:#050505;border:3px solid #fff;border-radius:14px;overflow:hidden;color:#fff}
+.win .tabs{display:flex;gap:8px;padding:10px 12px;border-bottom:3px solid #fff;font-size:22px}
+.win .tab{padding:4px 12px;border:2px solid #fff;border-radius:8px}
+.win .tab.on{background:#ff2fb3;color:#050505;border-color:#ff2fb3}
+.bub{position:absolute;padding:18px 26px;border-radius:30px;font-size:38px;font-family:'Inter';font-weight:800;white-space:nowrap;border:3px solid #050505}
+.stripe{background:repeating-linear-gradient(-45deg,#ffe94a 0 18px,#050505 18px 36px)}
+.sub{position:absolute;left:40px;right:40px;text-align:center;font-size:96px;line-height:1.02;color:#fff;text-transform:uppercase;paint-order:stroke fill;-webkit-text-stroke:14px #050505}
+.sub span{display:inline-block;margin:0 .12em}
+</style></head>
+<body>
+<div id="bg" class="scene"></div>
+<div id="fg" class="scene"></div>
+<script>
+const FPS=30;
+const W=WORDS_JSON, SHOTS=SHOTS_JSON;
+const SECT=[
+ [0,4.5,'Scene_01 · stan_silnoy.exe','САМОРАЗВИТИЕ ✦ ','#ff2fb3'],
+ [4.5,15.6,'Scene_02 · eks_lyubov.mp4','ГАЗЛАЙТИНГ ✦ ЭТО ЛЮБОВЬ? ✦ ','#39ff14'],
+ [15.6,25.9,'Scene_03 · kurs_100k.pdf','Я БОГИНЯ ✦ КУРС 100 000 ₽ ✦ ','#ffe94a'],
+ [25.9,31.8,'Scene_04 · coach_bot.exe','ОТПУСТИ ОБИДУ ✦ И ДЕНЬГИ ✦ ','#1e6bff'],
+ [31.8,999,'Scene_05 · itog.txt','ДОЛБОЁБ ✦ РАСТУ СУКА ✦ ','#ff8fdc'],
+];
+const KEY=new Set('блять газлайтил любовь нужна борщ курс тысяч богиня кредитом обиду деньги мудак долбоёб аффирмациями расту сука долбоёбы сильной сельдерей утра'.split(' '));
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const eo=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c=2.2;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+function rnd(i){const s=Math.sin(i*127.1+311.7)*43758.5453;return s-Math.floor(s)}
+function el(p,cls,html,css){const d=document.createElement('div');d.className=cls||'';if(html!=null)d.innerHTML=html;if(css)Object.assign(d.style,css);p.appendChild(d);return d}
+function sect(t){for(let i=0;i<SECT.length;i++)if(t<SECT[i][1])return i;return SECT.length-1}
+function shotAt(t){let s=SHOTS[0].name;for(const x of SHOTS)if(t>=x.t0)s=x.name;return s}
+// visibility: pop in, out
+function vis(t,t0,t1,din=.32,dout=.22){if(t<t0||t>t1+dout)return 0;if(t<t0+din)return (t-t0)/din;if(t>t1)return 1-(t-t1)/dout;return 1}
+function popT(e,t,t0,t1,base,kind){ // base: transform string at rest
+  const v=vis(t,t0,t1);if(v<=0){e.style.display='none';return 0}
+  e.style.display='block';
+  const k=t<t0+.32?back((t-t0)/.32):1, out=t>t1?eo((t-t1)/.22):0;
+  const wob=Math.sin((t-t0)*2.4)*1.2, dr=Math.sin((t-t0)*1.3)*6;
+  let tr;
+  if(kind==='slam'){const s=t<t0+.18?2.4-1.4*eo((t-t0)/.18):1;tr=`scale(${s*(1-out*.4)}) rotate(${wob}deg)`}
+  else if(kind==='up'){tr=`translateY(${(1-eo((t-t0)/.35))*500+out*80}px) rotate(${wob}deg)`}
+  else if(kind==='left'){tr=`translateX(${(eo((t-t0)/.35)-1)*800}px) translateY(${dr}px) rotate(${wob}deg)`}
+  else if(kind==='right'){tr=`translateX(${(1-eo((t-t0)/.35))*800}px) translateY(${dr}px) rotate(${wob}deg)`}
+  else tr=`scale(${k*(1-out)}) rotate(${(1-k)*-12+wob}deg) translateY(${dr}px)`;
+  e.style.transform=base+' '+tr;e.style.opacity=kind==='slam'||kind==='pop'?1:cl(v);
+  return 1;
+}
+// ---------- BACKGROUND ----------
+const bg=document.getElementById('bg'), fg=document.getElementById('fg');
+const B={};
+B.glow=el(bg,'abs',null,{left:'-200px',top:'-200px',width:'1480px',height:'2320px'});
+B.grid=el(bg,'abs',null,{left:0,top:0,width:'1080px',height:'1920px',opacity:.22,
+  backgroundImage:'linear-gradient(#fff 2px,transparent 2px),linear-gradient(90deg,#fff 2px,transparent 2px)',backgroundSize:'120px 120px'});
+B.radar=[];for(let i=0;i<5;i++)B.radar.push(el(bg,'abs',null,{left:'540px',top:'860px',width:'0',height:'0'}));
+B.radar.forEach(r=>{const c=el(r,'abs',null,{border:'3px solid #fff',borderRadius:'50%'});r.c=c});
+B.halo=el(bg,'abs',null,{left:'40px',top:'360px',width:'1000px',height:'1000px',borderRadius:'50%',
+  background:'conic-gradient(#ff2fb3,#ffe94a,#39ff14,#1e6bff,#ff8fdc,#ff2fb3)',filter:'blur(60px)',
+  WebkitMaskImage:'radial-gradient(circle,transparent 30%,#000 48%,#000 60%,transparent 72%)',opacity:.7});
+B.rows=[];
+[[150,'out',1],[640,'rain',-1],[1130,'out',1],[1560,'rain',-1]].forEach(([y,c,dir],i)=>{
+  const r=el(bg,'abs mq heavy '+c,'',{top:y+'px',left:0});r.dir=dir;r.i=i;B.rows.push(r)});
+B.balls=[];for(let i=0;i<4;i++){const s=90+rnd(i)*120;B.balls.push(el(bg,'abs',null,{width:s+'px',height:s+'px',borderRadius:'50%'}))}
+B.tint=el(bg,'abs',null,{left:0,top:0,width:'1080px',height:'1920px',mixBlendMode:'multiply'});
+
+function renderBG(t){
+  const si=sect(t),S=SECT[si],acc=S[4];
+  B.glow.style.background=`radial-gradient(ellipse at 50% 45%,${acc}55 0%,#050505 60%)`;
+  B.grid.style.backgroundPosition=`0 ${(t*40)%120}px`;
+  B.radar.forEach((r,i)=>{const ph=((t*.35+i/5)%1);const s=200+ph*1500;Object.assign(r.c.style,{left:-s/2+'px',top:-s/2+'px',width:s+'px',height:s+'px',opacity:(1-ph)*.55,borderColor:i%2?acc:'#fff'})});
+  B.halo.style.transform=`rotate(${t*40}deg) scale(${1+Math.sin(t*3)*.04})`;
+  B.rows.forEach(r=>{const txt=S[3].repeat(6);if(r.txt!==txt){r.textContent=txt;r.txt=txt;r.w=r.scrollWidth/6}
+    const x=((t*(260+r.i*40))%r.w);r.style.transform=`translateX(${r.dir>0?-x:x-r.w}px) skewX(-6deg)`;
+    if(r.classList.contains('out'))r.style.webkitTextStroke=`4px ${r.i%2?acc:'#fff'}`});
+  const cols=['#ff2fb3','#ffe94a','#39ff14','#1e6bff'];
+  B.balls.forEach((b,i)=>{const x=[60,860,90,880][i]+Math.sin(t*.7+i)*30,y=[420,330,1250,1380][i]+Math.cos(t*.6+i*2)*40;
+    Object.assign(b.style,{left:x+'px',top:y+'px',background:`radial-gradient(circle at 32% 28%,#fff 0%,${cols[(i+si)%4]} 28%,#050505 100%)`,boxShadow:`0 0 60px ${cols[(i+si)%4]}66`})});
+}
+
+// ---------- FOREGROUND ----------
+const F={};
+F.plate=el(fg,'abs plate mono','',{left:'40px',top:'126px',transformOrigin:'left center'});
+F.tc=el(fg,'abs plate mono','',{right:'40px',top:'126px',fontSize:'24px'});
+F.sub=el(fg,'sub heavy','',{top:'1440px'});
+// sec2: self-esteem bar
+F.self=el(fg,'abs mono','<div style="font-size:24px;color:#fff;background:#050505;display:inline-block;padding:4px 10px;border:3px solid #fff;border-bottom:0">САМООЦЕНКА.exe</div><div class="bar" style="width:380px;height:56px;border:3px solid #fff;background:#050505;position:relative"><div class="fill stripe" style="position:absolute;left:4px;top:4px;bottom:4px"></div><div class="pct" style="position:absolute;right:10px;top:8px;color:#fff;font-size:30px;text-shadow:0 0 6px #000"></div></div>',{right:'40px',top:'210px',transformOrigin:'right top'});
+// sec2: chat
+const CHAT=[[5.0,'L','<b>Бывший 🤡:</b> ты всё выдумала'],[8.4,'L','<b>Бывший 🤡:</b> я так, потому что люблю ❤️'],[10.4,'L','<b>Бывший 🤡:</b> ты никому не нужна'],[12.9,'R','ок 🥺'],[14.0,'R','сварила борщ 🍲']];
+F.chat=CHAT.map(([t0,side,h])=>{const b=el(fg,'bub',h,{background:side==='L'?'#39ff14':'#ff8fdc',color:'#050505'});b.t0=t0;b.side=side;return b});
+// sec3
+F.receipt=el(fg,'abs mono',`<div style="background:#fbf7ea;color:#050505;width:440px;padding:26px 28px;font-size:26px;line-height:1.45;border-radius:4px;box-shadow:0 16px 40px #0008;-webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 18px) no-repeat,radial-gradient(circle at 12px 0,transparent 11px,#000 12px) bottom/24px 18px repeat-x">ЧЕК № 0069<br>────────────<br>КУРС «СТАНЬ СИЛЬНОЙ»<br><span style="font-size:52px">100 000 ₽</span><br>оплата: КРЕДИТ ✓<br>возврат: ха-ха<br>────────────<br>спасибо, богиня ✨</div>`,{right:'40px',top:'1560px',transformOrigin:'center top'});
+F.alarm=el(fg,'abs win mono','<div class="tabs"><span class="tab on">будильник.app</span><span class="tab">✕</span></div><div class="dg" style="font-size:120px;color:#39ff14;padding:6px 26px 10px;text-shadow:0 0 18px #39ff14">05:00</div>',{left:'40px',top:'1630px',width:'460px',transformOrigin:'left bottom'});
+F.celery=el(fg,'bub','',{background:'#39ff14',color:'#050505',right:'40px',top:'1700px',fontSize:'46px'});
+F.star=el(fg,'abs',`<div class="shape" style="position:absolute;left:-230px;top:-230px;width:460px;height:460px;background:#ffe94a;clip-path:polygon(50% 0,58% 32%,85% 10%,70% 40%,100% 42%,72% 56%,94% 84%,62% 70%,55% 100%,44% 72%,16% 92%,32% 60%,0 52%,28% 40%,10% 14%,40% 30%);filter:drop-shadow(0 0 0 #050505)"></div><div class="heavy" style="position:absolute;left:-230px;width:460px;top:-60px;text-align:center;font-size:92px;color:#ff2fb3;-webkit-text-stroke:6px #050505;paint-order:stroke fill;line-height:1">Я БО<br>ГИНЯ</div>`,{left:'830px',top:'1760px',width:0,height:0,zoom:.8});
+F.credit=el(fg,'abs win mono','<div class="tabs"><span class="tab on" style="background:#ff2f2f;border-color:#ff2f2f">кредит.bank</span><span class="tab">💳</span></div><div style="padding:8px 22px 14px"><div style="font-size:24px;opacity:.7">ваш долг:</div><div class="num" style="font-size:70px;color:#ff3b3b"></div></div>',{left:'40px',top:'1650px',width:'560px',transformOrigin:'left bottom'});
+// sec4
+F.coach=el(fg,'abs win mono','<div class="tabs"><span class="tab on" style="background:#1e6bff;border-color:#1e6bff;color:#fff">coach_bot.exe</span><span class="tab">mindset</span><span class="tab">💸</span></div><div class="body" style="padding:16px 24px;font-size:34px;line-height:1.5;min-height:200px"></div>',{left:'40px',top:'1630px',width:'700px',transformOrigin:'left bottom'});
+// sec5
+F.stamp=el(fg,'abs heavy','МУДАК',{left:'60px',top:'1650px',fontSize:'150px',color:'#ff2f2f',border:'12px solid #ff2f2f',padding:'0 30px',borderRadius:'18px',lineHeight:'1.1',transformOrigin:'center',textShadow:'0 0 2px #ff2f2f'});
+F.diploma=el(fg,'abs serif',`<div style="background:#fbf3d9;color:#3a2a10;width:500px;padding:22px 30px;border:10px double #b8902e;text-align:center;box-shadow:0 18px 40px #0009"><div style="font-size:46px;font-weight:bold;letter-spacing:.1em">ДИПЛОМ</div><div style="font-size:24px">выдан: Адриана</div><div style="font-size:24px;margin-top:6px">квалификация:</div><div class="heavy" style="font-size:40px;color:#ff2fb3;font-style:italic;line-height:1.05;margin:4px 0">ДОЛБОЁБ<br>С АФФИРМАЦИЯМИ</div><div style="font-size:20px">подпись коуча: 💸</div></div>`,{right:'0px',top:'1650px',transformOrigin:'center top'});
+F.grow=el(fg,'abs mono','<div class="lab" style="font-size:30px;color:#fff;background:#050505;display:inline-block;padding:4px 12px;border:3px solid #fff;border-bottom:0">РОСТ ЛИЧНОСТИ</div><div style="width:1000px;height:90px;border:4px solid #fff;background:#050505;position:relative;overflow:hidden"><div class="fill" style="position:absolute;left:5px;top:5px;bottom:5px;background:linear-gradient(90deg,#ff2fb3,#ffe94a,#39ff14,#1e6bff,#ff8fdc)"></div><div class="pct" style="position:absolute;left:0;right:0;top:16px;text-align:center;color:#fff;font-size:44px;text-shadow:0 0 8px #000,0 0 3px #000"></div></div>',{left:'40px',top:'1700px'});
+F.btn=el(fg,'abs heavy','<div class="b" style="background:#ff2fb3;color:#fff;font-size:70px;padding:18px 54px;border-radius:999px;border:5px solid #050505;box-shadow:0 10px 0 #050505;white-space:nowrap">ПОДПИСАТЬСЯ</div>',{left:'540px',top:'1700px',width:0,height:0});
+F.btn.b=F.btn.querySelector('.b');F.btn.b.style.position='absolute';F.btn.b.style.transform='translateX(-50%)';
+// pixel hand cursor
+const HAND=['..XX......','.XWWX.....','.XWWX.....','.XWWXXX...','.XWWXWWXX.','XXWWXWWXWX','XWWWWWWXWX','XWWWWWWWWX','XWWWWWWWWX','.XWWWWWWX.','..XWWWWWX.','..XXXXXXX.'];
+F.hand=el(fg,'abs');HAND.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.')el(F.hand,'abs',null,{left:x*12+'px',top:y*12+'px',width:'12px',height:'12px',background:c==='X'?'#050505':'#fff'})}));
+// sparkles
+F.spk=[];for(let i=0;i<6;i++)F.spk.push(el(fg,'abs',null,{width:'70px',height:'70px',background:['#ffe94a','#fff','#ff8fdc','#39ff14'][i%4],clipPath:'polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)'}));
+// pixel transition
+F.pix=el(fg,'abs',null,{left:0,top:0,width:'1080px',height:'1920px'});F.pixc=[];
+for(let y=0;y<16;y++)for(let x=0;x<9;x++){const c=el(F.pix,'abs',null,{left:x*120+'px',top:y*120+'px',width:'120px',height:'120px',background:['#ff2fb3','#ffe94a','#39ff14','#1e6bff','#050505'][Math.floor(rnd(x*31+y*7)*5)]});c.r=rnd(x*17+y*13);F.pixc.push(c)}
+
+// subtitle chunks
+const CH=[];{let cur=[];W.forEach((w,i)=>{if(w.w==='—')return;cur.push(w);const end=/[.!?:…]$/.test(w.w)||cur.length>=3;if(end){CH.push(cur);cur=[]}});if(cur.length)CH.push(cur)}
+CH.forEach((c,i)=>{c.t0=c[0].t0;c.t1=(i+1<CH.length?Math.min(CH[i+1][0].t0,c[c.length-1].t1+0.9):c[c.length-1].t1+0.8)});
+function renderSub(t){
+  const c=CH.find(c=>t>=c.t0-0.02&&t<c.t1);
+  if(!c){F.sub.innerHTML='';F.sub.k=null;return}
+  if(F.sub.k!==c){F.sub.k=c;let n=0;F.sub.innerHTML=c.map(w=>{const clean=w.w.toLowerCase().replace(/[«».,!?:;]/g,'');const hl=KEY.has(clean);if(hl)n++;return `<span data-t="${w.t0}" style="color:${hl?(n%2?'#ffe94a':'#ff8fdc'):'#fff'}">${w.w.replace(/[«»]/g,'')}</span>`}).join('')}
+  [...F.sub.children].forEach(s=>{const d=t-(+s.dataset.t);if(d<0){s.style.opacity=0;return}s.style.opacity=1;const k=back(d/.18);s.style.transform=`scale(${.5+.5*k}) rotate(${(1-cl(d/.18))*-6}deg)`});
+  const sh=shotAt(t);F.sub.style.top=(sh==='xclose'||sh==='face'?1500:1430)+'px';
+}
+
+function renderFG(t){
+  const si=sect(t),S=SECT[si];
+  // plate
+  F.plate.innerHTML=`<span style="color:#ff2f2f">●</span> REC&nbsp; ${S[2]}`;
+  const ps=t-S[0];F.plate.style.transform=`scale(${ps<.3?back(ps/.3):1}) rotate(${Math.sin(t*1.7)*.8}deg)`;
+  const sec=Math.floor(t),fr=Math.floor((t%1)*30);F.tc.textContent=`00:${String(sec).padStart(2,'0')}:${String(fr).padStart(2,'0')}`;
+  renderSub(t);
+  // self-esteem
+  if(popT(F.self,t,4.6,15.5,'','right')){const p=Math.max(3,100-97*eo((t-4.6)/10.5));F.self.querySelector('.fill').style.width=(372*p/100)+'px';F.self.querySelector('.pct').textContent=Math.round(p)+'%';
+    F.self.querySelector('.fill').style.background=p<30?'repeating-linear-gradient(-45deg,#ff2f2f 0 18px,#050505 18px 36px)':''}
+  // chat: show last 2
+  const shown=F.chat.filter(b=>t>=b.t0&&t<15.6);const last=shown.slice(-2);
+  F.chat.forEach(b=>{const i=last.indexOf(b);if(i<0||t>15.6){b.style.display='none';return}
+    b.style.display='block';const d=t-b.t0;const k=back(d/.3);const y=last.length===2?(i===0?1660:1790):1790;
+    b.style.top=y+'px';if(b.side==='L'){b.style.left='40px';b.style.right='auto';b.style.transformOrigin='left bottom'}else{b.style.right='40px';b.style.left='auto';b.style.transformOrigin='right bottom'}
+    b.style.transform=`scale(${.3+.7*k}) rotate(${Math.sin(t*2+b.t0)*1}deg)`;
+    const out=t>15.4?1-(t-15.4)/.2:1;b.style.opacity=cl(out)});
+  popT(F.receipt,t,15.9,20.5,'rotate(-5deg)','up');
+  if(popT(F.alarm,t,18.2,20.6,'','left'))F.alarm.querySelector('.dg').style.opacity=(Math.floor(t*4)%2)?1:.35;
+  if(popT(F.celery,t,20.7,22.4,'','pop'))F.celery.innerHTML='🥬 сельдерей ×'+(1+Math.floor(cl((t-20.7)/1.4)*6));
+  if(popT(F.star,t,22.45,23.6,'','slam'))F.star.querySelector('.shape').style.transform=`rotate(${t*90}deg)`;
+  if(popT(F.credit,t,23.6,25.9,'','left')){const v=100000+Math.floor(eo((t-23.6)/2)*37450);F.credit.querySelector('.num').textContent='−'+v.toLocaleString('ru-RU')+' ₽'}
+  if(popT(F.coach,t,26.1,31.7,'','left')){
+    const L=[[26.3,'> отпусти обиду ✨'],[28.9,'> отпусти деньги 💸'],[30.3,'> баланс: <span style="color:#ff2f2f">0 ₽</span>']];
+    F.coach.querySelector('.body').innerHTML=L.filter(l=>t>=l[0]).map(([t0,s])=>{const plain=s.replace(/<[^>]+>/g,'');const n=Math.floor((t-t0)*28);return n>=plain.length?s:plain.slice(0,n)+(Math.floor(t*6)%2?'▌':'')}).join('<br>')}
+  popT(F.stamp,t,31.95,34.4,'rotate(-12deg)','slam');
+  popT(F.diploma,t,34.6,37.9,'rotate(4deg) scale(.78)','up');
+  if(popT(F.grow,t,38.0,40.6,'','pop')){const d=t-38;let p,txt;
+    if(d<1.6){p=eo(d/1.6)*100;txt=Math.round(p)+'%'}else{p=Math.max(0,100-(d-1.6)*300);txt=(Math.floor(t*10)%2?'ERROR 404: ЛИЧНОСТЬ НЕ НАЙДЕНА':'ERROR 404')}
+    F.grow.querySelector('.fill').style.width=(990*p/100)+'px';F.grow.querySelector('.pct').textContent=txt;
+    F.grow.style.transform=d>1.6?`translate(${(rnd(Math.floor(t*30))-.5)*24}px,${(rnd(Math.floor(t*30)+9)-.5)*12}px)`:''}
+  if(popT(F.btn,t,40.7,99,'','pop')){const d=t-40.7;
+    const clicked=t>41.9,done=t>43.3;F.btn.b.textContent=done?'ДОЛБОЁБ ✓':(clicked?'ПОДПИСАН ✓':'ПОДПИСАТЬСЯ');
+    F.btn.b.style.background=done?'#39ff14':(clicked?'#ffe94a':'#ff2fb3');F.btn.b.style.color=clicked?'#050505':'#fff';
+    const press=(t>41.75&&t<41.95)?1:0;F.btn.b.style.transform=`translateX(-50%) translateY(${press*8}px)`;F.btn.b.style.boxShadow=`0 ${10-press*8}px 0 #050505`;
+    const hx=540+260-eo((d-.3)/.9)*200, hy=1880-eo((d-.3)/.9)*110+press*8;
+    F.hand.style.display=d>.3?'block':'none';F.hand.style.left=hx+'px';F.hand.style.top=hy+'px'}else F.hand.style.display='none';
+  // sparkles on section start
+  F.spk.forEach((s,i)=>{const d=t-S[0]-i*.07;const pos=[[120,330],[930,420],[80,1300],[960,1250],[200,900],[880,860]][i];
+    if(d<0||d>1){s.style.display='none';return}s.style.display='block';const k=Math.sin(cl(d)*Math.PI);
+    s.style.left=pos[0]-35+'px';s.style.top=pos[1]-35+'px';s.style.transform=`scale(${k*1.4}) rotate(${d*180}deg)`});
+  // pixel transition around section boundaries
+  let pd=99;for(let i=1;i<SECT.length;i++){const d=t-SECT[i][0];if(Math.abs(d)<.12)pd=d}
+  if(pd===99){F.pix.style.display='none'}else{F.pix.style.display='block';const ph=(pd+.12)/.24; // 0..1
+    F.pixc.forEach(c=>{const on=ph<.5?c.r<ph*2:c.r>(ph-.5)*2;c.style.opacity=on?1:0})}
+}
+window.renderAt=function(f){const t=f/FPS;renderBG(t);renderFG(t)};
+window.renderAt(0);
+</script></body></html>
