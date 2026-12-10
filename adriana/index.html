@@ -133,6 +133,7 @@ let glb;try{glb=(await fetchBytes('./assets/adriana.glb')).buffer}catch(e){ // i
  const t=new TextDecoder().decode(await fetchBytes('./assets/adriana.glb.b64.txt')),b=atob(t.trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);glb=u.buffer}
 setP(.9,'распаковка');
 const adr=await Adriana.load({glb,body:'./assets/body.json',face:'./assets/face.json',height:1.7});
+adr.enhance({envMap:scene.environment,envIntensity:.22});
 scene.add(adr.root);window.ADRIANA=adr;window.THREE=THREE;
 setP(1);setTimeout(()=>{$('load').style.opacity=0;setTimeout(()=>$('load').remove(),600)},150);$('st').textContent='в эфире';
 // ---------- camera: framed shots that follow her head, sized to the visible area ----------
