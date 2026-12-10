@@ -314,7 +314,7 @@ export class Adriana {
     for (const n in P.arkit || {}) { const v = P.arkit[n], m = this.arkitMap[n]; if (!m || !v) continue; for (const k in m) { if (k === 'jaw') jaw += m[k] * v; else { const i = this.nameIdx[k]; if (i !== undefined) W[i] += m[k] * v; } } }
     const sp = P.sp || 0, lips = P.lips;
     if (sp > .01 || lips) {
-      const mute = sp * .8; for (const i of this.mouthIdx) W[i] *= 1 - mute; jaw *= 1 - mute * .9;
+      const mute = Math.min(1, sp); for (const i of this.mouthIdx) W[i] *= 1 - mute; jaw *= 1 - mute;
       if (lips) { for (const k in lips) { if (k === 'jaw' || k === 'lvl') continue; const i = this.short[k]; if (i !== undefined) W[i] += lips[k] * 1.05; } jaw += (lips.jaw || 0) * 1.05; }
     }
     for (const i in P.manual || {}) W[i] = P.manual[i];
