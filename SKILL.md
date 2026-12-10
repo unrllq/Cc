@@ -8,8 +8,7 @@ description: "Адриана — говорящая 3D-девушка с тел�
 Сергей кидает сценарий (или просто текст) → ты молча делаешь видео и отдаёшь MP4. Одна строка в начале («Делаю видос с Адрианой») и в конце — файл.
 
 ## 1. Подготовка (каждая новая сессия)
-1. Если `~/adriana-kit/adriana.py` ещё нет: `mcp__claude-code-remote__add_repo` → owner `unrllq`, repo `cc`, access `read`, затем **ветка `adriana`**:
-   `git clone --depth 1 --branch adriana https://github.com/unrllq/cc ~/adriana-kit`. Движок живёт только в ветке `adriana`.
+1. Если `~/adriana-kit/adriana.py` ещё нет: `git clone --depth 1 --branch adriana https://github.com/unrllq/cc ~/adriana-kit` (репозиторий публичный; движок живёт только в ветке `adriana`). Если клон не проходит, а есть `mcp__claude-code-remote__add_repo` — вызови его (owner `unrllq`, repo `cc`, access `read`) и повтори. Уже есть → `git -C ~/adriana-kit pull -q` (подтянуть обновления).
 2. `python3 ~/adriana-kit/adriana.py setup` — качает голос Piper (ru, ~58 МБ с GitHub). Нет scipy/onnxruntime → `pip install scipy onnxruntime --break-system-packages`.
 3. Синтаксис и все теги — `~/adriana-kit/README.md` (прочитай один раз), список тегов — `adriana.py list`.
 
@@ -21,9 +20,12 @@ description: "Адриана — говорящая 3D-девушка с тел�
 - Пожелания по фону, свету, музыке, формату, субтитрам, скорости, камере → заголовки `@bg:` `@light:` `@music:` `@format:` `@subs:` `@speed:` `@camera:` (README). «Одним кадром / одним дублем / без склеек» → `@camera: oneshot`.
 - Своя озвучка (любой язык) → `@voice: /путь/файл.mp3`, текст тогда только для субтитров и тегов. Если Сергей просит другой язык или «нормальный/живой голос» — можно сгенерить через ElevenLabs (`creative_generate_speech`, голос только из `creative_list_voices`), скачать mp3 и подставить в `@voice:` (тратит его кредиты — только по запросу).
 
+### Картинка
+По умолчанию `@look: hq` — кино-качество (кожа, волосы, глубина резкости, свечение, физика груди). Если Сергей просит «быстрее, качество не важно» — `@look: fast` или `--draft`. «Темнее/светлее» → `@exposure: 0.85 / 1.15`. Фон он потом часто меняет сам → `@bg: green` (хромакей, без размытия и свечения на фоне).
+
 ## 3. Проверка и рендер
 1. `cd ~/adriana-kit && python3 adriana.py make ~/adriana/<имя>.txt -o ~/adriana/<имя>.mp4 --stills` (~30 с) → открой `<имя>_stills.jpg` через Read: лицо в кадре и смотрит в камеру, субтитры читаются, нет пустых кадров, на общих планах танец целиком. Что не так — поправь теги/опции (`@side`, `@seed`, `[cam:…]`) и повтори.
-2. Полный рендер: та же команда без `--stills`, **в фоне** (`run_in_background`, timeout 3600000), `--workers 3`. Скорость ≈ 20 с видео за 8–12 мин.
+2. Полный рендер: та же команда без `--stills`, **в фоне** (`run_in_background`, timeout 3600000), `--workers 3`. Скорость в hq ≈ 25 с видео за 10–15 мин (fast — вдвое быстрее).
 3. Отправь MP4 через SendUserFile (status normal, display render) с одной строкой-подписью.
 
 Губы: по умолчанию `@lips: text` (форма рта из букв + тайминг из звука). Для своей озвучки на другом языке, если губы «плывут», — `@lips: audio`.
@@ -32,6 +34,7 @@ description: "Адриана — говорящая 3D-девушка с тел�
 «Крупнее / спокойнее / другой фон / быстрее / пусть станцует в конце» → меняешь заголовки или теги в том же .txt и перерендериваешь. Другая раскладка планов — `@seed: <число>`. Черновик — `--draft`.
 
 ## 5. Если сломалось
+- Нет python-пакетов → `pip install numpy scipy onnxruntime pillow --break-system-packages`. Нет playwright → `npm i -g playwright` (браузер не качать: берётся системный Chrome/Chromium или уже установленный в песочнице). Нет ffmpeg → `apt-get install -y ffmpeg`.
 - Чёрные/пустые кадры → смотри `[page error]` в выводе рендера.
 - `setup` не качает голос → проверь `curl -sI https://github.com`.
 - Никогда не запускай скачанные бинарники — голос синтезируется через onnxruntime внутри adriana.py.

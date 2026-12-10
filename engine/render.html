@@ -7,6 +7,13 @@
 // ADRIANA render engine — stateless per-frame renderer driven by plan.json (built by adriana.py)
 import * as THREE from 'three';
 import {Adriana,SHOTS,placeCamera} from '/kit/engine/adriana.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {BokehPass} from 'three/addons/postprocessing/BokehPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+let composer,bokeh,SS=1,LOOK='hq';
 const JOB=new URLSearchParams(location.search).get('job')||'';
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const easeOut=x=>1-Math.pow(1-clamp(x),3);
@@ -43,13 +50,14 @@ function makeBg(name){
 
 window.setup=async()=>{
  plan=await (await fetch(JOB+'/plan.json')).json();W=plan.W;H=plan.H;const O=plan.opts;
- renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);renderer.setSize(W,H);
- renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ LOOK=O.look||'hq';SS=LOOK==='hq'?Math.max(1,Math.min(2,+O.ss||1.5)):1;
+ renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(SS);renderer.setSize(W,H);
+ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=(O.tonemap||'aces')==='agx'?THREE.AgXToneMapping:THREE.ACESFilmicToneMapping;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  document.body.appendChild(renderer.domElement);
  scene=new THREE.Scene();scene.background=await makeBg(O.bg);
  camera=new THREE.PerspectiveCamera(30,W/H,.05,200);
- const LI=LIGHTS[O.light]||LIGHTS.neon;renderer.toneMappingExposure=LI.exp;
+ const LI=LIGHTS[O.light]||LIGHTS.neon;renderer.toneMappingExposure=LI.exp*(+O.exposure||1);
  scene.add(new THREE.HemisphereLight(0xfff0f4,0x2a1a33,LI.hemi));
  const mk=(a,p)=>{const l=new THREE.DirectionalLight(a[0],a[1]);l.position.set(...p);l.target.position.set(0,1.2,0);scene.add(l);scene.add(l.target);return l};
  const key=mk(LI.key,[-1.6,3.2,2.6]);mk(LI.fill,[2.2,1.6,2.2]);mk(LI.rimA,[2.5,2.4,-2.4]);mk(LI.rimB,[-2.5,2.6,-2.2]);
@@ -59,6 +67,17 @@ window.setup=async()=>{
  out=document.createElement('canvas');out.width=W;out.height=H;ox=out.getContext('2d');
  adr=await Adriana.load({glb:'/kit/assets/adriana.glb',body:'/kit/assets/body.json',face:'/kit/assets/face.json',height:1.7});
  scene.add(adr.root);window.adr=adr;
+ const chroma=!!BGS[O.bg]?.solid;
+ if(LOOK==='hq'){
+  const pm=new THREE.PMREMGenerator(renderer),env=pm.fromScene(new RoomEnvironment(renderer),.04).texture;
+  adr.enhance({envMap:env,envIntensity:+O.env||.18});
+  const rt=new THREE.WebGLRenderTarget(W*SS,H*SS,{type:THREE.HalfFloatType,samples:4});
+  composer=new EffectComposer(renderer,rt);composer.setPixelRatio(SS);composer.setSize(W,H);
+  composer.addPass(new RenderPass(scene,camera));
+  if(!chroma){bokeh=new BokehPass(scene,camera,{focus:1.5,aperture:.002,maxblur:.006});composer.addPass(bokeh);
+   composer.addPass(new UnrealBloomPass(new THREE.Vector2(W,H),.28,.55,.88))}
+  composer.addPass(new OutputPass());
+ }else adr.enhance({materials:false});
  const maxw=+O.subs_words||3;let ch=[];plan.words.forEach(w=>{ch.push(w);if(ch.length>=maxw||/[.!?,;:…—]$/.test(w.w)){ch.forEach(x=>x.chunk=ch);ch=[]}});ch.forEach(x=>x.chunk=ch);
  return {n:plan.n,W,H};
 };
@@ -76,6 +95,13 @@ function drawSubs(t){sx.clearRect(0,0,W,H);const O=plan.opts;if(O.subs==='off')r
  sx.restore()}
 
 const body=F=>F.b.map(x=>({name:x[0],t:x[1],w:x[2]}));
+// breast jiggle: a damped spring driven by the chest's acceleration, re-simulated over the last 0.7 s (stateless per frame)
+function jiggleAt(i){const N=22,dt=1/plan.fps,w=2*Math.PI*2.3,z=.22,P=[];
+ for(let k=-N;k<=0;k++){const j=Math.max(0,i+k);adr.poseBody(body(plan.frames[j]));P.push(adr.breastPoint(new THREE.Vector3()))}
+ const x=new THREE.Vector3(),v=new THREE.Vector3(),a=new THREE.Vector3();
+ for(let k=2;k<P.length;k++){a.copy(P[k]).addScaledVector(P[k-1],-2).add(P[k-2]).multiplyScalar(1/(dt*dt));if(a.length()>60)a.setLength(60);
+  const acc=x.clone().multiplyScalar(-w*w).addScaledVector(v,-2*z*w).sub(a);v.addScaledVector(acc,dt);x.addScaledVector(v,dt)}
+ return x.multiplyScalar(+(plan.opts.jiggle??1))}
 const head=new THREE.Vector3(),tmp=new THREE.Vector3();
 window.frame=(i)=>{
  const F=plan.frames[i];
@@ -83,7 +109,9 @@ window.frame=(i)=>{
  head.set(0,0,0);let n=0;
  for(const k of (plan.opts.camera==='oneshot'?[-4,-2,0,2,4]:[-12,-6,0,6,12])){const j=Math.max(0,Math.min(plan.n-1,i+k));adr.poseBody(body(plan.frames[j]));head.add(adr.headPosition(tmp));n++}
  head.multiplyScalar(1/n);
- adr.poseBody(body(F));const h0=adr.headPosition(new THREE.Vector3());
+ const jig=jiggleAt(i);
+ const pose=()=>{adr.poseBody(body(F));adr.poseExtras({fingers:1,jiggle:jig})};
+ pose();const h0=adr.headPosition(new THREE.Vector3());
  const C=F.c;placeCamera(camera,C,head,{n1:C.n1,n2:C.n2,amp:C.amp});
  const lips={};LIPK.forEach((k,j)=>lips[k]=F.v[j]);
  const faceP=()=>({face:(F.f||[]).map(x=>({name:x[0],t:x[1],k:x[2],head:x[3]})),emo:(F.e||[]).map(x=>({name:x[0],k:x[1],t:x[2]})),
@@ -92,15 +120,16 @@ window.frame=(i)=>{
  adr.poseFace(faceP());
  // face clips turn the head after the camera was placed: re-aim on where the head really is
  const h1=adr.headPosition(new THREE.Vector3()).sub(h0);
- if(h1.lengthSq()>1e-6){head.add(h1);placeCamera(camera,C,head,{n1:C.n1,n2:C.n2,amp:C.amp});adr.poseBody(body(F));adr.poseFace(faceP())}
- renderer.render(scene,camera);
+ if(h1.lengthSq()>1e-6){head.add(h1);placeCamera(camera,C,head,{n1:C.n1,n2:C.n2,amp:C.amp});pose();adr.poseFace(faceP())}
+ if(composer){if(bokeh){const fd=camera.position.distanceTo(head);bokeh.uniforms.focus.value=fd;bokeh.uniforms.aperture.value=.0011/Math.max(.35,fd);}composer.render()}
+ else renderer.render(scene,camera);
  drawSubs(F.ta);
  const X=F.fx||{};ox.save();ox.clearRect(0,0,W,H);
  if(X.bw)ox.filter='grayscale(1) contrast(1.25)';
  if(X.zoom){const s=1+.15*X.zoom;ox.translate(W/2,H/2);ox.scale(s,s);ox.translate(-W/2,-H/2)}
- ox.drawImage(renderer.domElement,0,0);ox.restore();ox.filter='none';
+ ox.drawImage(renderer.domElement,0,0,W,H);ox.restore();ox.filter='none';
  if(X.rgb||X.glitch){const k=(X.rgb||0)+(X.glitch||0),o=Math.round(W*.012*k);ox.globalCompositeOperation='screen';ox.globalAlpha=.55*k;
-  ox.drawImage(renderer.domElement,o,0);ox.drawImage(renderer.domElement,-o,0);ox.globalAlpha=1;ox.globalCompositeOperation='source-over'}
+  ox.drawImage(renderer.domElement,o,0,W,H);ox.drawImage(renderer.domElement,-o,0,W,H);ox.globalAlpha=1;ox.globalCompositeOperation='source-over'}
  if(X.glitch){let s=i*9301+49297;const rnd=()=>((s=(s*233280+49297)%233280)/233280);for(let k=0;k<9;k++){const y=rnd()*H,h=H*(.01+rnd()*.05),dx=(rnd()-.5)*W*.12*X.glitch;
    ox.drawImage(out,0,y,W,h,dx,y,W,h)}ox.fillStyle=`rgba(${rnd()<.5?'255,0,90':'0,255,200'},${.12*X.glitch})`;ox.fillRect(0,rnd()*H,W,H*.04)}
  if(X.strobe&&Math.floor(i/plan.fps*15)%2===0){ox.fillStyle='rgba(255,255,255,.55)';ox.fillRect(0,0,W,H)}

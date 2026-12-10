@@ -253,6 +253,78 @@ export class Adriana {
   get emotionList() { return Object.keys(this.emoDefs); }
   get morphs() { return this.names.slice(); }
   tagContext() { return { emo: this.emoDefs, clips: this.bodyClips, faces: this.faceClips }; }
+  /* ======================= LOOK UPGRADE ======================= */
+  /** better materials (skin sheen + soft scatter, soft hair edges), relaxed fingers, breast bones for jiggle.
+   *  opts: { envMap, envIntensity=.35, fingers=true } — call once after load. */
+  enhance({ envMap = null, envIntensity = .35, fingers = true, materials = true } = {}) {
+    if (this._enh) return this; this._enh = true;
+    const hairs = [];
+    if (materials) this.model.traverse(o => {
+      if (!o.isMesh) return; const m = o.material, n = m.name || '';
+      if (envMap) { m.envMap = envMap; m.envMapIntensity = envIntensity; }
+      if (/Skin/.test(n)) {
+        const P = new THREE.MeshPhysicalMaterial({ name: n, map: m.map, normalMap: m.normalMap, normalScale: m.normalScale, aoMap: m.aoMap,
+          roughness: .5, metalness: 0, sheen: .45, sheenRoughness: .55, sheenColor: new THREE.Color(0xff8f80),
+          clearcoat: .05, clearcoatRoughness: .4, specularIntensity: .55, envMap, envMapIntensity: envIntensity * .8 });
+        // cheap subsurface: light wraps around the terminator and the shadow side keeps a warm red tint
+        P.onBeforeCompile = sh => {
+          sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>',
+            `#include <lights_fragment_end>
+             { float lum = dot(reflectedLight.directDiffuse, vec3(.299,.587,.114));
+               reflectedLight.directDiffuse += diffuseColor.rgb * vec3(.20,.06,.04) * (1. - smoothstep(0., .6, lum)) * .9; }`);
+        };
+        o.material = P; m.dispose?.();
+      } else if (/Hair_Trans/.test(n)) {
+        m.roughness = .72; m.color.multiplyScalar(.88); m.envMapIntensity = envIntensity * .5; hairs.push(o);
+      } else if (/Std_Eye_/.test(n)) { m.envMapIntensity = envIntensity * 1.6; }
+    });
+    // soft hair fringe: a second, blended pass over the alpha-tested hair
+    for (const o of hairs) {
+      const m2 = o.material.clone(); m2.alphaTest = .02; m2.alphaToCoverage = false; m2.transparent = true; m2.depthWrite = false; m2.opacity = .85;
+      const f = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, m2) : new THREE.Mesh(o.geometry, m2);
+      if (o.isSkinnedMesh) f.bind(o.skeleton, o.bindMatrix);
+      f.position.copy(o.position); f.quaternion.copy(o.quaternion); f.scale.copy(o.scale);
+      f.frustumCulled = false; f.castShadow = false; f.renderOrder = 6; o.parent.add(f);
+    }
+    // bones the clips never drive
+    const find = re => { let b = null; this.model.traverse(o => { if (!b && o.isBone && re.test(o.name)) b = o; }); return b; };
+    this.xtra = { fingers: [], breasts: [find(/L_Breast/), find(/R_Breast/)].filter(Boolean) };
+    if (fingers) for (const side of ['L', 'R']) {
+      const hand = find(new RegExp(side + '_Hand_')), i1 = find(new RegExp(side + '_Index1')), p1 = find(new RegExp(side + '_Pinky1'));
+      if (!hand || !i1 || !p1) continue;
+      const curl = { Index: .22, Mid: .3, Ring: .36, Pinky: .42, Thumb: .12 };
+      for (const f in curl) for (let j = 1; j <= 3; j++) {
+        const b = find(new RegExp(side + '_' + f + j + '_')); if (b) this.xtra.fingers.push({ b, side, j, k: curl[f] * (j === 1 ? 1 : .85), thumb: f === 'Thumb', hand, i1, p1 });
+      }
+    }
+    for (const e of [...this.xtra.fingers.map(f => f.b), ...this.xtra.breasts]) e.userData.rest = e.quaternion.clone();
+    this.chestRest = this.chestB.getWorldQuaternion(Q());
+    return this;
+  }
+  /** world point between the breasts (for the jiggle spring) */
+  breastPoint(target = V()) { const B = this.xtra?.breasts || []; target.set(0, 0, 0); if (!B.length) return this.chestB.getWorldPosition(target); for (const b of B) target.add(b.getWorldPosition(V())); return target.multiplyScalar(1 / B.length); }
+  /** after poseBody: relaxed finger curl + breast offset (world vector, metres, from a spring) */
+  poseExtras({ fingers = 1, jiggle = null } = {}) {
+    const X = this.xtra; if (!X) return this;
+    for (const e of [...X.fingers.map(f => f.b), ...X.breasts]) e.quaternion.copy(e.userData.rest);
+    this.model.updateMatrixWorld(true);
+    if (fingers) for (const f of X.fingers) {
+      const hp = f.b.parent.getWorldPosition(V()), dir = f.b.getWorldPosition(V()).sub(hp).normalize();
+      const across = f.i1.getWorldPosition(V()).sub(f.p1.getWorldPosition(V())).normalize();
+      let n = V().crossVectors(dir, across).normalize(); if (f.side === 'L') n.negate();   // palm normal
+      const axis = V().crossVectors(dir, n).normalize();
+      this._rotWorld(f.b, f.thumb ? across.clone().negate() : axis, f.k * fingers * (f.thumb ? .6 : 1));
+    }
+    if (jiggle && X.breasts.length) {
+      const dq = this.chestB.getWorldQuaternion(Q()).multiply(this.chestRest.clone().invert());
+      const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(dq), j = jiggle.clone().addScaledVector(fw, -jiggle.dot(fw));
+      const len = j.length(); if (len > 1e-5) { const axis = V().crossVectors(fw, j).normalize(), ang = clamp(len / .09, 0, .32);
+        for (const b of X.breasts) this._rotWorld(b, axis, ang); }
+    }
+    this.model.updateMatrixWorld(true);
+    return this;
+  }
+
   headPosition(target = V()) { return this.headB.localToWorld(target.copy(this.eyeMid)); }
 
   /* ======================= STATELESS CORE ======================= */
@@ -476,6 +548,14 @@ export class Adriana {
   update(dt) {
     dt = Math.min(dt, .1); this.t += dt; const T = this.t;
     const body = this._liveBody(dt); this.poseBody(body);
+    if (this.xtra) { // live breast spring (same physics as the video renderer) + relaxed fingers
+      const p = this.breastPoint(V()), h = Math.min(Math.max(dt, 1e-3), .05);
+      if (!this._jp) { this._jp = [p.clone(), p.clone()]; this._jx = V(); this._jv = V(); }
+      const a = p.clone().addScaledVector(this._jp[1], -2).add(this._jp[0]).multiplyScalar(1 / (h * h)); if (a.length() > 60) a.setLength(60);
+      const w = 2 * Math.PI * 2.3, z = .22, acc = this._jx.clone().multiplyScalar(-w * w).addScaledVector(this._jv, -2 * z * w).sub(a);
+      this._jv.addScaledVector(acc, h); this._jx.addScaledVector(this._jv, h); this._jp = [this._jp[1], p];
+      this.poseExtras({ fingers: 1, jiggle: this._jx });
+    }
     const face = [];
     for (const L of this.faceLayers) {
       L.t += dt * L.speed; if (L.t > L.c.dur) { if (L.loop) L.t %= L.c.dur; else L.out = true; }

@@ -70,7 +70,7 @@ DEFAULTS = {
     'format': '9:16', 'res': '1080', 'bg': 'purple', 'light': 'neon', 'music': 'beat', 'music_vol': '0.16',
     'bpm': '96', 'subs': 'on', 'accent': '#c6ff3d', 'subs_pos': '0.78', 'subs_words': '3', 'subs_case': 'upper',
     'camera': 'dynamic', 'flash': 'on', 'shake': '1', 'speed': '1.0', 'voice': 'piper', 'ending': 'wink',
-    'idle': 'idle', 'lips': 'text', 'gestures': 'off', 'talk_face': 'on', 'side': '-1',
+    'idle': 'idle', 'lips': 'text', 'gestures': 'off', 'talk_face': 'on', 'side': '-1', 'look': 'hq', 'ss': '1.5', 'jiggle': '1',
     'auto_emotions': 'on', 'seed': '7', 'grade': 'on', 'pause': '0.22', 'para_pause': '0.45', 'lead': '0.25', 'tail': '0.8',
 }
 TAG_RE = re.compile(r'\[([^\]]+)\]')
@@ -947,7 +947,7 @@ def build_plan(opts, sentences, audio, sr, workdir, draft=False):
                 words.append({'w': tok['w'].replace('+', ''), 't0': round(tok['t0'], 3), 't1': round(tok['t1'], 3)})
     W, H = dims(opts, draft)
     plan = {'W': W, 'H': H, 'fps': FPS, 'n': n, 'frames': frames, 'words': words,
-            'opts': {k: opts[k] for k in ('bg', 'light', 'subs', 'accent', 'subs_pos', 'subs_words', 'subs_case', 'grade')},
+            'opts': {k: v for k, v in opts.items() if isinstance(v, (str, int, float))},
             'shots': [{'t0': s_['t0'], 'name': s_['name']} for s_ in shots],
             'moves': [{'t0': round(s_['t0'], 2), 'name': s_['name']} for s_ in body if s_['t0'] >= 0]}
     bg = opts['bg']
@@ -1123,6 +1123,8 @@ def make(args):
     log(f'{len(sentences)} фраз, голос: {opts["voice"]}')
     vpath, audio, sr = synth_all(opts, sentences, workdir)
     log(f'аудио {len(audio) / sr:.1f} с')
+    if args.draft:
+        opts['ss'] = '1'
     plan = build_plan(opts, sentences, audio, sr, workdir, draft=args.draft)
     log(f'план: {plan["n"]} кадров, {plan["W"]}x{plan["H"]}, планы камеры: ' + ' → '.join(s['name'] for s in plan['shots']))
     if args.stills or args.shotcheck:
