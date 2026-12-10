@@ -1,0 +1,24 @@
+@bg: red
+@light: horror
+@camera: dynamic
+@music: trap
+@ending: wink
+
+[face:crazy][cam:crash][glitch] Ну прив+ет, бл+ять.
+[smirk] Вы ч+ё, д+умали, я м+илая?
+[laugh][shake] Ха-ха-ха! Н+ахуй м+илую!
+
+[face:lunatic][cam:dutch] Я сег+одня не спал+а. В+ообще.
+[eyeroll] Три к+офе, две эн+ергетика, и мне п+издец как хорош+о.
+[angry][cam:xclose][rgb] Кто ск+ажет «усп+окойся» — получ+ит в еб+ало.
+
+[kick][cam:wide][flash] Вот так! Вот так, бл+ять!
+[face:angry_bite][cam:face] Ч+ё ты смотр+ишь? Ч+ё ты смотр+ишь, а?
+[brows] Ты д+умаешь, я ебан+утая?
+
+[face:crazy][strobe] Да! Да, я ебан+утая!
+[hiphop][cam:orbit] И мне з+аебись, пон+ял?!
+[skeptic][cam:close] Хол+одильник со мн+ой разгов+аривает. Он т+оже пиздл+ивый.
+
+[jab][cam:waist][zoom] Всем пок+а, сук+и!
+[ko][glitch] Всё. В+ырубило.
