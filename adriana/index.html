@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ADRIANA — studio</title>
+<meta name="claude:search" content="Интерактивная 3D-студия с говорящей девушкой Адрианой. Можно включать танцы, жесты, бой, эмоции и лицевые анимации, писать сценарий с тегами и слушать его с липсинком, менять планы камеры, фон и свет, записывать видео. Тёмный интерфейс с кислотно-зелёным акцентом, похож на виртуального ведущего или VTuber-аватар.">
+<style>
+/* VOICE: дерзкая студия-пульт для 3D-ведущей
+   IDEA: пульт режиссёра поверх живого кадра
+   PICTURE: сама Адриана, во весь экран, кадр подстраивается под панель
+   COLOUR and TYPE: почти чёрный, кислотно-зелёный акцент, Arial Black для логотипа
+   LAYOUT: панель снизу на телефоне, справа на широком экране */
+:root{--acc:#c6ff3d;--bg:#0b0b0e;--glass:rgba(16,16,20,.78);--line:rgba(255,255,255,.1);--txt:#f2f2f4;--dim:#9a9aa4;--pw:400px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:500 15px/1.35 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;pointer-events:none;z-index:5}
+.logo{font:900 20px/1 "Arial Black",Inter,sans-serif;letter-spacing:.04em}.logo i{color:var(--acc);font-style:normal}
+#st{font-size:13px;color:var(--dim)}
+#rec{margin-left:auto;display:none;align-items:center;gap:6px;background:#ff2d55;color:#fff;border-radius:99px;padding:6px 12px;font-weight:800;font-size:13px}
+#panel{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:6px 12px calc(env(safe-area-inset-bottom) + 10px);height:min(46vh,430px);display:flex;flex-direction:column;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#panel.min{transform:translateY(calc(100% - 62px))}
+#grab{width:100%;height:22px;border:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center}#grab::after{content:"";width:44px;height:5px;border-radius:9px;background:rgba(255,255,255,.28)}
+@media(min-width:900px){#panel{left:auto;top:0;width:var(--pw);height:auto;border-radius:0;border-top:0;border-left:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 14px) 14px 14px}#panel.min{transform:none}#grab{display:none}#sub{right:var(--pw)!important}}
+#tabs{display:flex;gap:6px;margin-bottom:10px;flex:none}
+#tabs button{flex:1;border:0;border-radius:12px;min-height:40px;background:rgba(255,255,255,.07);color:var(--dim);font:800 12px/1 Inter,sans-serif;cursor:pointer}
+#tabs button.on{background:var(--acc);color:#0b0b0e}
+.pg{display:none;overflow:auto;padding-bottom:6px;flex:1}.pg.on{display:block}
+.lbl{font-size:13px;color:var(--dim);margin:12px 2px 7px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);border-radius:99px;min-height:36px;padding:8px 13px;font:600 14px/1 Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.chip.on{border-color:var(--acc);color:var(--acc);background:rgba(198,255,61,.09)}
+.chip.fx{border-style:dashed}.chip.tag{font:600 13px/1 ui-monospace,Menlo,monospace;min-height:32px;padding:7px 10px}
+.chip:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+textarea{width:100%;min-height:96px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.4);color:var(--txt);padding:10px 12px;font:500 16px/1.4 Inter,sans-serif;resize:vertical;outline:none}
+#scr{min-height:150px;font:500 14px/1.45 ui-monospace,Menlo,monospace}
+select{width:100%;background:rgba(0,0,0,.4);color:var(--txt);border:1px solid var(--line);border-radius:12px;min-height:42px;padding:9px 10px;font:600 15px Inter,sans-serif;outline:none}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.go{width:100%;border:0;border-radius:16px;min-height:50px;background:var(--acc);color:#0b0b0e;font:900 15px/1 "Arial Black",Inter,sans-serif;letter-spacing:.06em;margin-top:10px;cursor:pointer}
+.go.alt{background:rgba(255,255,255,.1);color:var(--txt)}
+.mini{font-size:13px;color:var(--dim);margin-top:7px}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:9;background:var(--bg);transition:opacity .6s}
+#load .logo{font-size:34px}
+#bar{width:200px;height:3px;background:rgba(255,255,255,.1);border-radius:9px;overflow:hidden}#bar div{height:100%;width:0;background:var(--acc);transition:width .2s}
+#lt{color:var(--dim);font-size:13px;max-width:86vw;text-align:center}
+#sub{position:fixed;left:0;right:0;top:58%;text-align:center;z-index:4;pointer-events:none;padding:0 18px;font:900 clamp(22px,5.4vw,36px)/1.12 "Arial Black",Inter,sans-serif;text-transform:uppercase;-webkit-text-stroke:1px rgba(0,0,0,.6);text-shadow:0 3px 14px rgba(0,0,0,.7);transition:opacity .2s;opacity:0}
+#sub span.a{color:var(--acc)}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3;transition:opacity .25s}
+#modal{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:16px}
+#modal .box{background:#141418;border:1px solid var(--line);border-radius:18px;padding:14px;max-width:420px;width:100%}
+#modal video{width:100%;max-height:60vh;border-radius:12px;background:#000}
+@media(prefers-reduced-motion:reduce){#panel{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head><body>
+<canvas id="c"></canvas>
+<div id="top"><span class="logo">ADRI<i>A</i>NA</span><span id="st">загрузка</span><span id="rec">● REC <span id="rect">0:00</span></span></div>
+<div id="sub"></div><div id="flash"></div>
+<div id="panel">
+ <button id="grab" aria-label="Свернуть панель"></button>
+ <div id="tabs"><button data-p="move" class="on">Движ</button><button data-p="face">Лицо</button><button data-p="voice">Голос</button><button data-p="script">Сценарий</button><button data-p="cam">Камера</button></div>
+ <div class="pg on" id="p-move"><div class="lbl">Жесты и танцы</div><div class="chips" id="mv-life"></div><div class="lbl">Бой</div><div class="chips" id="mv-fight"></div>
+  <div class="lbl">Скорость</div><input type="range" id="mvspd" min=".4" max="1.8" step=".05" value="1" aria-label="Скорость движения"></div>
+ <div class="pg" id="p-face"><div class="lbl">Эмоции</div><div class="chips" id="emo"></div><div class="lbl">Лицевые анимации</div><div class="chips" id="fanim"></div>
+  <div class="lbl">Сила</div><input type="range" id="fk" min=".3" max="1.5" step=".05" value="1" aria-label="Сила мимики">
+  <div class="lbl">Взгляд</div><div class="chips" id="looks"><span class="chip on" data-look="cam">в камеру</span><span class="chip" data-look="free">свободно</span><span class="chip" data-look="touch">за пальцем</span></div></div>
+ <div class="pg" id="p-voice">
+  <textarea id="txt" aria-label="Текст">Привет. Я Адриана. Я умею говорить, двигаться и танцевать. Скажи, что мне сделать?</textarea>
+  <div class="row" style="margin-top:8px"><select id="eng" aria-label="Голос"><option value="browser">Голос браузера</option><option value="google">Google голос (в обычной вкладке)</option><option value="file">Свой аудиофайл</option><option value="silent">Без звука (только губы)</option></select>
+   <select id="lang" aria-label="Язык"><option value="ru-RU">Русский</option><option value="uk-UA">Українська</option><option value="en-US">English</option><option value="de-DE">Deutsch</option><option value="es-ES">Español</option><option value="fr-FR">Français</option><option value="it-IT">Italiano</option><option value="pl-PL">Polski</option></select></div>
+  <div class="row" style="margin-top:8px" id="vrow"><select id="vsel" aria-label="Голос браузера"></select></div>
+  <input type="file" id="afile" accept="audio/*" hidden>
+  <div class="lbl">Темп</div><input type="range" id="rate" min=".7" max="1.4" step=".05" value="1" aria-label="Темп речи">
+  <div class="lbl">Эмоция во время речи</div><div class="chips" id="semo"></div>
+  <div class="lbl">Субтитры</div><div class="chips" id="subs"><span class="chip on" data-subs="1">вкл</span><span class="chip" data-subs="0">выкл</span></div>
+  <button class="go" id="say">ГОВОРИ ▶</button><div class="mini" id="vnote"></div></div>
+ <div class="pg" id="p-script">
+  <textarea id="scr" aria-label="Сценарий" spellcheck="false">[smirk] Привет. Я Адриана.
+[cam:close] Я живая трёхмерная девушка.
+[brows] Говорить? Легко. [wink] Мимика? Смотри.
+[dance] А ещё я танцую.
+[cam:face][smile] Подписывайся!</textarea>
+  <div class="lbl">Вставить тег (на место курсора)</div><div class="chips" id="tagbar"></div>
+  <button class="go" id="play">СЫГРАТЬ СЦЕНАРИЙ ▶</button>
+  <div class="row"><button class="go alt" id="copy">Копировать для видео</button></div>
+  <div class="mini">Тот же сценарий рендерится в MP4 скиллом <b>adriana</b> (там ещё ударения через <b>+</b>: прив+ет).</div></div>
+ <div class="pg" id="p-cam"><div class="lbl">План</div><div class="chips" id="shots"></div>
+  <div class="lbl">Фон</div><div class="chips" id="bgs"></div>
+  <div class="lbl">Свет</div><div class="chips" id="lights"></div>
+  <button class="go" id="recb">● ЗАПИСАТЬ ВИДЕО</button><div class="mini">Пишет кадр и звук «своего аудиофайла». Голос браузера в запись не попадает — для видео с голосом используй скилл.</div></div>
+</div>
+<div id="modal" role="dialog" aria-label="Запись"><div class="box"><video id="vid" controls playsinline></video><div class="row"><a class="go" id="dl" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Скачать</a><button class="go alt" id="mclose">Закрыть</button></div><div class="mini">Видео сохраняется в формате WebM или MP4, в зависимости от браузера.</div></div></div>
+<div id="load"><span class="logo">ADRI<i>A</i>NA</span><div id="bar"><div></div></div><span id="lt">загрузка</span></div>
+<script>window.onerror=function(m,u,l){var e=document.getElementById("lt");if(e){e.style.color="#ff5470";e.textContent="Ошибка: "+m+" ("+l+")"}};window.addEventListener("unhandledrejection",function(ev){window.onerror(String(ev.reason&&ev.reason.message||ev.reason),"",0)});</script>
+<script type="module">
+{
+const THREE = await import('three');
+const {OrbitControls} = await import('three/addons/controls/OrbitControls.js');
+const {RoomEnvironment} = await import('three/addons/environments/RoomEnvironment.js');
+const E = await import('./engine/adriana.js');
+const {Adriana,SHOTS,placeCamera,MOVES,MOVE_LABELS,EMO_LABELS,LOOP_MOVES,parseTag} = E;
+const $=id=>document.getElementById(id);
+const setP=(p,t)=>{$('bar').firstChild.style.width=(p*100|0)+'%';if(t)$('lt').textContent=t};
+// ---------- scene ----------
+const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.2;
+const camera=new THREE.PerspectiveCamera(30,1,.05,100);camera.position.set(0,1.5,2);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=.3;controls.maxDistance=8;controls.target.set(0,1.45,0);
+const hemi=new THREE.HemisphereLight(0xf4f0ff,0x1a1420,.55);scene.add(hemi);
+const key=new THREE.DirectionalLight(0xfff1e8,2.4);key.position.set(-1.6,3.2,2.6);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-1.5,right:1.5,top:2.3,bottom:-.5,near:.5,far:10});key.shadow.bias=-.0004;key.shadow.normalBias=.02;scene.add(key);
+const fill=new THREE.DirectionalLight(0xdfe8ff,.7);fill.position.set(2.2,1.6,2.2);scene.add(fill);
+const rimA=new THREE.DirectionalLight(0xff2d8a,1.6);rimA.position.set(2.5,2.4,-2.4);scene.add(rimA);
+const rimB=new THREE.DirectionalLight(0x2de1ff,1.4);rimB.position.set(-2.5,2.6,-2.2);scene.add(rimB);
+[key,fill,rimA,rimB].forEach(l=>{l.target.position.set(0,1.2,0);scene.add(l.target)});
+const floor=new THREE.Mesh(new THREE.CircleGeometry(6,64),new THREE.ShadowMaterial({opacity:.4}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const ring=new THREE.Mesh(new THREE.RingGeometry(.62,.64,96),new THREE.MeshBasicMaterial({color:0xc6ff3d,transparent:true,opacity:.35}));ring.rotation.x=-Math.PI/2;ring.position.y=.002;scene.add(ring);
+const BGS={dark:['#26222e','#0d0c11','#030304'],purple:['#3a1846','#1a0c24','#050307'],studio:['#5a5a62','#35353b','#141417'],pink:['#ffd0e2','#f29cbf','#b9507f'],blue:['#1f3b74','#10203f','#04070f'],acid:['#2c3a08','#121a03','#040601'],white:['#ffffff','#ececec','#cfcfcf'],green:null};
+function setBg(k){if(!BGS[k]){scene.background=new THREE.Color('#00ff00');ring.visible=false;floor.visible=false;return}
+ const [a,b,c]=BGS[k];const cv=document.createElement('canvas');cv.width=256;cv.height=512;const x=cv.getContext('2d');const g=x.createRadialGradient(128,200,10,128,256,460);g.addColorStop(0,a);g.addColorStop(.45,b);g.addColorStop(1,c);x.fillStyle=g;x.fillRect(0,0,256,512);
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;scene.background=t;ring.visible=k!=='white';floor.visible=true}
+const LIGHTS={neon:[.5,2.2,.6,1.6,1.4,0xff2d8a,0x2de1ff],studio:[.8,2.6,1.1,.9,.8,0xffffff,0xffffff],warm:[.6,2.6,.6,1.4,.8,0xff9a3d,0xffd29a],cold:[.6,2.2,.9,1.3,1.4,0x6b7bff,0x7fffe9],horror:[.15,1.2,.1,2.4,.2,0xff1a1a,0x330000]};
+function setLight(k){const L=LIGHTS[k];hemi.intensity=L[0];key.intensity=L[1];fill.intensity=L[2];rimA.intensity=L[3];rimB.intensity=L[4];rimA.color.set(L[5]);rimB.color.set(L[6])}
+setBg('purple');setLight('neon');
+// ---------- character ----------
+setP(.1,'модель');
+async function fetchBytes(url){const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);const tot=+r.headers.get('content-length')||0,rd=r.body.getReader(),parts=[];let n=0;
+ for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;setP(.1+.75*(tot?n/tot:Math.min(.95,n/14e6)),'модель '+(n/1048576).toFixed(1)+' МБ')}
+ const u=new Uint8Array(n);let o=0;for(const p of parts){u.set(p,o);o+=p.length}return u}
+let glb;try{glb=(await fetchBytes('./assets/adriana.glb')).buffer}catch(e){ // inside Claude the model ships as base64 text
+ const t=new TextDecoder().decode(await fetchBytes('./assets/adriana.glb.b64.txt')),b=atob(t.trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);glb=u.buffer}
+setP(.9,'распаковка');
+const adr=await Adriana.load({glb,body:'./assets/body.json',face:'./assets/face.json',height:1.7});
+scene.add(adr.root);window.ADRIANA=adr;window.THREE=THREE;
+setP(1);setTimeout(()=>{$('load').style.opacity=0;setTimeout(()=>$('load').remove(),600)},150);$('st').textContent='в эфире';
+// ---------- camera: framed shots that follow her head, sized to the visible area ----------
+const SHOTN={face:'Лицо',close:'Крупно',xclose:'Глаза',medium:'По грудь',waist:'По пояс',wide:'Колени',full:'Полный рост',low:'Снизу',high:'Сверху',profile:'Профиль',orbit:'Облёт'};
+let mode='shot',shotName='medium',orbA=0;const headS=adr.headPosition(new THREE.Vector3()),proxy=new THREE.PerspectiveCamera(30,1),camT=controls.target.clone();let roll=0;
+let vis={f:1,g:1};
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;const pan=$('panel'),wide=w>=900;
+ let ox=0,oy=0;vis={f:1,g:1};
+ if(wide){const pw=pan.offsetWidth;ox=pw/2;vis.g=(w-pw)/w}else if(!pan.classList.contains('min')){const ph=pan.offsetHeight;oy=ph/2;vis.f=(h-ph)/h}else{oy=31;vis.f=(h-62)/h}
+ camera.setViewOffset(w,h,ox,oy,w,h);camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe($('panel'));$('panel').addEventListener('transitionend',resize);addEventListener('resize',resize);resize();
+function goShot(n){shotName=n;mode='shot'}
+controls.addEventListener('start',()=>{mode='free';document.querySelectorAll('#shots .chip').forEach(x=>x.classList.remove('on'))});
+function updateCam(dt){
+ headS.lerp(adr.headPosition(new THREE.Vector3()),1-Math.pow(.02,dt));
+ if(mode==='free'){controls.update();return}
+ let s;if(shotName==='orbit'){orbA+=dt*.35;s={...SHOTS.medium,yaw:Math.sin(orbA)*60,h:.1+Math.sin(orbA*.7)*.15}}else s=SHOTS[shotName];
+ const s2={...s,d:s.d/vis.f*1.08,ty:s.ty*.6};proxy.aspect=camera.aspect*vis.g;proxy.fov=s.fov;
+ const r=placeCamera(proxy,s2,headS);const k=1-Math.pow(.04,dt);
+ camera.position.lerp(r.pos,k);camT.lerp(r.tgt,k);roll+=((s.roll||0)-roll)*k;camera.fov+=(s.fov-camera.fov)*k;
+ camera.up.set(0,1,0);camera.lookAt(camT);camera.rotateZ(THREE.MathUtils.degToRad(roll));camera.updateProjectionMatrix();controls.target.copy(camT)}
+// ---------- look ----------
+let lookMode='cam';const ptr=new THREE.Vector3(0,1.5,1.5);const ray=new THREE.Raycaster();
+addEventListener('pointermove',e=>{if(lookMode!=='touch')return;const v=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(v,camera);const pl=new THREE.Plane(new THREE.Vector3(0,0,1),-(headS.z+.6));ray.ray.intersectPlane(pl,ptr)});
+// ---------- UI helpers ----------
+function chips(el,map,fn,cls=''){const box=$(el);for(const k in map){const c=document.createElement('span');c.className='chip '+cls;c.textContent=map[k];c.dataset.k=k;c.tabIndex=0;c.onclick=()=>fn(k,c,box);c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();c.click()}};box.appendChild(c)}}
+const mark=(box,c)=>{box.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c&&c.classList.add('on')};
+const FIGHT=new Set(['jab','kick','scissor','superhit','swing','chop','slash','combo','stab','block','hit','sidehit','bighit','uppercut','trip','ko','ko2']);
+const life={},fight={};for(const k in MOVE_LABELS){if(!adr.bodyClips[MOVES[k]])continue;(FIGHT.has(k)?fight:life)[k]=MOVE_LABELS[k]}
+const bodyShot=k=>{const big=['dance','hiphop','jog','guard','magic','step'].includes(k)||FIGHT.has(k);if(mode==='shot'&&big&&['face','close','xclose','medium','profile'].includes(shotName)){goShot('full');mark($('shots'),$('shots').querySelector('[data-k=full]'))}};
+const mv=(k,c)=>{document.querySelectorAll('#mv-life .chip,#mv-fight .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');
+ if(k==='idle')adr.idle();else adr.play(k,{speed:+$('mvspd').value});bodyShot(k)};
+chips('mv-life',life,mv);chips('mv-fight',fight,mv);$('mv-life').firstChild.classList.add('on');
+$('mvspd').oninput=e=>{if(adr.action)adr.action.speed=+e.target.value};
+adr.events.addEventListener('moveend',()=>document.querySelectorAll('#mv-life .chip,#mv-fight .chip').forEach(x=>x.classList.toggle('on',MOVES[x.dataset.k]===adr.idleClip)));
+chips('emo',Object.fromEntries(Object.entries(EMO_LABELS).filter(([k])=>adr.emoDefs[k])),(k,c,box)=>{adr.emote(k,{intensity:+$('fk').value});if(!adr.emoDefs[k]?.dur&&k!=='nod')mark(box,k==='neutral'?null:c)});
+chips('fanim',adr.faceAnims,(k,c,box)=>{mark(box,c);adr.face(k,{intensity:+$('fk').value,loop:k==='idle'||k==='talk'})},'fx');
+let speechEmo=null;chips('semo',{none:'нет',smile:'улыбка',smirk:'ухмылка',flirt:'флирт',angry:'злая',sad:'грусть',surprise:'удивление',skeptic:'скепсис'},(k,c,box)=>{mark(box,c);speechEmo=k==='none'?null:k});$('semo').firstChild.classList.add('on');
+document.querySelectorAll('[data-look]').forEach(c=>{c.tabIndex=0;c.onclick=()=>{mark($('looks'),c);lookMode=c.dataset.look}});
+let subsOn=true;document.querySelectorAll('[data-subs]').forEach(c=>{c.tabIndex=0;c.onclick=()=>{mark($('subs'),c);subsOn=c.dataset.subs==='1'}});
+chips('shots',SHOTN,(k,c,box)=>{mark(box,c);goShot(k)});$('shots').querySelector('[data-k=medium]').classList.add('on');
+chips('bgs',{purple:'фиолетовый',dark:'тёмный',studio:'студия',pink:'розовый',blue:'синий',acid:'кислота',white:'белый',green:'хромакей'},(k,c,box)=>{mark(box,c);setBg(k)});$('bgs').firstChild.classList.add('on');
+chips('lights',{neon:'неон',studio:'студийный',warm:'тёплый',cold:'холодный',horror:'хоррор'},(k,c,box)=>{mark(box,c);setLight(k)});$('lights').firstChild.classList.add('on');
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.querySelectorAll('.pg').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.p));$('panel').classList.remove('min');resize()});
+$('grab').onclick=()=>{$('panel').classList.toggle('min');resize()};
+// ---------- voices ----------
+const sandboxed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+if(!sandboxed)$('eng').value='google';
+function fillVoices(){const lang=$('lang').value;const vs=Adriana.voices(lang);const sel=$('vsel');sel.innerHTML='';
+ const fem=/female|google|milena|irina|alena|anna|katya|dariya|svetlana|samantha|victoria|zira|hedda|katja|marlene|lesya|paulina|amelie|alice|monica|zosia/i;
+ vs.sort((a,b)=>(/google/i.test(b.name)-/google/i.test(a.name))||(fem.test(b.name)-fem.test(a.name)));
+ vs.forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name+(v.localService?'':' · онлайн');sel.appendChild(o)});
+ if(!vs.length){const o=document.createElement('option');o.textContent='нет голосов для языка — будет без звука';o.value='';sel.appendChild(o)}}
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=fillVoices;fillVoices();
+function engUI(){const e=$('eng').value;$('vrow').style.display=e==='browser'?'flex':'none';
+ $('vnote').textContent={google:'Женский голос Google, как в переводчике. Работает в обычной вкладке браузера; внутри Claude сам переключится на голос браузера.',browser:'Голоса телефона или браузера. В Chrome на компьютере есть «Google русский».',file:'mp3/wav — точный липсинк по звуку, попадает в запись видео.',silent:'Губы двигаются по тексту, без звука.'}[e];
+ if(!speaking)$('say').textContent=e==='file'?'ВЫБРАТЬ ФАЙЛ И ГОВОРИТЬ ▶':'ГОВОРИ ▶'}
+$('eng').onchange=engUI;$('lang').onchange=fillVoices;
+adr.events.addEventListener('ttsfallback',()=>{$('vnote').textContent='Google-голос здесь недоступен — говорю голосом браузера.'});
+// ---------- subtitles ----------
+function tickSubs(){const s=adr.speechProgress();if(!s||!subsOn){$('sub').style.opacity=0;return}
+ const words=s.text.split(/\s+/).filter(Boolean);if(!words.length)return;const wi=Math.min(words.length-1,Math.floor(s.p*words.length)),g=Math.floor(wi/3)*3;
+ $('sub').replaceChildren(...words.slice(g,g+3).flatMap((w,i)=>{const sp=document.createElement('span');sp.textContent=w;if(g+i===wi)sp.className='a';return [sp,document.createTextNode(' ')]}));$('sub').style.opacity=1}
+// ---------- speak ----------
+let speaking=false,audioFile=null;
+const busy=(on,btn)=>{speaking=on;btn.textContent=on?'■ СТОП':btn.dataset.idle;btn.classList.toggle('alt',on);if(!on)engUI()};
+$('say').dataset.idle='ГОВОРИ ▶';$('play').dataset.idle='СЫГРАТЬ СЦЕНАРИЙ ▶';
+$('afile').onchange=e=>{audioFile=e.target.files[0];if(audioFile)speak()};
+async function speak(){const e=$('eng').value,txt=$('txt').value.trim(),lang=$('lang').value,rate=+$('rate').value;
+ if(e!=='file'&&!txt)return;if(e==='file'&&!audioFile){$('afile').click();return}busy(true,$('say'));
+ try{if(e==='google')await adr.sayGoogle(txt,{lang:lang.slice(0,2),rate,emotion:speechEmo});
+  else if(e==='browser'&&$('vsel').value)await adr.say(txt,{voice:$('vsel').value,lang,rate,emotion:speechEmo});
+  else if(e==='file'){ensureAudio();await adr.sayAudio(audioFile,{text:txt,emotion:speechEmo,ctx:actx,destination:mix})}
+  else await adr.sayText(txt,{rate,emotion:speechEmo})}catch(err){console.warn(err)}
+ if(speechEmo)adr.emote('neutral');busy(false,$('say'))}
+$('say').onclick=()=>{if(speaking){adr.stopSpeaking();busy(false,$('say'));return}speak()};
+// ---------- script ----------
+const TAGS=['smile','smirk','wink','brows','laugh','surprise','frown','eyeroll','kiss','dance','hiphop','salute','think','kick','ko','face:crazy','cam:close','cam:face','cam:full','cam:orbit','flash','glitch'];
+chips('tagbar',Object.fromEntries(TAGS.map(t=>[t,'['+t+']'])),k=>{const ta=$('scr'),a=ta.selectionStart,b=ta.selectionEnd,ins='['+k+'] ';ta.setRangeText(ins,a,b,'end');ta.focus()},'tag');
+function onTag(T){if(T.kind==='cam'){const n=T.name==='crash'?'xclose':T.name==='push'?'close':T.name==='pull'||T.name==='pullout'?'wide':T.name;if(SHOTN[n]){goShot(n);mark($('shots'),$('shots').querySelector('[data-k="'+n+'"]'))}}
+ else if(T.kind==='move')bodyShot(Object.keys(MOVES).find(k=>MOVES[k]===T.name||k===T.name)||'');
+ else if(T.kind==='fx'&&['flash','glitch','zoom','strobe'].includes(T.name)){const f=$('flash');f.style.transition='none';f.style.opacity=T.name==='flash'?.7:.35;requestAnimationFrame(()=>{f.style.transition='opacity .3s';f.style.opacity=0})}}
+$('play').onclick=async()=>{if(speaking){adr.stopSpeaking();busy(false,$('play'));return}busy(true,$('play'));
+ const e=$('eng').value;try{await adr.perform($('scr').value,{engine:e==='google'?'google':e==='browser'&&$('vsel').value?'browser':'silent',lang:$('lang').value,voice:$('vsel').value||null,rate:+$('rate').value,onTag})}catch(err){console.warn(err)}
+ busy(false,$('play'))};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('scr').value);$('copy').textContent='Скопировано'}catch(e){$('scr').select();$('copy').textContent='Выделено — скопируй вручную'}setTimeout(()=>$('copy').textContent='Копировать для видео',1800)};
+// ---------- recording ----------
+let actx=null,mix=null,recDest=null,rec=null,recT0=0;
+function ensureAudio(){if(actx)return;actx=new (window.AudioContext||window.webkitAudioContext)();mix=actx.createGain();mix.connect(actx.destination);recDest=actx.createMediaStreamDestination();mix.connect(recDest)}
+$('recb').onclick=()=>{if(rec){rec.stop();return}
+ try{ensureAudio();const st=$('c').captureStream(30);recDest.stream.getAudioTracks().forEach(t=>st.addTrack(t));
+  const mt=['video/mp4;codecs=avc1','video/webm;codecs=vp9,opus','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||'';
+  const ch=[];rec=new MediaRecorder(st,mt?{mimeType:mt,videoBitsPerSecond:12e6}:{});rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
+  rec.onstop=()=>{const b=new Blob(ch,{type:mt||'video/webm'});const url=URL.createObjectURL(b);$('vid').src=url;$('dl').href=url;$('dl').download='adriana-'+Date.now()+(mt.includes('mp4')?'.mp4':'.webm');$('dl')._blob=b;$('modal').style.display='flex';rec=null;$('rec').style.display='none';$('recb').textContent='● ЗАПИСАТЬ ВИДЕО'};
+  rec.start(250);recT0=performance.now();$('rec').style.display='flex';$('recb').textContent='■ ОСТАНОВИТЬ ЗАПИСЬ'}catch(e){$('recb').textContent='Запись здесь недоступна';rec=null}};
+$('mclose').onclick=()=>{$('modal').style.display='none';$('vid').pause()};
+// ---------- loop ----------
+engUI();
+const clock=new THREE.Clock();
+function loop(){requestAnimationFrame(loop);const dt=Math.min(.05,clock.getDelta());
+ adr.lookWeight=lookMode==='cam'?1.45:1;adr.lookAt(lookMode==='cam'?camera.position:lookMode==='touch'?ptr:null);
+ adr.update(dt);updateCam(dt);
+ renderer.render(scene,camera);tickSubs();
+ if(rec){const s=(performance.now()-recT0)/1000|0;$('rect').textContent=(s/60|0)+':'+String(s%60).padStart(2,'0')}}
+loop();
+window.STUDIO={goShot,setBg,setLight,camera,scene,renderer};
+// inside Claude the viewer only grants files through the downloads capability
+let DL=null;if(window.claude?.use)window.claude.use('downloads').then(d=>DL=d).catch(()=>{});
+$('dl').addEventListener('click',async e=>{const el=$('dl');if(!DL||!el._blob)return;e.preventDefault();
+ try{await DL.save({filename:el.download,data:el._blob})}catch(err){if(err?.code!=='declined')document.querySelector('#modal .mini').textContent='Не удалось сохранить ('+(err?.code||'ошибка')+'). Открой страницу в браузере.'}});
+
+}
+
+</script></body></html>
