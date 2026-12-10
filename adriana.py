@@ -463,6 +463,7 @@ def resolve_move(name):
     return None
 
 
+_WARNED=set()
 def parse_tag(tag):
     """'smirk:2' -> ('emo','smirk',2.0); 'move:dance:4' -> ('move','Dancing',4); 'face:crazy' -> ('face','crazy',None)"""
     t = tag.strip().lower()
@@ -497,7 +498,7 @@ def parse_tag(tag):
         return 'move', mv, dur
     if name in FACES:
         return 'face', name, dur
-    log(f'  ! неизвестный тег: [{tag}]')
+    if tag not in _WARNED: _WARNED.add(tag); log(f'  ! неизвестный тег: [{tag}] (см. README → теги)')
     return None, name, dur
 
 
