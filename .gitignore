@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 node_modules/
 .claude/skills/vizual/engine/out/
+plugins/lipsync/engine/model/*.wav

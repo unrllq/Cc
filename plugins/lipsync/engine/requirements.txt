@@ -1,0 +1,6 @@
+numpy
+scipy
+opencv-python-headless
+soundfile
+gtts
+mediapipe   # only needed to (re)build the model from new clips

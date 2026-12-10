@@ -8,9 +8,14 @@
       "name": "adriana",
       "source": "./plugins/adriana",
       "description": "Адриана — говорящая 3D-девушка с телом: сценарий → озвученный MP4 (липсинк, мимика, танцы, камера, субтитры)."
+    },
+    {
+      "name": "lipsync",
+      "source": "./plugins/lipsync",
+      "description": "Говорящая девушка с реального видео: текст → Google-голос → MP4 с липсинком (CPU, рилсы, субтитры)."
     }
   ],
   "metadata": {
-    "description": "Скиллы unrllq: Адриана — 3D-девушка для видео"
+    "description": "Скиллы unrllq: Адриана (3D-девушка) и lipsync (говорящая девушка с реального видео)"
   }
 }

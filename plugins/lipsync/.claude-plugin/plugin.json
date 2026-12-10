@@ -1,0 +1,7 @@
+{
+  "name": "lipsync",
+  "version": "1.0.0",
+  "description": "Говорящая девушка (реальное видео): текст → Google-голос → MP4 с липсинком на её настоящих кадрах. Работает на CPU, без нейросетевых весов.",
+  "author": { "name": "unrllq" },
+  "repository": "https://github.com/unrllq/cc"
+}
