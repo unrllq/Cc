@@ -8,10 +8,10 @@ description: "Адриана — говорящая 3D-девушка с тел�
 Сергей кидает сценарий (или просто текст) → ты молча делаешь видео и отдаёшь MP4. Одна строка в начале («Делаю видос с Адрианой») и в конце — файл.
 
 ## 1. Подготовка (каждая новая сессия)
-1. Если `~/adriana-kit/adriana/adriana.py` ещё нет: `mcp__claude-code-remote__add_repo` → owner `unrllq`, repo `cc`, access `read`, затем
-   `git clone --depth 1 --branch claude/zealous-lovelace-54v06c https://github.com/unrllq/cc ~/adriana-kit` (движок в папке `adriana/`).
-2. `python3 ~/adriana-kit/adriana/adriana.py setup` — качает голос Piper (ru, ~58 МБ с GitHub). Нет scipy/onnxruntime → `pip install scipy onnxruntime --break-system-packages`.
-3. Синтаксис и все теги — `~/adriana-kit/adriana/README.md` (прочитай один раз), список тегов — `adriana.py list`.
+1. Если `~/adriana-kit/adriana.py` ещё нет: `mcp__claude-code-remote__add_repo` → owner `unrllq`, repo `cc`, access `read`, затем **ветка `adriana`**:
+   `git clone --depth 1 --branch adriana https://github.com/unrllq/cc ~/adriana-kit`. Движок живёт только в ветке `adriana`.
+2. `python3 ~/adriana-kit/adriana.py setup` — качает голос Piper (ru, ~58 МБ с GitHub). Нет scipy/onnxruntime → `pip install scipy onnxruntime --break-system-packages`.
+3. Синтаксис и все теги — `~/adriana-kit/README.md` (прочитай один раз), список тегов — `adriana.py list`.
 
 ## 2. Сценарий → `~/adriana/<имя>.txt`
 Перепиши текст Сергея в формат ADRIANA, не меняя смысл и слова (мат, треш, стёб — как есть):
@@ -22,9 +22,11 @@ description: "Адриана — говорящая 3D-девушка с тел�
 - Своя озвучка (любой язык) → `@voice: /путь/файл.mp3`, текст тогда только для субтитров и тегов. Если Сергей просит другой язык или «нормальный/живой голос» — можно сгенерить через ElevenLabs (`creative_generate_speech`, голос только из `creative_list_voices`), скачать mp3 и подставить в `@voice:` (тратит его кредиты — только по запросу).
 
 ## 3. Проверка и рендер
-1. `cd ~/adriana-kit/adriana && python3 adriana.py make ~/adriana/<имя>.txt -o ~/adriana/<имя>.mp4 --stills` (~30 с) → открой `<имя>_stills.jpg` через Read: лицо в кадре и смотрит в камеру, субтитры читаются, нет пустых кадров, на общих планах танец целиком. Что не так — поправь теги/опции (`@side`, `@seed`, `[cam:…]`) и повтори.
+1. `cd ~/adriana-kit && python3 adriana.py make ~/adriana/<имя>.txt -o ~/adriana/<имя>.mp4 --stills` (~30 с) → открой `<имя>_stills.jpg` через Read: лицо в кадре и смотрит в камеру, субтитры читаются, нет пустых кадров, на общих планах танец целиком. Что не так — поправь теги/опции (`@side`, `@seed`, `[cam:…]`) и повтори.
 2. Полный рендер: та же команда без `--stills`, **в фоне** (`run_in_background`, timeout 3600000), `--workers 3`. Скорость ≈ 20 с видео за 8–12 мин.
 3. Отправь MP4 через SendUserFile (status normal, display render) с одной строкой-подписью.
+
+Губы: по умолчанию `@lips: text` (форма рта из букв + тайминг из звука). Для своей озвучки на другом языке, если губы «плывут», — `@lips: audio`.
 
 ## 4. Правки
 «Крупнее / спокойнее / другой фон / быстрее / пусть станцует в конце» → меняешь заголовки или теги в том же .txt и перерендериваешь. Другая раскладка планов — `@seed: <число>`. Черновик — `--draft`.

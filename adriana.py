@@ -70,7 +70,7 @@ DEFAULTS = {
     'format': '9:16', 'res': '1080', 'bg': 'purple', 'light': 'neon', 'music': 'beat', 'music_vol': '0.16',
     'bpm': '96', 'subs': 'on', 'accent': '#c6ff3d', 'subs_pos': '0.78', 'subs_words': '3', 'subs_case': 'upper',
     'camera': 'dynamic', 'flash': 'on', 'shake': '1', 'speed': '1.0', 'voice': 'piper', 'ending': 'wink',
-    'idle': 'idle', 'gestures': 'off', 'talk_face': 'on', 'side': '-1',
+    'idle': 'idle', 'lips': 'text', 'gestures': 'off', 'talk_face': 'on', 'side': '-1',
     'auto_emotions': 'on', 'seed': '7', 'grade': 'on', 'pause': '0.22', 'para_pause': '0.45', 'lead': '0.25', 'tail': '0.8',
 }
 TAG_RE = re.compile(r'\[([^\]]+)\]')
@@ -326,6 +326,103 @@ def lipsync(audio, sr, n_frames, lead):
         d['lvl'] = round(o['lvl'], 3)
         res.append(d)
     return res
+
+
+# ───────────────────────── text visemes (shape + closures) ─────────────────────────
+# viseme → channels (jaw, m0 Open, m1 Explosive(M/B/P), m2 Dental_Lip(F/V), m3 Tight_O, m4 Tight, m5 Wide, m6 Affricate, m7 Lip_Open)
+VIS = {
+    'A': {'jaw': .95, 'm0': .75}, 'E': {'jaw': .55, 'm5': .5, 'm0': .3}, 'I': {'jaw': .3, 'm5': .85},
+    'O': {'jaw': .6, 'm3': .85, 'm0': .15}, 'U': {'jaw': .3, 'm3': .65, 'm4': .6},
+    'M': {'jaw': 0, 'm1': 1}, 'F': {'jaw': .12, 'm2': 1}, 'SH': {'jaw': .2, 'm6': .95, 'm4': .25},
+    'S': {'jaw': .15, 'm5': .45, 'm6': .35}, 'T': {'jaw': .25, 'm7': .65}, 'K': {'jaw': .4, 'm7': .45, 'm0': .2},
+    'L': {'jaw': .3, 'm7': .5, 'm0': .15}, 'R': {'jaw': .3, 'm7': .55},
+}
+VCH = {}
+for chars, v in (('аaяàáâ', 'A'), ('еэeéèêäё', 'E'), ('иыiyíїі', 'I'), ('оoóôö', 'O'), ('уюuúüùw', 'U'), ('мбпmbp', 'M'), ('фвfv', 'F'),
+                 ('шщжчjß', 'SH'), ('сзцsczx', 'S'), ('тднtdn', 'T'), ('кгхkgqh', 'K'), ('лl', 'L'), ('рr', 'R')):
+    for c in chars:
+        VCH[c] = v
+VOWELS = set('аяеэиыоуюёaeiouyäöü')
+
+
+def word_visemes(w):
+    w = w.lower().replace('+', '')
+    w = re.sub(r'(?<=[а-яё])(ого|его)$', lambda m: m.group(0)[0] + 'во', w) if len(w) > 3 else w
+    w = w.replace('ться', 'ца').replace('тся', 'ца')
+    out = []
+    for i, c in enumerate(w):
+        v = VCH.get(c)
+        if not v:
+            continue
+        if c in 'яюеё' and (i == 0 or w[i - 1] in VOWELS or w[i - 1] in 'ьъ'):
+            out.append(('I', .35))
+        out.append((v, 1.6 if c in VOWELS else 1.0))
+    return out
+
+
+def text_track(sentences, n, lead):
+    """per-frame viseme shape from the words' own letters, timed inside each word"""
+    keys = ['jaw', 'm0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7']
+    tr = [None] * n
+    for s in sentences:
+        for tok in s['tokens']:
+            if 't0' not in tok or not tok.get('w'):
+                continue
+            vs = word_visemes(tok['w'])
+            if not vs:
+                continue
+            tot = sum(d for _, d in vs)
+            t0, t1 = tok['t0'] + lead, tok['t1'] + lead
+            segs, t = [], t0
+            for v, d in vs:
+                dd = (t1 - t0) * d / tot
+                segs.append((t, t + dd, v))
+                t += dd
+            for f in range(max(0, int(t0 * FPS) - 1), min(n, int(t1 * FPS) + 2)):
+                tv = f / FPS
+                o = {k: 0.0 for k in keys}
+                for a, b, v in segs:  # triangular-ish coarticulation window
+                    c = (a + b) / 2
+                    hw = max(.045, (b - a) * .75)
+                    wgt = max(0.0, 1 - abs(tv - c) / (hw + .03))
+                    if wgt <= 0:
+                        continue
+                    for k, x in VIS[v].items():
+                        o[k] = max(o[k], x * wgt)
+                    if v in ('M', 'F'):
+                        o['close'] = max(o.get('close', 0), wgt)
+                tr[f] = o if tr[f] is None else {k: max(tr[f].get(k, 0), o.get(k, 0)) for k in set(tr[f]) | set(o)}
+    return tr
+
+
+def fuse_lips(lips, tr):
+    """audio gives timing/energy, text gives mouth shapes and M/B/P/F/V closures"""
+    keys = ['jaw', 'm0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7']
+    out = []
+    S = {k: 0.0 for k in keys}
+    for L, T in zip(lips, tr):
+        g = min(1.0, L['lvl'] * 3.0)
+        o = {}
+        if T is None:
+            o = {k: L[k] for k in keys}
+        else:
+            cl = T.get('close', 0)
+            o['jaw'] = (L['jaw'] * .45 + T['jaw'] * .75 * max(g, .25)) * (1 - cl * .85)
+            o['m0'] = (L['m0'] * .4 + T['m0'] * .8 * max(g, .25)) * (1 - cl * .9)
+            o['m1'] = T['m1']
+            o['m2'] = T['m2']
+            for k in ('m3', 'm4', 'm5', 'm6', 'm7'):
+                o[k] = L[k] * .35 + T[k] * .85 * max(g, .35)
+        for k in keys:  # fast attack, quick release, closures snap
+            a = .65 if o[k] > S[k] else .45
+            if k in ('m1', 'm2'):
+                a = .8
+            a = 1 - (1 - a) ** (60 / FPS)
+            S[k] += (o[k] - S[k]) * a
+        d = {k: round(S[k], 4) for k in keys}
+        d['lvl'] = L['lvl']
+        out.append(d)
+    return out
 
 
 # ───────────────────────── character catalog ─────────────────────────
@@ -697,6 +794,8 @@ def build_plan(opts, sentences, audio, sr, workdir, draft=False):
         end = lm['t0'] + (CLIPS[lm['name']]['dur'] if lm['name'] not in LOOP_MOVES else 0) + .5
         n = max(n, int(math.ceil(end * FPS)))
     lips += [dict(lips[-1], jaw=0, m0=0, m3=0, m4=0, m5=0, m6=0, m7=0, lvl=0)] * (n - len(lips))
+    if opts['lips'] == 'text':
+        lips = fuse_lips(lips, text_track(sentences, n, lead))
     faces = build_face(opts, sentences, lead)
     shots = build_shots(opts, sentences, dur, lead, body)
     spans = [(s['t0'], s['t1']) for s in sentences if 't0' in s]
@@ -779,7 +878,7 @@ def build_plan(opts, sentences, audio, sr, workdir, draft=False):
         cam['amp'] = round(amp, 5)
         frames.append({
             'b': body_at(body, tv), 'f': flay, 'e': emo,
-            'v': [round(L[k2] * (1.0 if j < 4 else 1.1), 4) for j, k2 in enumerate(('jaw', 'm0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'))],
+            'v': [round(L[k2], 4) for j, k2 in enumerate(('jaw', 'm0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'))],
             'sp': round(speak, 3), 'bl': round(bl, 3), 'sc': sc,
             'h': [round(nod, 4), round(math.sin(tv * .47) * .03 * speak, 4), round(math.sin(tv * .8) * .02 * speak, 4)],
             'c': cam, 'fx': fxa, 'ta': round(ta, 4)})
