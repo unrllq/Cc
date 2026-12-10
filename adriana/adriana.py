@@ -683,6 +683,8 @@ def build_shots(opts, sentences, total_t, lead, body):
     if mode == 'static':
         a, b = sh('medium', yaw=0), sh('face', yaw=0)
         return [{'t0': -1, 't1': 1e9, 'name': 'push', 'a': a, 'b': b, 'ease': 'io', 'dur': total_t + lead}]
+    if mode == 'oneshot':
+        mode = 'dynamic'
     cycle = DYN_CYCLE if mode == 'dynamic' else CALM_CYCLE
     maxlen = 3.4 if mode == 'dynamic' else 6.5
     cuts = []  # (video time, forced)
@@ -768,6 +770,59 @@ def build_shots(opts, sentences, total_t, lead, body):
     return shots
 
 
+CAM_KEYS = ('d', 'yaw', 'h', 'ty', 'w', 'fov', 'roll')
+
+
+def oneshot_glide(frames, shots, body, opts):
+    """One continuous take: the cut-by-cut camera becomes the target of a critically damped spring,
+    so every cut turns into a fluid dolly / zoom / orbit. On top: a beat pulse (push-in on the kick)
+    and a full orbit around her during dances."""
+    bpm = float(opts['bpm']) if opts['music'] != 'chill' else 84
+    beat = 60 / bpm
+    loops = []
+    for k, seg in enumerate(body):
+        if not seg['idle'] and seg['name'] in LOOP_MOVES:
+            e = body[k + 1]['t0'] if k + 1 < len(body) else seg['t0'] + 4
+            loops.append((seg['t0'], e))
+    x = dict(frames[0]['c'])
+    v = {p: 0.0 for p in CAM_KEYS}
+    dt = 1 / FPS
+    turn = 1
+    for i, F in enumerate(frames):
+        tv = i / FPS
+        tgt = F['c']
+        shot = next((s_ for s_ in shots if s_['t0'] <= tv < s_['t1']), shots[-1])
+        w = 9.0 if shot['name'] in ('crash', 'whip') else 4.2
+        for p in CAM_KEYS:
+            a = w * w * (tgt[p] - x[p]) - 2 * w * v[p]
+            v[p] += a * dt
+            x[p] += v[p] * dt
+        c = {p: x[p] for p in CAM_KEYS}
+        # drift: she is never framed dead still
+        c['yaw'] += 9 * math.sin(tv * .31) + 4 * math.sin(tv * .73)
+        c['h'] += .06 * math.sin(tv * .23)
+        # orbit around her while she dances
+        for k, (t0, t1) in enumerate(loops):
+            if t0 - .2 <= tv <= t1 + 1.2:
+                ph = ss((tv - t0) / max(.8, t1 - t0 + .8))
+                c['yaw'] += 360 * ph * (1 if k % 2 == 0 else -1)
+                c['h'] += .25 * math.sin(math.pi * ph)
+        # beat: a short push-in and a roll kick on each kick drum
+        bt = tv % (beat * 8)
+        pulse = 0.0
+        for kb in (0, 4, 6):
+            age = bt - kb * beat
+            if 0 <= age < .35:
+                pulse = max(pulse, math.exp(-age * 9))
+        c['d'] *= 1 - .045 * pulse
+        c['roll'] += 1.6 * pulse * (1 if (int(tv / beat) // 2) % 2 else -1)
+        c['d'] *= 1.12  # a little air: she moves inside a frame that never cuts
+        c['w'] *= 1.12
+        for p in CAM_KEYS:
+            F['c'][p] = round(c[p], 4)
+        F['c']['amp'] = round(F['c']['amp'] * .5, 5)
+
+
 def ease(x, kind):
     x = min(1, max(0, x))
     if kind == 'out':
@@ -807,7 +862,7 @@ def build_plan(opts, sentences, audio, sr, workdir, draft=False):
             if kind == 'fx':
                 fx.append({'t': at + lead, 'name': name, 'dur': d or {'flash': .12, 'glitch': .35, 'zoom': .45, 'shake': .6,
                                                                      'bw': 1.2, 'rgb': .5, 'strobe': .6}[name]})
-    if opts['flash'] == 'on':
+    if opts['flash'] == 'on' and opts['camera'] != 'oneshot':
         for shot in shots[1:]:
             if shot['t0'] > .2:
                 fx.append({'t': shot['t0'], 'name': 'flash', 'dur': .1, 'soft': True})
@@ -883,6 +938,8 @@ def build_plan(opts, sentences, audio, sr, workdir, draft=False):
             'sp': round(speak, 3), 'bl': round(bl, 3), 'sc': sc,
             'h': [round(nod, 4), round(math.sin(tv * .47) * .03 * speak, 4), round(math.sin(tv * .8) * .02 * speak, 4)],
             'c': cam, 'fx': fxa, 'ta': round(ta, 4)})
+    if opts['camera'] == 'oneshot':
+        oneshot_glide(frames, shots, body, opts)
     words = []
     for s in sentences:
         for tok in s['tokens']:

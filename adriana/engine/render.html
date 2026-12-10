@@ -81,14 +81,18 @@ window.frame=(i)=>{
  const F=plan.frames[i];
  // smoothed head position (camera target) from neighbouring frames' body poses
  head.set(0,0,0);let n=0;
- for(const k of [-12,-6,0,6,12]){const j=Math.max(0,Math.min(plan.n-1,i+k));adr.poseBody(body(plan.frames[j]));head.add(adr.headPosition(tmp));n++}
+ for(const k of (plan.opts.camera==='oneshot'?[-4,-2,0,2,4]:[-12,-6,0,6,12])){const j=Math.max(0,Math.min(plan.n-1,i+k));adr.poseBody(body(plan.frames[j]));head.add(adr.headPosition(tmp));n++}
  head.multiplyScalar(1/n);
- adr.poseBody(body(F));
+ adr.poseBody(body(F));const h0=adr.headPosition(new THREE.Vector3());
  const C=F.c;placeCamera(camera,C,head,{n1:C.n1,n2:C.n2,amp:C.amp});
  const lips={};LIPK.forEach((k,j)=>lips[k]=F.v[j]);
- adr.poseFace({face:(F.f||[]).map(x=>({name:x[0],t:x[1],k:x[2],head:x[3]})),emo:(F.e||[]).map(x=>({name:x[0],k:x[1],t:x[2]})),
+ const faceP=()=>({face:(F.f||[]).map(x=>({name:x[0],t:x[1],k:x[2],head:x[3]})),emo:(F.e||[]).map(x=>({name:x[0],k:x[1],t:x[2]})),
   lips,sp:F.sp,blink:F.bl||0,sac:F.sc||[0,0],head:F.h,jaw:F.jx||0,lookAt:camera.position,
   lookHead:C.d<1.25?.85:C.d<2.2?.7:.5,lookMax:C.d<1.25?[1.1,.75]:[.8,.5]});
+ adr.poseFace(faceP());
+ // face clips turn the head after the camera was placed: re-aim on where the head really is
+ const h1=adr.headPosition(new THREE.Vector3()).sub(h0);
+ if(h1.lengthSq()>1e-6){head.add(h1);placeCamera(camera,C,head,{n1:C.n1,n2:C.n2,amp:C.amp});adr.poseBody(body(F));adr.poseFace(faceP())}
  renderer.render(scene,camera);
  drawSubs(F.ta);
  const X=F.fx||{};ox.save();ox.clearRect(0,0,W,H);

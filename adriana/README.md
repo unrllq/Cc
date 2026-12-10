@@ -27,7 +27,7 @@ three.js r160 лежит в `vendor/` — ничего с CDN не качает�
 # комментарий
 @bg: purple            # purple | dark | pink | blue | red | acid | studio | white | green (хромакей) | image:/путь.jpg
 @light: neon           # neon | studio | warm | cold | horror
-@camera: dynamic       # dynamic | calm | static
+@camera: dynamic       # dynamic | calm | static | oneshot (один дубль без склеек: камера плывёт между планами, толкается в бит, облетает на танцах)
 @music: beat           # beat | trap | chill | dark | none | /путь/трек.mp3      @music_vol: 0.16
 @format: 9:16          # 9:16 | 1:1 | 4:5 | 16:9        @res: 1080
 @subs: on              # on | off     @accent: #c6ff3d   @subs_words: 3   @subs_case: upper|lower|as-is   @subs_pos: 0.78
