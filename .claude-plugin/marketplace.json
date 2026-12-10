@@ -1,0 +1,16 @@
+{
+  "name": "unrllq",
+  "owner": {
+    "name": "unrllq"
+  },
+  "plugins": [
+    {
+      "name": "adriana",
+      "source": "./plugins/adriana",
+      "description": "Адриана — говорящая 3D-девушка с телом: сценарий → озвученный MP4 (липсинк, мимика, танцы, камера, субтитры)."
+    }
+  ],
+  "metadata": {
+    "description": "Скиллы unrllq: Адриана — 3D-девушка для видео"
+  }
+}
