@@ -23,6 +23,7 @@ ap.add_argument("--accent", default="com", help="gtts accent domain: com (US), c
 ap.add_argument("--speed", type=float, help="speech speed (gtts default 1.12, cloud 1.0)")
 ap.add_argument("--vertical", action="store_true", help="9:16 1080x1920 crop on her face (Reels/TikTok)")
 ap.add_argument("--style", type=float, default=1.0, help="mouth expressiveness, 0.7 calm .. 1.4 big")
+ap.add_argument("--no-cuts", action="store_true", help="one continuous take (no shot-size cuts)")
 ap.add_argument("--subs", action="store_true", help="burn Reels-style captions (needs text)")
 ap.add_argument("--seed", type=int, help="fix the random body motion")
 a = ap.parse_args()
@@ -52,7 +53,7 @@ with tempfile.TemporaryDirectory() as tmp:
         x = x.mean(1)
     out = Path(a.out)
     raw = Path(tmp) / "raw.mp4" if (a.subs and text) else out
-    info = render(x, sr, wav, raw, seed=a.seed, style=a.style, vertical=a.vertical)
+    info = render(x, sr, wav, raw, seed=a.seed, style=a.style, vertical=a.vertical, cuts=not a.no_cuts)
     if a.subs and text:
         from lipsync.subs import word_times, write_ass, burn
         W, H = (1080, 1920) if a.vertical else (1248, 704)

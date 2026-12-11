@@ -74,7 +74,8 @@ def _interp_nan(v, fill):
     return v
 
 
-def mouth_track(wav, sr, n_frames=None, fps=FPS, lead_ms=40, expressiveness=1.0):
+def mouth_track(wav, sr, n_frames=None, fps=FPS, lead_ms=40, expressiveness=1.0,
+                hz_open=3.5, hz_close=2.8, zeta=0.9, smooth=1.0):
     f = analyze_speech(wav, sr)
     loud = f["loud"]
     peak = np.percentile(loud, 97)
@@ -109,18 +110,43 @@ def mouth_track(wav, sr, n_frames=None, fps=FPS, lead_ms=40, expressiveness=1.0)
     open_ = open_ * (1 - 0.85 * dip)
 
     open_ = np.clip(open_ * expressiveness, 0, 1)
-    # resample 100 Hz -> video fps, shifting a bit earlier: lips move before sound
-    t_src = np.arange(len(open_)) / f["rate"]
+    rate = f["rate"]
+    # jaw/lips have mass: a critically damped spring (opening a bit faster than closing),
+    # tuned so the trajectory matches the dynamics measured on her real footage
+    o_spring = spring(open_, rate, hz_open * smooth, hz_close * smooth, zeta)
+    s_spring = spring(spread, rate, hz_open * 0.8 * smooth, hz_close * 0.8 * smooth, zeta)
+    # the spring lags the sound; shift it back, and lead a bit more (lips move before sound)
+    lag = _lag(open_, o_spring, rate)
+    t_src = np.arange(len(open_)) / rate
     if n_frames is None:
         n_frames = int(np.ceil(len(wav) / sr * fps))
-    t_dst = np.arange(n_frames) / fps + lead_ms / 1000
-    # max-pool within each frame so short vowels are not lost
-    o = np.interp(t_dst, t_src, savgol_filter(open_, 5, 2).clip(0, 1))
-    o_max = np.array([open_[(t_src >= t - 0.5 / fps) & (t_src < t + 0.5 / fps)].max(initial=0) for t in t_dst])
-    o = 0.5 * o + 0.5 * o_max
-    s = np.interp(t_dst, t_src, savgol_filter(spread, 9, 2).clip(-1, 1))
+    t_dst = np.arange(n_frames) / fps + lead_ms / 1000 + lag
+    o = np.interp(t_dst, t_src, o_spring).clip(0, 1)
+    s = np.interp(t_dst, t_src, s_spring).clip(-1, 1)
     a = np.interp(t_dst, t_src, act)
-    if n_frames >= 5:
-        o = savgol_filter(o, 5, 2).clip(0, 1)
-        s = savgol_filter(s, 5, 2).clip(-1, 1)
     return dict(open=o, spread=s, active=a)
+
+
+def spring(u, rate, hz_up, hz_down, zeta=1.0):
+    """Second-order mass-spring-damper following target u (sampled at `rate`)."""
+    dt = 1.0 / rate
+    x = np.zeros(len(u)); v = 0.0; xc = float(u[0]) if len(u) else 0.0
+    for i, target in enumerate(u):
+        w = 2 * np.pi * (hz_up if target > xc else hz_down)
+        for _ in range(2):                         # 2 sub-steps for stability
+            acc = w * w * (target - xc) - 2 * zeta * w * v
+            v += acc * dt / 2
+            xc += v * dt / 2
+        x[i] = xc
+    return x
+
+
+def _lag(a, b, rate, max_s=0.25):
+    """Delay (s) of b relative to a, by cross-correlation."""
+    a = a - a.mean(); b = b - b.mean()
+    best, lag = -np.inf, 0
+    for k in range(0, int(max_s * rate)):
+        c = np.dot(a[:len(a) - k], b[k:])
+        if c > best:
+            best, lag = c, k
+    return lag / rate

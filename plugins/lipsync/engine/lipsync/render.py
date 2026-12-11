@@ -118,30 +118,52 @@ def mouth_targets(av, track, style=1.0):
     return gap_t, width_t
 
 
-def plan_mouth(av, gap_t, width_t, base_a, M=80):
-    """Viterbi: pick a source frame for every output frame."""
+def plan_mouth(av, gap_t, width_t, base_a, M=90, switch_cost=6.0, cut_frames=()):
+    """Viterbi: pick a source frame for every output frame.
+
+    Prefers long runs of her real motion. Inside a run the footage may be time-warped
+    (hold = 0.5x, skip one = 2x) so a run can follow the target longer instead of
+    jumping. A jump costs `switch_cost` plus a penalty for mouth-shape and mouth-velocity
+    mismatch, so the jumps that remain land on a compatible frame (and get morphed).
+    """
     T = len(gap_t)
     f = av.feat; p = av.pose
     sg = (av.stats["gap"][95] - av.stats["gap"][5]) / 6
     sw = (av.stats["width"][95] - av.stats["width"][5]) / 4
+    nxt = av.next
+    nxt2 = np.where(nxt >= 0, nxt[np.maximum(nxt, 0)], -1)
+    # velocity of her real mouth at each source frame, and of the target
+    vel_src = np.zeros(av.n)
+    ok = nxt >= 0
+    vel_src[ok] = f[nxt[ok], 0] - f[ok, 0]
+    vel_t = np.gradient(gap_t)
     bad = av.covered.copy()
     cand_idx = np.zeros((T, M), int); unary = np.zeros((T, M))
     for t in range(T):
         bp = p[base_a[t]]
         c = ((f[:, 0] - gap_t[t]) / sg) ** 2 + 0.35 * ((f[:, 1] - width_t[t]) / sw) ** 2
+        c += 0.5 * ((vel_src - vel_t[t]) / sg) ** 2
         c += ((p[:, 0] - bp[0]) / 4.0) ** 2 + ((p[:, 1] - bp[1]) / 5.0) ** 2 \
             + 0.15 * ((p[:, 2] - bp[2]) / 6.0) ** 2
         c[bad] = np.inf
         idx = np.argpartition(c, M)[:M]
         cand_idx[t] = idx; unary[t] = c[idx]
-    # transitions
+    cut_frames = set(cut_frames)
     acc = unary[0].copy(); back = np.zeros((T, M), int)
     for t in range(1, T):
         prev = cand_idx[t - 1][:, None]; cur = cand_idx[t][None, :]
-        cont = av.next[prev] == cur                    # natural playback
-        hold = prev == cur
-        dgap = np.abs(f[prev, 0] - f[cur, 0]) / sg
-        trans = np.where(cont, 0.0, np.where(hold, 0.6, 2.5 + 0.8 * dgap))
+        if t in cut_frames:                             # camera cut: a mouth jump is free
+            tot = acc[:, None] + np.zeros((M, M))
+            back[t] = np.argmin(tot, 0)
+            acc = tot[back[t], np.arange(M)] + unary[t]
+            continue
+        cont = nxt[prev] == cur                         # 1x real playback
+        skip = nxt2[prev] == cur                        # 2x
+        hold = prev == cur                              # 0.5x (freeze one frame)
+        dgap = np.abs(f[nxt[prev] * (nxt[prev] >= 0) + prev * (nxt[prev] < 0), 0] - f[cur, 0]) / sg
+        dvel = np.abs(vel_src[prev] - vel_src[cur]) / sg
+        trans = np.where(cont, 0.0, np.where(skip, 0.8, np.where(hold, 0.9,
+                         switch_cost + 2.0 * dgap ** 2 + 1.0 * dvel)))
         tot = acc[:, None] + trans
         back[t] = np.argmin(tot, 0)
         acc = tot[back[t], np.arange(M)] + unary[t]
@@ -150,6 +172,13 @@ def plan_mouth(av, gap_t, width_t, base_a, M=80):
         path[t] = cand_idx[t, j]
         j = back[t, j]
     return path
+
+
+def is_jump(av, a, b):
+    """True if going from source frame a to b is a real jump (not 1x / 2x / hold)."""
+    n1 = av.next[a]
+    n2 = av.next[n1] if n1 >= 0 else -1
+    return not (b == a or b == n1 or b == n2)
 
 
 # ----------------------------------------------------------------------------- composite
@@ -166,47 +195,86 @@ def _jaw_poly(lm, shrink=0.93):
     return poly
 
 
+_DIS = None
+
+
+def _flow(a, b):
+    global _DIS
+    if _DIS is None:
+        _DIS = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+    ga = cv2.cvtColor(a, cv2.COLOR_BGR2GRAY); gb = cv2.cvtColor(b, cv2.COLOR_BGR2GRAY)
+    return _DIS.calc(ga, gb, None)
+
+
+def morph(a, b, t):
+    """Optical-flow morph between two aligned patches (t=0 -> a, t=1 -> b)."""
+    F = _flow(a, b)          # a(x) ~ b(x + F)
+    G = _flow(b, a)          # b(x) ~ a(x + G)
+    h, w = a.shape[:2]
+    gx, gy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+    wa = cv2.remap(a, gx + t * G[..., 0],
+                   gy + t * G[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    wb = cv2.remap(b, gx + (1 - t) * F[..., 0], gy + (1 - t) * F[..., 1], cv2.INTER_LINEAR,
+                   borderMode=cv2.BORDER_REFLECT)
+    return cv2.addWeighted(wa, 1 - t, wb, t, 0)
+
+
 class Compositor:
     def __init__(self, av):
         self.av = av
         self.W, self.H = av.size
 
-    def __call__(self, base_img, base_g, src_img, src_g):
+    def _warp_params(self, base_g, src_g):
         av = self.av
-        Lb, Ls = av.lm[base_g], av.lm[src_g]
-        if base_g == src_g:
+        A = _affine(av.lm[src_g][STABLE], av.lm[base_g][STABLE])
+        if A is None:
+            return None, None
+        Ls_w = np.c_[av.lm[src_g], np.ones(len(av.lm[src_g]))] @ A.T
+        return A, _jaw_poly(Ls_w)
+
+    def __call__(self, base_img, base_g, src_img, src_g, src2=None, t=0.0):
+        """Paste the lower face of src onto base; optionally morph src -> src2 by t."""
+        av = self.av
+        Lb = av.lm[base_g]
+        if base_g == src_g and src2 is None:
             return base_img
-        A = _affine(Ls[STABLE], Lb[STABLE])
+        A, poly_s = self._warp_params(base_g, src_g)
         if A is None:
             return base_img
-        Ls_w = (np.c_[Ls, np.ones(len(Ls))] @ A.T)
+        polys = [_jaw_poly(Lb), poly_s]
+        if src2 is not None:
+            A_2, poly_2 = self._warp_params(base_g, src2[1])
+            if A_2 is None:
+                src2 = None
+            else:
+                polys.append(poly_2)
         iod = np.linalg.norm(Lb[33] - Lb[263])
-        polys = [_jaw_poly(Lb), _jaw_poly(Ls_w)]
         allp = np.concatenate(polys)
         pad = int(iod * 0.6)
         x0 = max(int(allp[:, 0].min()) - pad, 0); x1 = min(int(allp[:, 0].max()) + pad, self.W)
         y0 = max(int(allp[:, 1].min()) - pad, 0); y1 = min(int(allp[:, 1].max()) + pad, self.H)
         w, h = x1 - x0, y1 - y0
-        A2 = A.copy(); A2[:, 2] -= [x0, y0]
-        warped = cv2.warpAffine(src_img, A2, (w, h), flags=cv2.INTER_LINEAR,
-                                borderMode=cv2.BORDER_REFLECT)
+
+        def warp(img, M):
+            M2 = M.copy(); M2[:, 2] -= [x0, y0]
+            return cv2.warpAffine(img, M2, (w, h), flags=cv2.INTER_LINEAR,
+                                  borderMode=cv2.BORDER_REFLECT)
+        warped = warp(src_img, A)
+        if src2 is not None:
+            warped = morph(warped, warp(src2[0], A_2), t)
         roi = base_img[y0:y1, x0:x1]
         mask = np.zeros((h, w), np.uint8)
         for poly in polys:
             cv2.fillPoly(mask, [np.round(poly - [x0, y0]).astype(np.int32)], 255)
         # hands in the base frame stay on top
-        hp = av.hands[base_g].reshape(-1, 2)
-        hp = hp[np.isfinite(hp[:, 0])]
-        if len(hp):
-            for hand in av.hands[base_g]:
-                if np.isfinite(hand[0, 0]):
-                    hull = cv2.convexHull((hand - [x0, y0]).astype(np.int32))
-                    cv2.fillConvexPoly(mask, hull, 0)
-                    cv2.polylines(mask, [hull], True, 0, thickness=max(3, int(iod * 0.12)))
+        for hand in av.hands[base_g]:
+            if np.isfinite(hand[0, 0]):
+                hull = cv2.convexHull((hand - [x0, y0]).astype(np.int32))
+                cv2.fillConvexPoly(mask, hull, 0)
+                cv2.polylines(mask, [hull], True, 0, thickness=max(3, int(iod * 0.12)))
         k = max(3, int(iod * 0.05)) | 1
         mask = cv2.erode(mask, np.ones((k, k), np.uint8))
-        sig = iod * 0.09
-        m = cv2.GaussianBlur(mask.astype(np.float32) / 255, (0, 0), sig)[..., None]
+        m = cv2.GaussianBlur(mask.astype(np.float32) / 255, (0, 0), iod * 0.09)[..., None]
         # low-frequency colour transfer (lighting / exposure differences)
         rf, wf = roi.astype(np.float32), warped.astype(np.float32)
         big = iod * 0.35
@@ -220,9 +288,151 @@ class Compositor:
         return out
 
 
+def mouth_schedule(av, src, cuts=()):
+    """Per output frame: (src_a, src_b, t). Jumps get a 2-frame optical-flow morph
+    centred on the jump; jumps on a camera cut stay hard (the cut hides them)."""
+    T = len(src)
+    sched = [(int(g), None, 0.0) for g in src]
+    cuts = set(cuts)
+    prev_frame = np.arange(av.n) - 1
+    first = np.r_[0, np.where(np.diff(av.owner[:, 0]) != 0)[0] + 1]
+    prev_frame[first] = first                      # clip start: no previous frame
+    last = -10
+    for t in range(1, T):
+        if t in cuts or not is_jump(av, src[t - 1], src[t]) or t - last < 3:
+            continue
+        last = t
+        # frame t-1: still mostly old, already 1/3 towards the new shape
+        b_prev = int(prev_frame[src[t]])
+        sched[t - 1] = (int(src[t - 1]), b_prev, 1 / 3)
+        # frame t: old chain continued, 2/3 new
+        a_next = int(av.next[src[t - 1]]) if av.next[src[t - 1]] >= 0 else int(src[t - 1])
+        sched[t] = (a_next, int(src[t]), 2 / 3)
+    return sched
+
+
+# ----------------------------------------------------------------------------- camera / edit
+SHOT_ZOOMS = {"h": [1.0, 1.32, 1.68], "v": [1.0, 1.22, 1.42]}
+
+
+def plan_shots(active, rng, min_len=36, max_len=96):
+    """Cut points (output frame indices) placed in speech pauses, else at quiet moments."""
+    T = len(active)
+    quiet = active < 0.12
+    cand = []
+    i = 0
+    while i < T:
+        if quiet[i]:
+            j = i
+            while j < T and quiet[j]:
+                j += 1
+            if j - i >= 3:
+                cand.append((i + j) // 2)
+            i = j
+        else:
+            i += 1
+    cuts, last = [], 0
+    cand = [c for c in cand if c > 0]
+    while True:
+        ok = [c for c in cand if min_len <= c - last <= max_len and T - c >= min_len // 2]
+        if ok:
+            c = ok[0] if (ok[0] - last) >= 48 or len(ok) == 1 else ok[min(1, len(ok) - 1)]
+        elif T - last > max_len + min_len // 2:
+            lo, hi = last + min_len, min(last + max_len, T - min_len // 2)
+            c = lo + int(np.argmin(active[lo:hi]))       # quietest moment inside speech
+        else:
+            break
+        cuts.append(int(c)); last = c
+    return cuts
+
+
+def base_shots(av, n_out, cuts, rng):
+    """Natural footage for every shot; each shot starts somewhere else in the clips."""
+    th = av.thumb.reshape(av.n, -1)
+    th = (th - th.mean(1, keepdims=True)) / (th.std(1, keepdims=True) + 1e-6)
+    remain = np.zeros(av.n, int)
+    for g in range(av.n - 1, -1, -1):
+        remain[g] = 0 if av.next[g] < 0 else remain[av.next[g]] + 1
+    bounds = [0] + list(cuts) + [n_out]
+    seq, used = [], []
+    cur = int(rng.integers(0, 24))
+    for si in range(len(bounds) - 1):
+        L = bounds[si + 1] - bounds[si]
+        if si > 0:
+            ok = remain >= L
+            for u in used:                               # avoid re-using the same footage
+                ok &= ~((av.owner[:, 0] == av.owner[u, 0]) & (np.abs(np.arange(av.n) - u) < 60))
+            if not ok.any():
+                ok = remain >= L
+            cand = np.where(ok)[0]
+            # prefer a similar body position so the cut reads as a punch-in, not a teleport
+            d = np.sqrt(((th[cand] - th[cur]) ** 2).mean(1))
+            top = cand[np.argsort(d)[:max(8, len(cand) // 12)]]
+            cur = int(rng.choice(top))
+        used.append(cur)
+        g = cur
+        for _ in range(L):
+            seq.append(g)
+            g = av.next[g] if av.next[g] >= 0 else g
+        cur = seq[-1]
+    return np.array(seq[:n_out])
+
+
+def camera_path(av, base, cuts, vertical, rng):
+    """Per frame crop box (x, y, w, h) in source pixels: a shot size per shot,
+    alternating wide / medium / close, with a slow push-in and soft face follow."""
+    W, H = av.size
+    zooms = SHOT_ZOOMS["v" if vertical else "h"]
+    aspect = 9 / 16 if vertical else W / H
+    bounds = [0] + list(cuts) + [len(base)]
+    boxes = np.zeros((len(base), 4))
+    level = 0 if not vertical else 1
+    order = [0, 1, 2, 1, 0, 2] if len(zooms) == 3 else [0, 1]
+    for si in range(len(bounds) - 1):
+        a, b = bounds[si], bounds[si + 1]
+        if si > 0:
+            choices = [z for z in range(len(zooms)) if z != level]
+            level = int(rng.choice(choices))
+        z0 = zooms[level]
+        lm = av.lm[base[a:b]]
+        fx = lm[:, 1, 0]                                  # nose tip
+        fy = (lm[:, 33, 1] + lm[:, 263, 1]) / 2           # eye line
+        k = min(len(fx), 25) | 1
+        if len(fx) >= 3:
+            fx = np.convolve(np.pad(fx, k // 2, mode="edge"), np.ones(k) / k, "valid")
+            fy = np.convolve(np.pad(fy, k // 2, mode="edge"), np.ones(k) / k, "valid")
+        n = b - a
+        push = 1 + 0.045 * (0.5 - 0.5 * np.cos(np.pi * np.arange(n) / max(n - 1, 1)))
+        for i in range(n):
+            z = z0 * push[i]
+            ch = H / z
+            cw = ch * aspect
+            if cw > W:
+                cw = W; ch = cw / aspect
+            cx = fx[i]
+            # eyes at ~38% of the frame height in tighter shots, natural framing when wide
+            eye_pos = 0.38 if z > 1.15 else 0.5
+            cy = fy[i] + (0.5 - eye_pos) * ch if z > 1.15 else H / 2
+            x = np.clip(cx - cw / 2, 0, W - cw); y = np.clip(cy - ch / 2, 0, H - ch)
+            boxes[a + i] = (x, y, cw, ch)
+    return boxes
+
+
+def apply_camera(img, box, ow, oh):
+    x, y, w, h = box
+    # sub-pixel crop via affine, then gentle sharpening when we enlarge a lot
+    sx, sy = ow / w, oh / h
+    M = np.array([[sx, 0, -x * sx], [0, sy, -y * sy]], np.float32)
+    out = cv2.warpAffine(img, M, (ow, oh), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+    if sx > 1.25:
+        blur = cv2.GaussianBlur(out, (0, 0), 1.2)
+        out = cv2.addWeighted(out, 1.35, blur, -0.35, 0)
+    return out
+
+
 # ----------------------------------------------------------------------------- main
 def render(wav, sr, audio_path, out_path, seed=None, style=1.0, vertical=False, crf=18,
-           pad_s=(0.25, 0.5), log=print):
+           cuts=True, pad_s=(0.25, 0.5), log=print):
     from .audio2mouth import mouth_track
     av = Avatar()
     rng = np.random.default_rng(seed)
@@ -230,23 +440,27 @@ def render(wav, sr, audio_path, out_path, seed=None, style=1.0, vertical=False, 
     wav_full = np.concatenate([np.zeros(int(lead * sr)), wav, np.zeros(int(tail * sr))])
     n_out = int(np.ceil(len(wav_full) / sr * FPS))
     track = mouth_track(wav_full, sr, n_out)
-    base_a, base_b, alpha = base_track(av, n_out, rng)
+    W, H = av.size
+    ow, oh = (1080, 1920) if vertical else (W, H)
+    if cuts:
+        cut_pts = plan_shots(track["active"], rng)
+        base_a = base_shots(av, n_out, cut_pts, rng)
+        base_b, alpha = base_a.copy(), np.zeros(n_out)
+        boxes = camera_path(av, base_a, cut_pts, vertical, rng)
+    else:
+        cut_pts = []
+        base_a, base_b, alpha = base_track(av, n_out, rng)
+        boxes = camera_path(av, base_a, [], vertical, rng)
     gap_t, width_t = mouth_targets(av, track, style)
-    src = plan_mouth(av, gap_t, width_t, base_a)
-    log(f"  frames: {n_out}, base jumps: {(np.diff(base_a) != 1).sum()}, "
-        f"mouth source switches: {(av.next[src[:-1]] != src[1:]).sum()}")
-    frames = av.load_frames(set(base_a) | set(base_b) | set(src))
+    src = plan_mouth(av, gap_t, width_t, base_a, cut_frames=cut_pts)
+    sched = mouth_schedule(av, src, cut_pts)
+    n_jumps = sum(is_jump(av, x, y) for x, y in zip(src[:-1], src[1:]))
+    log(f"  frames: {n_out}, shots: {len(cut_pts) + 1}, mouth jumps: {n_jumps} "
+        f"({n_jumps / n_out * FPS:.1f}/s, morphed)")
+    need = set(base_a) | set(base_b) | {s[0] for s in sched} | {s[1] for s in sched if s[1] is not None}
+    frames = av.load_frames(need)
     comp = Compositor(av)
 
-    W, H = av.size
-    if vertical:
-        cw = int(H * 9 / 16) // 2 * 2
-        face_x = av.lm[base_a, 1, 0]
-        k = max(3, int(FPS * 1.5) | 1)
-        face_x = np.convolve(np.pad(face_x, k // 2, mode="edge"), np.ones(k) / k, "valid")
-        ow, oh = 1080, 1920
-    else:
-        ow, oh = W, H
     cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{ow}x{oh}",
            "-r", str(FPS), "-i", "-", "-i", str(audio_path),
            "-af", f"adelay={int(lead * 1000)}|{int(lead * 1000)},apad", "-shortest",
@@ -254,16 +468,15 @@ def render(wav, sr, audio_path, out_path, seed=None, style=1.0, vertical=False, 
            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out_path)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for t in range(n_out):
-        img = comp(frames[base_a[t]], base_a[t], frames[src[t]], src[t])
+        sa, sb, mt = sched[t]
+        s2 = (frames[sb], sb) if sb is not None else None
+        img = comp(frames[base_a[t]], base_a[t], frames[sa], sa, s2, mt)
         if alpha[t] > 0:
-            other = comp(frames[base_b[t]], base_b[t], frames[src[t]], src[t])
+            other = comp(frames[base_b[t]], base_b[t], frames[sa], sa, s2, mt)
             img = cv2.addWeighted(other, alpha[t], img, 1 - alpha[t], 0)
-        if vertical:
-            x0 = int(np.clip(face_x[t] - cw / 2, 0, W - cw))
-            img = cv2.resize(img[:, x0:x0 + cw], (ow, oh), interpolation=cv2.INTER_LANCZOS4)
-        proc.stdin.write(img.tobytes())
+        proc.stdin.write(apply_camera(img, boxes[t], ow, oh).tobytes())
     proc.stdin.close()
     proc.wait()
     if proc.returncode:
         raise RuntimeError("ffmpeg failed")
-    return dict(frames=n_out, duration=n_out / FPS, lead=lead)
+    return dict(frames=n_out, duration=n_out / FPS, lead=lead, cuts=cut_pts)
