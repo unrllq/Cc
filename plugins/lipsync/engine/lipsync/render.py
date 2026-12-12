@@ -13,7 +13,8 @@ import subprocess
 import numpy as np
 import cv2
 
-from .common import MODEL_DIR, SRC_DIR, FPS, STABLE
+from .common import MODEL_DIR, SRC_DIR, FPS, STABLE, JAW, UNDER_NOSE, LIP_OUTER, LIP_INNER
+from scipy.interpolate import RBFInterpolator
 from .library import lower_face_poly
 
 
@@ -143,7 +144,7 @@ def plan_mouth(av, gap_t, width_t, base_a, M=90, switch_cost=6.0, cut_frames=())
         bp = p[base_a[t]]
         c = ((f[:, 0] - gap_t[t]) / sg) ** 2 + 0.35 * ((f[:, 1] - width_t[t]) / sw) ** 2
         c += 0.5 * ((vel_src - vel_t[t]) / sg) ** 2
-        c += ((p[:, 0] - bp[0]) / 4.0) ** 2 + ((p[:, 1] - bp[1]) / 5.0) ** 2 \
+        c += ((p[:, 0] - bp[0]) / 3.0) ** 2 + ((p[:, 1] - bp[1]) / 4.0) ** 2 \
             + 0.15 * ((p[:, 2] - bp[2]) / 6.0) ** 2
         c[bad] = np.inf
         idx = np.argpartition(c, M)[:M]
@@ -219,18 +220,81 @@ def morph(a, b, t):
     return cv2.addWeighted(wa, 1 - t, wb, t, 0)
 
 
+# rigid inner-face points (no silhouette points: those slide when the head turns)
+RIGID = [6, 168, 197, 195, 5, 4, 1, 33, 133, 362, 263, 130, 359, 98, 327, 50, 280]
+LIPS = sorted(set(LIP_OUTER + LIP_INNER))
+NOSE_LINE = [u for u in UNDER_NOSE if u not in (234, 454, 227, 447)]
+
+
+class FaceWarp:
+    """Dense warp of a source frame's lower face onto the base frame's geometry.
+
+    The jaw outline is forced onto the *base* jaw outline (only the chin moves down/up by the
+    difference in mouth opening), so the silhouette of the face never doubles or widens.
+    Lips keep the source shape, anchored at the base upper lip. Thin-plate spline between.
+    """
+
+    def __init__(self, av):
+        self.av = av
+
+    def targets(self, base_g, src_g):
+        av = self.av
+        Lb, Ls = av.lm[base_g].astype(np.float64), av.lm[src_g].astype(np.float64)
+        A = _affine(Ls[RIGID], Lb[RIGID])
+        if A is None:
+            return None
+        Lw = np.c_[Ls, np.ones(len(Ls))] @ A.T              # source aligned to base (similarity)
+        iod = np.linalg.norm(Lb[33] - Lb[263])
+        down = Lb[152] - Lb[1]; down /= np.linalg.norm(down) + 1e-9
+        drop = (Lw[152] - Lw[1]) @ down - (Lb[152] - Lb[1]) @ down   # extra jaw opening
+        drop = float(np.clip(drop, -0.45 * iod, 0.45 * iod))
+        # how much each jaw point follows the chin (1 at the chin, 0 up at the ears)
+        dj = (Lb[JAW] - Lb[1]) @ down
+        wj = np.clip(dj / max(dj.max(), 1e-6), 0, 1) ** 2
+        jaw_q = Lb[JAW] + (wj * drop)[:, None] * down
+        lip_shift = Lb[0] - Lw[0]
+        lip_q = Lw[LIPS] + lip_shift
+        # lower lip / mouth also follow the chin slightly so lips and jaw stay consistent
+        ctr = Lb[JAW].mean(0)
+        out_n = Lb[JAW] - ctr; out_n /= np.linalg.norm(out_n, axis=1, keepdims=True) + 1e-9
+        neck_q = jaw_q + out_n * 0.35 * iod
+        Ainv = cv2.invertAffineTransform(A)
+        lin = Ainv[:, :2]
+        neck_s = Ls[JAW] + (out_n * 0.35 * iod) @ lin.T
+        q = np.concatenate([Lb[RIGID], Lb[NOSE_LINE], jaw_q, lip_q, neck_q])
+        sp = np.concatenate([Ls[RIGID], Ls[NOSE_LINE], Ls[JAW], Ls[LIPS], neck_s])
+        return dict(q=q, src=sp, Ainv=Ainv, jaw_q=jaw_q, iod=iod, drop=drop)
+
+    def warp(self, src_img, T, box):
+        """Remap src_img into the base ROI `box` so that control points land on targets."""
+        x0, y0, x1, y1 = box
+        w, h = x1 - x0, y1 - y0
+        # anchor the ROI border to the plain similarity transform
+        bx = np.linspace(x0, x1, 7); by = np.linspace(y0, y1, 7)
+        border = np.array([[x, y] for x in bx for y in (y0, y1)] + [[x, y] for y in by[1:-1] for x in (x0, x1)])
+        border_s = np.c_[border, np.ones(len(border))] @ T["Ainv"].T
+        q = np.concatenate([T["q"], border]); sp = np.concatenate([T["src"], border_s])
+        # fit the residual from the similarity map (smooth, well-conditioned)
+        base_map = np.c_[q, np.ones(len(q))] @ T["Ainv"].T
+        rbf = RBFInterpolator(q, sp - base_map, kernel="thin_plate_spline", smoothing=1.0)
+        step = 6
+        gx, gy = np.meshgrid(np.arange(x0, x1 + step, step, dtype=np.float64),
+                             np.arange(y0, y1 + step, step, dtype=np.float64))
+        g = np.c_[gx.ravel(), gy.ravel()]
+        m = (np.c_[g, np.ones(len(g))] @ T["Ainv"].T + rbf(g)).astype(np.float32)
+        cx = m[:, 0].reshape(gx.shape); cy = m[:, 1].reshape(gx.shape)
+        # bilinear upsampling of the coarse map: pixel (x, y) sits at grid coord (x/step, y/step)
+        X, Y = np.meshgrid(np.arange(w, dtype=np.float32) / step, np.arange(h, dtype=np.float32) / step)
+        mx = cv2.remap(cx, X, Y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        my = cv2.remap(cy, X, Y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        return cv2.remap(src_img, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+
+
 class Compositor:
     def __init__(self, av):
         self.av = av
         self.W, self.H = av.size
-
-    def _warp_params(self, base_g, src_g):
-        av = self.av
-        A = _affine(av.lm[src_g][STABLE], av.lm[base_g][STABLE])
-        if A is None:
-            return None, None
-        Ls_w = np.c_[av.lm[src_g], np.ones(len(av.lm[src_g]))] @ A.T
-        return A, _jaw_poly(Ls_w)
+        self.fw = FaceWarp(av)
 
     def __call__(self, base_img, base_g, src_img, src_g, src2=None, t=0.0):
         """Paste the lower face of src onto base; optionally morph src -> src2 by t."""
@@ -238,30 +302,28 @@ class Compositor:
         Lb = av.lm[base_g]
         if base_g == src_g and src2 is None:
             return base_img
-        A, poly_s = self._warp_params(base_g, src_g)
-        if A is None:
+        T1 = self.fw.targets(base_g, src_g)
+        if T1 is None:
             return base_img
-        polys = [_jaw_poly(Lb), poly_s]
-        if src2 is not None:
-            A_2, poly_2 = self._warp_params(base_g, src2[1])
-            if A_2 is None:
-                src2 = None
-            else:
-                polys.append(poly_2)
-        iod = np.linalg.norm(Lb[33] - Lb[263])
+        T2 = self.fw.targets(base_g, src2[1]) if src2 is not None else None
+        if T2 is None:
+            src2 = None
+
+        def target_poly(T):
+            poly = np.concatenate([T["jaw_q"], Lb[UNDER_NOSE[::-1], :2]])
+            cx = poly[:, 0].mean(); poly[:, 0] = cx + (poly[:, 0] - cx) * 0.93
+            return poly
+        polys = [_jaw_poly(Lb), target_poly(T1)] + ([target_poly(T2)] if T2 else [])
+        iod = T1["iod"]
         allp = np.concatenate(polys)
         pad = int(iod * 0.6)
         x0 = max(int(allp[:, 0].min()) - pad, 0); x1 = min(int(allp[:, 0].max()) + pad, self.W)
         y0 = max(int(allp[:, 1].min()) - pad, 0); y1 = min(int(allp[:, 1].max()) + pad, self.H)
         w, h = x1 - x0, y1 - y0
-
-        def warp(img, M):
-            M2 = M.copy(); M2[:, 2] -= [x0, y0]
-            return cv2.warpAffine(img, M2, (w, h), flags=cv2.INTER_LINEAR,
-                                  borderMode=cv2.BORDER_REFLECT)
-        warped = warp(src_img, A)
+        box = (x0, y0, x1, y1)
+        warped = self.fw.warp(src_img, T1, box)
         if src2 is not None:
-            warped = morph(warped, warp(src2[0], A_2), t)
+            warped = morph(warped, self.fw.warp(src2[0], T2, box), t)
         roi = base_img[y0:y1, x0:x1]
         mask = np.zeros((h, w), np.uint8)
         for poly in polys:
@@ -431,17 +493,14 @@ def apply_camera(img, box, ow, oh):
 
 
 # ----------------------------------------------------------------------------- main
-def render(wav, sr, audio_path, out_path, seed=None, style=1.0, vertical=False, crf=18,
-           cuts=True, pad_s=(0.25, 0.5), log=print):
+def plan(av, wav, sr, seed=None, style=1.0, vertical=False, cuts=True, pad_s=(0.25, 0.5)):
+    """Everything except pixels: shots, base footage, camera, mouth schedule."""
     from .audio2mouth import mouth_track
-    av = Avatar()
     rng = np.random.default_rng(seed)
     lead, tail = pad_s
     wav_full = np.concatenate([np.zeros(int(lead * sr)), wav, np.zeros(int(tail * sr))])
     n_out = int(np.ceil(len(wav_full) / sr * FPS))
     track = mouth_track(wav_full, sr, n_out)
-    W, H = av.size
-    ow, oh = (1080, 1920) if vertical else (W, H)
     if cuts:
         cut_pts = plan_shots(track["active"], rng)
         base_a = base_shots(av, n_out, cut_pts, rng)
@@ -454,6 +513,18 @@ def render(wav, sr, audio_path, out_path, seed=None, style=1.0, vertical=False, 
     gap_t, width_t = mouth_targets(av, track, style)
     src = plan_mouth(av, gap_t, width_t, base_a, cut_frames=cut_pts)
     sched = mouth_schedule(av, src, cut_pts)
+    return dict(n_out=n_out, lead=lead, cuts=cut_pts, base_a=base_a, base_b=base_b, alpha=alpha,
+                boxes=boxes, src=src, sched=sched)
+
+
+def render(wav, sr, audio_path, out_path, seed=None, style=1.0, vertical=False, crf=18,
+           cuts=True, pad_s=(0.25, 0.5), log=print):
+    av = Avatar()
+    P = plan(av, wav, sr, seed, style, vertical, cuts, pad_s)
+    n_out, lead, cut_pts = P["n_out"], P["lead"], P["cuts"]
+    base_a, base_b, alpha, boxes, src, sched = (P[k] for k in ("base_a", "base_b", "alpha", "boxes", "src", "sched"))
+    W, H = av.size
+    ow, oh = (1080, 1920) if vertical else (W, H)
     n_jumps = sum(is_jump(av, x, y) for x, y in zip(src[:-1], src[1:]))
     log(f"  frames: {n_out}, shots: {len(cut_pts) + 1}, mouth jumps: {n_jumps} "
         f"({n_jumps / n_out * FPS:.1f}/s, morphed)")
