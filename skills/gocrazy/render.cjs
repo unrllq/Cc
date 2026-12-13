@@ -37,7 +37,7 @@ const fps = tl.fps || 30, scale = parseFloat(opt('scale') || tl.scale || 4 / 3),
 const runtime = () => BASE + '/__rt/index.html';
 const JOB = { timeline: tl, words, media };
 
-async function worker(id, frames, outFn, log) {
+async function openPage() {
   const browser = await chromium.launch({ args: ['--force-color-profile=srgb', '--font-render-hinting=none', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: scale });
   page.on('pageerror', e => console.log('PAGEERR', e.message));
@@ -45,16 +45,32 @@ async function worker(id, frames, outFn, log) {
   await page.addInitScript(j => { window.__JOB = j; }, JOB);
   await page.goto(runtime());
   await page.evaluate(() => STUDIO.init());
-  for (const f of frames) {
-    const out = outFn(f);
-    if (!has('force') && fs.existsSync(out)) { log(); continue; }
-    const t = typeof f === 'number' && !has('stills') ? f / fps : f;
-    await page.evaluate(t => STUDIO.render(t), t);
-    await page.screenshot({ path: out + '.tmp.jpg', type: 'jpeg', quality: q });
-    fs.renameSync(out + '.tmp.jpg', out);
-    log();
+  return { browser, page };
+}
+
+// A crashed tab (OOM, GPU process) is relaunched and resumes at the same frame;
+// the page is also recycled every RECYCLE frames so long renders don't leak memory.
+const RECYCLE = parseInt(opt('recycle') || 1500);
+async function worker(id, frames, outFn, log) {
+  let ctx = null, used = 0, fails = 0;
+  for (let i = 0; i < frames.length;) {
+    const f = frames[i], out = outFn(f);
+    if (!has('force') && fs.existsSync(out)) { log(); i++; continue; }
+    try {
+      if (!ctx || used >= RECYCLE) { if (ctx) await ctx.browser.close().catch(() => {}); ctx = await openPage(); used = 0; }
+      const t = typeof f === 'number' && !has('stills') ? f / fps : f;
+      await ctx.page.evaluate(t => STUDIO.render(t), t);
+      await ctx.page.screenshot({ path: out + '.tmp.jpg', type: 'jpeg', quality: q });
+      fs.renameSync(out + '.tmp.jpg', out);
+      log(); i++; used++; fails = 0;
+    } catch (e) {
+      if (++fails > 3) throw e;
+      console.log(`worker ${id}: ${String(e.message).split('\n')[0]} at frame ${f} — relaunching (${fails}/3)`);
+      if (ctx) await ctx.browser.close().catch(() => {});
+      ctx = null;
+    }
   }
-  await browser.close();
+  if (ctx) await ctx.browser.close();
 }
 
 (async () => {
