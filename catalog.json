@@ -1,0 +1,2174 @@
+{
+ "version": 1,
+ "units": "meters, Y-up, base on y=0, centered XZ (except normalized:false)",
+ "categories": {
+  "crime": "криминал: деньги, трава, таблетки, кастет",
+  "retro": "ретро-техника 70–90-х, аркады, VHS",
+  "office": "офис/стол: книги, журналы, лампы, доска улик",
+  "interior": "мебель и интерьер",
+  "asian": "китайский ресторан/бар",
+  "street": "улица: столбы, камеры, заграждения, конус",
+  "vehicles": "транспорт: пикап, автодом, вертолёт, дрон",
+  "environment": "окружение: здание, бетонные модули, палатка",
+  "characters": "персонажи (часть с ригом и анимациями)",
+  "weapons": "оружие / FPS",
+  "fashion": "аксессуары",
+  "props": "разное"
+ },
+ "props": [
+  {
+   "id": "ashtray_cigarettes",
+   "cat": "asian",
+   "ru": "пепельница с окурками",
+   "tags": [
+    "бар",
+    "кафе",
+    "курение",
+    "окурки"
+   ],
+   "file": "models/asian/ashtray_cigarettes.glb",
+   "mb": 0.3,
+   "verts": 2513,
+   "size_m": {
+    "w": 0.163,
+    "h": 0.056,
+    "d": 0.143
+   },
+   "normalized": true,
+   "preview": "previews/ashtray_cigarettes.jpg"
+  },
+  {
+   "id": "beer_bottle",
+   "cat": "asian",
+   "ru": "пивная бутылка (зелёная, азиатская этикетка)",
+   "tags": [
+    "пиво",
+    "бар",
+    "алкоголь",
+    "стекло"
+   ],
+   "file": "models/asian/beer_bottle.glb",
+   "mb": 0.4,
+   "verts": 3199,
+   "size_m": {
+    "w": 0.071,
+    "h": 0.292,
+    "d": 0.071
+   },
+   "normalized": true,
+   "preview": "previews/beer_bottle.jpg"
+  },
+  {
+   "id": "bottle_cap",
+   "cat": "asian",
+   "ru": "пробка от бутылки",
+   "tags": [
+    "крышка",
+    "пиво",
+    "мелочь"
+   ],
+   "file": "models/asian/bottle_cap.glb",
+   "mb": 0.22,
+   "verts": 2258,
+   "size_m": {
+    "w": 0.032,
+    "h": 0.009,
+    "d": 0.032
+   },
+   "normalized": true,
+   "preview": "previews/bottle_cap.jpg"
+  },
+  {
+   "id": "bowl_blue",
+   "cat": "asian",
+   "ru": "фарфоровая тарелка синяя",
+   "tags": [
+    "посуда",
+    "фарфор",
+    "еда"
+   ],
+   "file": "models/asian/bowl_blue.glb",
+   "mb": 0.08,
+   "verts": 482,
+   "size_m": {
+    "w": 0.224,
+    "h": 0.032,
+    "d": 0.224
+   },
+   "normalized": true,
+   "preview": "previews/bowl_blue.jpg"
+  },
+  {
+   "id": "bowl_red",
+   "cat": "asian",
+   "ru": "фарфоровая тарелка красная",
+   "tags": [
+    "посуда",
+    "фарфор",
+    "еда"
+   ],
+   "file": "models/asian/bowl_red.glb",
+   "mb": 0.1,
+   "verts": 482,
+   "size_m": {
+    "w": 0.266,
+    "h": 0.056,
+    "d": 0.266
+   },
+   "normalized": true,
+   "preview": "previews/bowl_red.jpg"
+  },
+  {
+   "id": "cash_register",
+   "cat": "asian",
+   "ru": "кассовый аппарат с чеком",
+   "tags": [
+    "касса",
+    "магазин",
+    "деньги",
+    "чек"
+   ],
+   "file": "models/asian/cash_register.glb",
+   "mb": 0.25,
+   "verts": 2227,
+   "size_m": {
+    "w": 0.438,
+    "h": 0.289,
+    "d": 0.491
+   },
+   "normalized": true,
+   "preview": "previews/cash_register.jpg"
+  },
+  {
+   "id": "chopsticks_jar",
+   "cat": "asian",
+   "ru": "стакан с палочками для еды",
+   "tags": [
+    "палочки",
+    "ресторан",
+    "китай"
+   ],
+   "file": "models/asian/chopsticks_jar.glb",
+   "mb": 0.2,
+   "verts": 1522,
+   "size_m": {
+    "w": 0.163,
+    "h": 0.432,
+    "d": 0.166
+   },
+   "normalized": true,
+   "preview": "previews/chopsticks_jar.jpg"
+  },
+  {
+   "id": "jade_amulet",
+   "cat": "asian",
+   "ru": "нефритовый амулет-подвеска",
+   "tags": [
+    "китай",
+    "амулет",
+    "удача",
+    "красный"
+   ],
+   "file": "models/asian/jade_amulet.glb",
+   "mb": 0.72,
+   "verts": 5025,
+   "size_m": {
+    "w": 0.242,
+    "h": 0.631,
+    "d": 0.091
+   },
+   "normalized": true,
+   "preview": "previews/jade_amulet.jpg"
+  },
+  {
+   "id": "lantern_long",
+   "cat": "asian",
+   "ru": "бумажный фонарь длинный",
+   "tags": [
+    "фонарь",
+    "китай",
+    "свет",
+    "декор"
+   ],
+   "file": "models/asian/lantern_long.glb",
+   "mb": 0.55,
+   "verts": 774,
+   "size_m": {
+    "w": 0.412,
+    "h": 1.457,
+    "d": 0.413
+   },
+   "normalized": true,
+   "preview": "previews/lantern_long.jpg"
+  },
+  {
+   "id": "lantern_round",
+   "cat": "asian",
+   "ru": "бумажный фонарь круглый",
+   "tags": [
+    "фонарь",
+    "китай",
+    "свет",
+    "декор"
+   ],
+   "file": "models/asian/lantern_round.glb",
+   "mb": 0.57,
+   "verts": 1071,
+   "size_m": {
+    "w": 0.461,
+    "h": 0.867,
+    "d": 0.461
+   },
+   "normalized": true,
+   "preview": "previews/lantern_round.jpg"
+  },
+  {
+   "id": "lucky_cat",
+   "cat": "asian",
+   "ru": "манэки-нэко белый",
+   "tags": [
+    "кот",
+    "удачи",
+    "китай",
+    "япония",
+    "сувенир"
+   ],
+   "file": "models/asian/lucky_cat.glb",
+   "mb": 0.3,
+   "verts": 1101,
+   "size_m": {
+    "w": 0.285,
+    "h": 0.389,
+    "d": 0.218
+   },
+   "normalized": true,
+   "preview": "previews/lucky_cat.jpg"
+  },
+  {
+   "id": "lucky_cat_gold",
+   "cat": "asian",
+   "ru": "манэки-нэко золотой",
+   "tags": [
+    "кот",
+    "удачи",
+    "золото",
+    "сувенир"
+   ],
+   "file": "models/asian/lucky_cat_gold.glb",
+   "mb": 0.31,
+   "verts": 1101,
+   "size_m": {
+    "w": 0.285,
+    "h": 0.389,
+    "d": 0.218
+   },
+   "normalized": true,
+   "preview": "previews/lucky_cat_gold.jpg"
+  },
+  {
+   "id": "napkin",
+   "cat": "asian",
+   "ru": "салфетки",
+   "tags": [
+    "бумага",
+    "стол"
+   ],
+   "file": "models/asian/napkin.glb",
+   "mb": 0.07,
+   "verts": 144,
+   "size_m": {
+    "w": 0.175,
+    "h": 0.018,
+    "d": 0.142
+   },
+   "normalized": true,
+   "preview": "previews/napkin.jpg"
+  },
+  {
+   "id": "napkin_jar",
+   "cat": "asian",
+   "ru": "стакан с бумажными полотенцами",
+   "tags": [
+    "бумага",
+    "кухня"
+   ],
+   "file": "models/asian/napkin_jar.glb",
+   "mb": 0.26,
+   "verts": 1073,
+   "size_m": {
+    "w": 0.101,
+    "h": 0.281,
+    "d": 0.099
+   },
+   "normalized": true,
+   "preview": "previews/napkin_jar.jpg"
+  },
+  {
+   "id": "receipt",
+   "cat": "asian",
+   "ru": "чек",
+   "tags": [
+    "чек",
+    "бумага",
+    "магазин"
+   ],
+   "file": "models/asian/receipt.glb",
+   "mb": 0.02,
+   "verts": 31,
+   "size_m": {
+    "w": 0.068,
+    "h": 0.026,
+    "d": 0.101
+   },
+   "normalized": true,
+   "preview": "previews/receipt.jpg"
+  },
+  {
+   "id": "receipt_spike",
+   "cat": "asian",
+   "ru": "наколка для чеков",
+   "tags": [
+    "чеки",
+    "касса",
+    "ресторан"
+   ],
+   "file": "models/asian/receipt_spike.glb",
+   "mb": 0.06,
+   "verts": 1122,
+   "size_m": {
+    "w": 0.114,
+    "h": 0.214,
+    "d": 0.114
+   },
+   "normalized": true,
+   "preview": "previews/receipt_spike.jpg"
+  },
+  {
+   "id": "sauce_jar",
+   "cat": "asian",
+   "ru": "баночка для соуса",
+   "tags": [
+    "посуда",
+    "кухня"
+   ],
+   "file": "models/asian/sauce_jar.glb",
+   "mb": 0.17,
+   "verts": 336,
+   "size_m": {
+    "w": 0.068,
+    "h": 0.139,
+    "d": 0.068
+   },
+   "normalized": true,
+   "preview": "previews/sauce_jar.jpg"
+  },
+  {
+   "id": "table_mat",
+   "cat": "asian",
+   "ru": "бамбуковая салфетка",
+   "tags": [
+    "стол",
+    "бамбук",
+    "ресторан"
+   ],
+   "file": "models/asian/table_mat.glb",
+   "mb": 0.33,
+   "verts": 116,
+   "size_m": {
+    "w": 0.551,
+    "h": 0.014,
+    "d": 0.434
+   },
+   "normalized": true,
+   "preview": "previews/table_mat.jpg"
+  },
+  {
+   "id": "table_mat_roll",
+   "cat": "asian",
+   "ru": "бамбуковая салфетка скрученная",
+   "tags": [
+    "бамбук",
+    "ролл"
+   ],
+   "file": "models/asian/table_mat_roll.glb",
+   "mb": 0.34,
+   "verts": 392,
+   "size_m": {
+    "w": 0.434,
+    "h": 0.07,
+    "d": 0.088
+   },
+   "normalized": true,
+   "preview": "previews/table_mat_roll.jpg"
+  },
+  {
+   "id": "becca_zombie",
+   "cat": "characters",
+   "ru": "Бекка — девушка-зомби/школьница, скелет",
+   "tags": [
+    "персонаж",
+    "девушка",
+    "зомби",
+    "риг"
+   ],
+   "file": "models/characters/becca_zombie.glb",
+   "mb": 18.2,
+   "verts": 131651,
+   "size_m": null,
+   "normalized": false,
+   "preview": "previews/becca_zombie.jpg",
+   "rigged": true
+  },
+  {
+   "id": "giblet",
+   "cat": "characters",
+   "ru": "Гиблет (Poppy Playtime) — монстр с анимациями",
+   "tags": [
+    "персонаж",
+    "монстр",
+    "хоррор",
+    "риг",
+    "анимации"
+   ],
+   "file": "models/characters/giblet.glb",
+   "mb": 10.4,
+   "verts": 54890,
+   "size_m": null,
+   "normalized": false,
+   "preview": "previews/giblet.jpg",
+   "anims": [
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Loco_Idle_01",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Loco_Idle_02",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Loco_Idle_03",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Loco_Idle_LookUp_01",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Loco_Run_01",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Loco_Turn_L_02",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Loco_Turn_L_RootLock_01",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Loco_Turn_R_02",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Loco_Turn_R_Rootlock_01",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Loco_Walk_01",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Loco_Walk_02",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Misc_Gesture_Beckon_01",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Misc_Gesture_Hand_L_02",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Misc_Gesture_Hand_L_03",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Misc_Gesture_Hand_L_04",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Misc_Gesture_Hand_R_01",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Misc_Gesture_Hand_R_02",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Misc_Gesture_Hand_R_03",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Misc_Gesture_Hands_Both_01",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Misc_Gesture_Hands_Both_02",
+    "SK_Giblet.ao|SK_Giblet.ao|A_Giblet_Misc_Gesture_Head_02"
+   ],
+   "rigged": true
+  },
+  {
+   "id": "girl_scan",
+   "cat": "characters",
+   "ru": "девушка в бикини — 3D-скан, поза",
+   "tags": [
+    "персонаж",
+    "девушка",
+    "скан",
+    "статичная"
+   ],
+   "file": "models/characters/girl_scan.glb",
+   "mb": 10.11,
+   "verts": 172964,
+   "size_m": {
+    "w": 0.435,
+    "h": 1.188,
+    "d": 0.261
+   },
+   "normalized": true,
+   "preview": "previews/girl_scan.jpg"
+  },
+  {
+   "id": "huggy_withered",
+   "cat": "characters",
+   "ru": "Хаги Ваги изодранный (Poppy Playtime) с анимациями",
+   "tags": [
+    "персонаж",
+    "монстр",
+    "хоррор",
+    "риг",
+    "анимации",
+    "скример"
+   ],
+   "file": "models/characters/huggy_withered.glb",
+   "mb": 36.98,
+   "verts": 80159,
+   "size_m": null,
+   "normalized": false,
+   "preview": "previews/huggy_withered.jpg",
+   "anims": [
+    "A_Huggy_Combat_Destruction_02",
+    "A_Huggy_Combat_Destruction_Slam_01",
+    "A_Huggy_Jumpscare_OGRemake_03",
+    "A_Huggy_Jumpscare_OGRemake_03.001",
+    "A_Huggy_Loco_Hear",
+    "A_Huggy_Loco_Idle_01",
+    "A_Huggy_Loco_Idle_01.001",
+    "A_Huggy_Loco_Peek",
+    "A_Huggy_Loco_Run_02",
+    "A_Huggy_Loco_Run_03",
+    "A_Huggy_Loco_Run_04",
+    "A_Huggy_Loco_Run_04_Door",
+    "A_Huggy_Loco_Run_Duck_04",
+    "A_Huggy_Loco_SearchKneel",
+    "A_Huggy_Loco_Sniff",
+    "A_Huggy_Loco_Turn_90_L_RootLock",
+    "A_Huggy_Loco_Turn_90_R_RootLock",
+    "A_Huggy_Loco_Walk_01",
+    "A_Huggy_Loco_Walk_Duck_01",
+    "A_Huggy_Loco_Walk_Hunched_01",
+    "A_Huggy_Misc_Roar_01",
+    "A_Huggy_Misc_Roar_01_Montage",
+    "A_Huggy_Turn180ToIdle_RootLock",
+    "A_Level07_HuggyChase_VentOpening",
+    "A_Level_01_Huggy_Reach_Loop",
+    "A_Level_01_Opening_Huggy_COGZeroEnd",
+    "A_Level_02_ExplosionEntry_Huggy",
+    "A_Level_02_Huggy_Charge",
+    "A_Level_02_Huggy_Charge_Hold",
+    "A_Level_07_Huggy_Misc_Roar_01",
+    "A_Level_07_Huggy_R_180_RootLock",
+    "A_Level_07_HuggyChase_Door",
+    "A_Level_07_VentCollapse_Huggy"
+   ],
+   "rigged": true
+  },
+  {
+   "id": "rita",
+   "cat": "characters",
+   "ru": "Рита Уилер (Cyberpunk) с битой, анимации",
+   "tags": [
+    "персонаж",
+    "девушка",
+    "киберпанк",
+    "бита",
+    "риг",
+    "анимации"
+   ],
+   "file": "models/characters/rita.glb",
+   "mb": 16.19,
+   "verts": 82493,
+   "size_m": null,
+   "normalized": false,
+   "preview": "previews/rita.jpg",
+   "anims": [
+    "Shoulder Bat Check Bat 01",
+    "Door Cycle",
+    "Shoulder Cycle",
+    "Door Bat Idle",
+    "Door Bat Tap 01",
+    "Door Bat Tap 02",
+    "Shoulder Bat Idle",
+    "Shoulder Bat Conversation Step 01",
+    "Shoulder Bat Conversation Step 02",
+    "Shoulder Bat Conversation Step 03",
+    "Shoulder Bat Look Left 01",
+    "Shoulder Bat No 01",
+    "Shoulder Bat RF Kick Stone 01",
+    "Shoulder Bat RF Tap 01",
+    "Shoulder Bat Shuffle 01",
+    "Shoulder Bat Shuffle 02",
+    "Shoulder Bat Shuffle 03",
+    "Shoulder Bat Shuffle 04",
+    "Shoulder Bat Step Right Turn270 01",
+    "Shoulder Bat Step Right Turn270 02"
+   ],
+   "rigged": true
+  },
+  {
+   "id": "stan_lee",
+   "cat": "characters",
+   "ru": "пожилой мужчина в белой рубашке (Стэн Ли), скелет",
+   "tags": [
+    "персонаж",
+    "мужчина",
+    "старик",
+    "риг"
+   ],
+   "file": "models/characters/stan_lee.glb",
+   "mb": 17.65,
+   "verts": 72751,
+   "size_m": null,
+   "normalized": false,
+   "preview": "previews/stan_lee.jpg",
+   "rigged": true
+  },
+  {
+   "id": "woman_scan_statue",
+   "cat": "characters",
+   "ru": "девушка в платье с телефоном — скан, поза селфи",
+   "tags": [
+    "персонаж",
+    "девушка",
+    "скан",
+    "селфи",
+    "статичная"
+   ],
+   "file": "models/characters/woman_scan_statue.glb",
+   "mb": 3.1,
+   "verts": 55720,
+   "size_m": {
+    "w": 0.593,
+    "h": 1.722,
+    "d": 0.783
+   },
+   "normalized": true,
+   "preview": "previews/woman_scan_statue.jpg"
+  },
+  {
+   "id": "banknote",
+   "cat": "crime",
+   "ru": "купюра 1 доллар",
+   "tags": [
+    "деньги",
+    "доллар",
+    "купюра"
+   ],
+   "file": "models/crime/banknote.glb",
+   "mb": 0.18,
+   "verts": 20,
+   "size_m": {
+    "w": 0.156,
+    "h": 0,
+    "d": 0.099
+   },
+   "normalized": true,
+   "preview": "previews/banknote.jpg"
+  },
+  {
+   "id": "brass_knuckles",
+   "cat": "crime",
+   "ru": "кастет",
+   "tags": [
+    "оружие",
+    "драка",
+    "криминал"
+   ],
+   "file": "models/crime/brass_knuckles.glb",
+   "mb": 0.18,
+   "verts": 584,
+   "size_m": {
+    "w": 0.11,
+    "h": 0.06,
+    "d": 0.007
+   },
+   "normalized": true,
+   "preview": "previews/brass_knuckles.jpg"
+  },
+  {
+   "id": "briefcase_money",
+   "cat": "crime",
+   "ru": "два кейса с деньгами (открытый + закрытый)",
+   "tags": [
+    "деньги",
+    "кейс",
+    "чемодан",
+    "криминал",
+    "сделка"
+   ],
+   "file": "models/crime/briefcase_money.glb",
+   "mb": 6.27,
+   "verts": 6922,
+   "size_m": {
+    "w": 0.55,
+    "h": 0.193,
+    "d": 0.22
+   },
+   "normalized": true,
+   "preview": "previews/briefcase_money.jpg"
+  },
+  {
+   "id": "dollar_stack",
+   "cat": "crime",
+   "ru": "пачка долларов в банде",
+   "tags": [
+    "деньги",
+    "пачка",
+    "доллар"
+   ],
+   "file": "models/crime/dollar_stack.glb",
+   "mb": 0.2,
+   "verts": 96,
+   "size_m": {
+    "w": 0.156,
+    "h": 0.014,
+    "d": 0.146
+   },
+   "normalized": true,
+   "preview": "previews/dollar_stack.jpg"
+  },
+  {
+   "id": "joint",
+   "cat": "crime",
+   "ru": "косяк",
+   "tags": [
+    "трава",
+    "курение"
+   ],
+   "file": "models/crime/joint.glb",
+   "mb": 0.04,
+   "verts": 93,
+   "size_m": {
+    "w": 0.09,
+    "h": 0.01,
+    "d": 0.01
+   },
+   "normalized": true,
+   "preview": "previews/joint.jpg"
+  },
+  {
+   "id": "medicine_vial",
+   "cat": "crime",
+   "ru": "пузырёк лекарства тёмный",
+   "tags": [
+    "таблетки",
+    "аптека"
+   ],
+   "file": "models/crime/medicine_vial.glb",
+   "mb": 0.06,
+   "verts": 406,
+   "size_m": {
+    "w": 0.043,
+    "h": 0.07,
+    "d": 0.043
+   },
+   "normalized": true,
+   "preview": "previews/medicine_vial.jpg"
+  },
+  {
+   "id": "money_roll",
+   "cat": "crime",
+   "ru": "рулон денег с резинкой",
+   "tags": [
+    "деньги",
+    "рулон",
+    "доллар"
+   ],
+   "file": "models/crime/money_roll.glb",
+   "mb": 0.15,
+   "verts": 174,
+   "size_m": {
+    "w": 0.059,
+    "h": 0.066,
+    "d": 0.059
+   },
+   "normalized": true,
+   "preview": "previews/money_roll.jpg"
+  },
+  {
+   "id": "money_stacks_pile",
+   "cat": "crime",
+   "ru": "гора пачек денег",
+   "tags": [
+    "деньги",
+    "куча",
+    "пачки"
+   ],
+   "file": "models/crime/money_stacks_pile.glb",
+   "mb": 0.23,
+   "verts": 647,
+   "size_m": {
+    "w": 0.292,
+    "h": 0.205,
+    "d": 0.166
+   },
+   "normalized": true,
+   "preview": "previews/money_stacks_pile.jpg"
+  },
+  {
+   "id": "pill",
+   "cat": "crime",
+   "ru": "таблетка",
+   "tags": [
+    "таблетки",
+    "аптека"
+   ],
+   "file": "models/crime/pill.glb",
+   "mb": 0.02,
+   "verts": 66,
+   "size_m": {
+    "w": 0.015,
+    "h": 0.002,
+    "d": 0.015
+   },
+   "normalized": true,
+   "preview": "previews/pill.jpg"
+  },
+  {
+   "id": "pill_bottle_big",
+   "cat": "crime",
+   "ru": "большая банка таблеток (оранжевая аптечная)",
+   "tags": [
+    "таблетки",
+    "аптека",
+    "рецепт"
+   ],
+   "file": "models/crime/pill_bottle_big.glb",
+   "mb": 0.22,
+   "verts": 406,
+   "size_m": {
+    "w": 0.083,
+    "h": 0.14,
+    "d": 0.083
+   },
+   "normalized": true,
+   "preview": "previews/pill_bottle_big.jpg"
+  },
+  {
+   "id": "pill_bottle_open",
+   "cat": "crime",
+   "ru": "открытая банка таблеток белая",
+   "tags": [
+    "таблетки",
+    "банка"
+   ],
+   "file": "models/crime/pill_bottle_open.glb",
+   "mb": 0.09,
+   "verts": 1730,
+   "size_m": {
+    "w": 0.055,
+    "h": 0.08,
+    "d": 0.055
+   },
+   "normalized": true,
+   "preview": "previews/pill_bottle_open.jpg"
+  },
+  {
+   "id": "pill_bottle_phantocil",
+   "cat": "crime",
+   "ru": "банка витаминов Phantocil",
+   "tags": [
+    "таблетки",
+    "витамины"
+   ],
+   "file": "models/crime/pill_bottle_phantocil.glb",
+   "mb": 0.05,
+   "verts": 576,
+   "size_m": {
+    "w": 0.058,
+    "h": 0.12,
+    "d": 0.058
+   },
+   "normalized": true,
+   "preview": "previews/pill_bottle_phantocil.jpg"
+  },
+  {
+   "id": "pill_bottle_white",
+   "cat": "crime",
+   "ru": "белая банка таблеток",
+   "tags": [
+    "таблетки",
+    "аптека"
+   ],
+   "file": "models/crime/pill_bottle_white.glb",
+   "mb": 0.05,
+   "verts": 848,
+   "size_m": {
+    "w": 0.061,
+    "h": 0.1,
+    "d": 0.061
+   },
+   "normalized": true,
+   "preview": "previews/pill_bottle_white.jpg"
+  },
+  {
+   "id": "weed_bag_ziplock",
+   "cat": "crime",
+   "ru": "зип-пакет с травой (полный наполовину)",
+   "tags": [
+    "трава",
+    "пакет",
+    "зиплок"
+   ],
+   "file": "models/crime/weed_bag_ziplock.glb",
+   "mb": 0.12,
+   "verts": 245,
+   "size_m": {
+    "w": 0.189,
+    "h": 0.181,
+    "d": 0.058
+   },
+   "normalized": true,
+   "preview": "previews/weed_bag_ziplock.jpg"
+  },
+  {
+   "id": "weed_baggie_psx",
+   "cat": "crime",
+   "ru": "пакетик травы (PSX low-poly)",
+   "tags": [
+    "трава",
+    "пакет",
+    "ретро",
+    "psx"
+   ],
+   "file": "models/crime/weed_baggie_psx.glb",
+   "mb": 0.1,
+   "verts": 1732,
+   "size_m": {
+    "w": 0.087,
+    "h": 0.019,
+    "d": 0.12
+   },
+   "normalized": true,
+   "preview": "previews/weed_baggie_psx.jpg"
+  },
+  {
+   "id": "weed_brick",
+   "cat": "crime",
+   "ru": "брикет травы открытый",
+   "tags": [
+    "трава",
+    "брикет"
+   ],
+   "file": "models/crime/weed_brick.glb",
+   "mb": 0.14,
+   "verts": 451,
+   "size_m": {
+    "w": 0.145,
+    "h": 0.099,
+    "d": 0.3
+   },
+   "normalized": true,
+   "preview": "previews/weed_brick.jpg"
+  },
+  {
+   "id": "weed_bud",
+   "cat": "crime",
+   "ru": "шишка (бошка) детальная",
+   "tags": [
+    "трава",
+    "шишка",
+    "макро"
+   ],
+   "file": "models/crime/weed_bud.glb",
+   "mb": 2.7,
+   "verts": 49059,
+   "size_m": {
+    "w": 0.05,
+    "h": 0.06,
+    "d": 0.05
+   },
+   "normalized": true,
+   "preview": "previews/weed_bud.jpg"
+  },
+  {
+   "id": "building_brutalist",
+   "cat": "environment",
+   "ru": "бруталистская многоэтажка (трёхгранная), ~60 м",
+   "tags": [
+    "здание",
+    "дом",
+    "бетон",
+    "брутализм",
+    "город",
+    "фон"
+   ],
+   "file": "models/environment/building_brutalist.glb",
+   "mb": 38.35,
+   "verts": 639951,
+   "size_m": {
+    "w": 47.257,
+    "h": 59.602,
+    "d": 52.039
+   },
+   "normalized": true,
+   "preview": "previews/building_brutalist.jpg"
+  },
+  {
+   "id": "concrete_kit",
+   "cat": "environment",
+   "ru": "модульный бетонный кит: стены, колонны, лестницы, руины (110 деталей)",
+   "tags": [
+    "бетон",
+    "руины",
+    "модули",
+    "стены",
+    "лестницы",
+    "бункер"
+   ],
+   "file": "models/environment/concrete_kit.glb",
+   "mb": 30.71,
+   "verts": 132268,
+   "size_m": {
+    "w": 27.58,
+    "h": 13.532,
+    "d": 30.41
+   },
+   "normalized": true,
+   "preview": "previews/concrete_kit.jpg",
+   "parts": [
+    "SM_BeamRubble_A",
+    "SM_BeamRubble_B",
+    "SM_ConcreteArch_4x4m",
+    "SM_ConcreteBattery_2x4m_A",
+    "SM_ConcreteBattery_2x4m_B",
+    "SM_ConcreteBeam_50x50x400cm_A",
+    "SM_ConcreteBeam_50x50x400cm_B",
+    "SM_ConcreteBeam_50x50x400cm_C",
+    "SM_ConcreteBeam_50x50x400cm_D",
+    "SM_ConcreteBeam_50x50x1000cm_A",
+    "SM_ConcreteCorner_1x1x4m_A",
+    "SM_ConcreteCorner_1x1x4m_B",
+    "SM_ConcreteCorner_2x2x4m_A",
+    "SM_ConcreteCorner_2x2x4m_B",
+    "SM_ConcreteDrain_400x400x30cm_A",
+    "SM_ConcreteDrain_400x400x30cm_B",
+    "SM_ConcreteFloor_4x4M_Hatch",
+    "SM_ConcreteFloor_400x400x30cm_A",
+    "SM_ConcreteFloor_400x400x30cm_B",
+    "SM_ConcreteFloor_400x400x30cm_C",
+    "SM_ConcreteFloor_400x400x30cm_D",
+    "SM_ConcreteFloor_400x400x30cm_E",
+    "SM_ConcreteFloor_400x400x30cm_F",
+    "SM_ConcreteFloor_400x400x30cm_G",
+    "SM_ConcreteFloor_400x400x30cm_H",
+    "SM_ConcreteFloor_Hatch_400x400x30m_B",
+    "SM_ConcreteFloor_PistonHole_400x400x30m",
+    "SM_ConcreteFrameElevatorB_4x4m",
+    "SM_ConcreteFrameMetal_2x4m",
+    "SM_ConcreteFrameMetal_4x4m",
+    "SM_ConcreteFrameMetal_SmallDoor_2x4m",
+    "SM_ConcreteFrameMetal_SmallDoor_4x4m",
+    "SM_ConcreteFrameRollUpDoor_4x4m",
+    "SM_ConcretePillar_1x1x4m_A",
+    "SM_ConcretePillar_1x1x4m_B",
+    "SM_ConcretePillar_1x1x4m_C",
+    "SM_ConcretePillar_50x50x400cm_A",
+    "SM_ConcretePillar_50x50x400cm_B",
+    "SM_ConcretePillar_50x50x400cm_C",
+    "SM_ConcretePillar_50x50x400cm_D",
+    "SM_ConcretePillar_50x50x400cm_E",
+    "SM_ConcretePillar_50x50x400cm_F",
+    "SM_ConcretePillar_50x50x400cm_G",
+    "SM_ConcretePillar_50x50x400cm_H",
+    "SM_ConcretePillar_50x50x400cm_I",
+    "SM_ConcretePillar_50x50x400cm_J",
+    "SM_ConcretePillar_50x50x400cm_K",
+    "SM_ConcretePillar_50x50x400cm_L",
+    "SM_ConcretePillar_50x50x400cm_M",
+    "SM_ConcreteRubble_A",
+    "SM_ConcreteRubble_B",
+    "SM_ConcreteRubble_C",
+    "SM_ConcreteRubble_D",
+    "SM_ConcreteRubble_E",
+    "SM_ConcreteRubble_F",
+    "SM_ConcreteRubble_G",
+    "SM_ConcreteRubble_H",
+    "SM_ConcreteRubble_I",
+    "SM_ConcreteRubble_J",
+    "SM_ConcreteRubble_K",
+    "SM_ConcreteRubble_L",
+    "SM_ConcreteRubble_M",
+    "SM_ConcreteRubble_N",
+    "SM_ConcreteRubble_O",
+    "SM_ConcreteRubble_P",
+    "SM_ConcreteRubble_Q",
+    "SM_ConcreteStair_2x1x1m_A",
+    "SM_ConcreteStair_2x2x2m_A",
+    "SM_ConcreteStair_2x3x3m_A",
+    "SM_ConcreteStairs_400x350x200cm",
+    "SM_ConcreteStairs_400x450x400cm",
+    "SM_ConcreteVent_2x4m_A",
+    "SM_ConcreteVent_4x4m_A",
+    "SM_ConcreteWall_2x4m_A",
+    "SM_ConcreteWall_2x4m_B",
+    "SM_ConcreteWall_2x4m_C",
+    "SM_ConcreteWall_4x4m_A",
+    "SM_ConcreteWall_4x4m_B",
+    "SM_ConcreteWall_4x4m_C",
+    "SM_ConcreteWall_4x4m_D",
+    "SM_ConcreteWall_4x4m_E",
+    "SM_ConcreteWall_4x4m_F",
+    "SM_ConcreteWall_4x4m_F_B",
+    "SM_ConcreteWall_4x4m_G",
+    "SM_ConcreteWall_4x4m_H",
+    "SM_ConcreteWall_4x4m_I",
+    "SM_ConcreteWall_4x4m_J",
+    "SM_ConcreteWall_4x4m_K",
+    "SM_ConcreteWall_4x4m_L",
+    "SM_ConcreteWall_4x4m_M",
+    "SM_ConcreteWall_4x4m_N",
+    "SM_ConcreteWall_4x4m_O",
+    "SM_Ground_Debris_A",
+    "SM_Ground_Debris_B",
+    "SM_Ground_Debris_C",
+    "SM_Ground_Debris_D",
+    "SM_Ground_Debris_E",
+    "SM_PillarRubble_A",
+    "SM_PillarRubble_B",
+    "SM_PillarRubble_C",
+    "SM_PillarRubble_D",
+    "SM_PillarRubble_E",
+    "SM_PillarRubble_F",
+    "SM_PillarRubble_G",
+    "SM_RebarRubble_A",
+    "SM_RebarRubble_B",
+    "SM_RebarRubble_C",
+    "SM_RebarRubble_D",
+    "SM_TrainStationWall_Rubble_A",
+    "SM_TrainStationWall_Rubble_B"
+   ]
+  },
+  {
+   "id": "tent_tribal",
+   "cat": "environment",
+   "ru": "палатка-шатёр охраны (ткань, жерди)",
+   "tags": [
+    "палатка",
+    "лагерь",
+    "пустыня"
+   ],
+   "file": "models/environment/tent_tribal.glb",
+   "mb": 2.38,
+   "verts": 5397,
+   "size_m": {
+    "w": 4.82,
+    "h": 2.62,
+    "d": 3.27
+   },
+   "normalized": true,
+   "preview": "previews/tent_tribal.jpg"
+  },
+  {
+   "id": "handbag",
+   "cat": "fashion",
+   "ru": "сумка-дафл чёрная кожа",
+   "tags": [
+    "сумка",
+    "мода",
+    "спорт"
+   ],
+   "file": "models/fashion/handbag.glb",
+   "mb": 7.11,
+   "verts": 122871,
+   "size_m": {
+    "w": 0.38,
+    "h": 0.169,
+    "d": 0.211
+   },
+   "normalized": true,
+   "preview": "previews/handbag.jpg"
+  },
+  {
+   "id": "armchair_vintage",
+   "cat": "interior",
+   "ru": "кожаное кресло честерфилд",
+   "tags": [
+    "мебель",
+    "кресло",
+    "кожа"
+   ],
+   "file": "models/interior/armchair_vintage.glb",
+   "mb": 0.37,
+   "verts": 2328,
+   "size_m": {
+    "w": 0.803,
+    "h": 0.434,
+    "d": 0.871
+   },
+   "normalized": true,
+   "preview": "previews/armchair_vintage.jpg"
+  },
+  {
+   "id": "ashtray_round",
+   "cat": "interior",
+   "ru": "пепельница круглая чёрная",
+   "tags": [
+    "пепельница",
+    "курение",
+    "70е"
+   ],
+   "file": "models/interior/ashtray_round.glb",
+   "mb": 0.23,
+   "verts": 977,
+   "size_m": {
+    "w": 0.157,
+    "h": 0.093,
+    "d": 0.157
+   },
+   "normalized": true,
+   "preview": "previews/ashtray_round.jpg"
+  },
+  {
+   "id": "ashtray_square",
+   "cat": "interior",
+   "ru": "пепельница стеклянная жёлтая",
+   "tags": [
+    "пепельница",
+    "70е"
+   ],
+   "file": "models/interior/ashtray_square.glb",
+   "mb": 0.22,
+   "verts": 557,
+   "size_m": {
+    "w": 0.249,
+    "h": 0.058,
+    "d": 0.262
+   },
+   "normalized": true,
+   "preview": "previews/ashtray_square.jpg"
+  },
+  {
+   "id": "carpet_persian",
+   "cat": "interior",
+   "ru": "персидский ковёр",
+   "tags": [
+    "ковёр",
+    "пол",
+    "интерьер"
+   ],
+   "file": "models/interior/carpet_persian.glb",
+   "mb": 1.98,
+   "verts": 20,
+   "size_m": {
+    "w": 1.686,
+    "h": 0.005,
+    "d": 1.098
+   },
+   "normalized": true,
+   "preview": "previews/carpet_persian.jpg"
+  },
+  {
+   "id": "dresser_vintage",
+   "cat": "interior",
+   "ru": "комод винтажный деревянный",
+   "tags": [
+    "мебель",
+    "комод"
+   ],
+   "file": "models/interior/dresser_vintage.glb",
+   "mb": 0.37,
+   "verts": 2426,
+   "size_m": {
+    "w": 0.883,
+    "h": 0.665,
+    "d": 1.3
+   },
+   "normalized": true,
+   "preview": "previews/dresser_vintage.jpg"
+  },
+  {
+   "id": "floor_lamp_vintage",
+   "cat": "interior",
+   "ru": "торшер винтажный",
+   "tags": [
+    "лампа",
+    "свет",
+    "мебель"
+   ],
+   "file": "models/interior/floor_lamp_vintage.glb",
+   "mb": 0.31,
+   "verts": 957,
+   "size_m": {
+    "w": 0.519,
+    "h": 1.65,
+    "d": 0.519
+   },
+   "normalized": true,
+   "preview": "previews/floor_lamp_vintage.jpg"
+  },
+  {
+   "id": "plant_potted",
+   "cat": "interior",
+   "ru": "куст травы/растение крупное",
+   "tags": [
+    "растение",
+    "зелень",
+    "куст"
+   ],
+   "file": "models/interior/plant_potted.glb",
+   "mb": 0.77,
+   "verts": 8494,
+   "size_m": {
+    "w": 0.901,
+    "h": 1.672,
+    "d": 0.913
+   },
+   "normalized": true,
+   "preview": "previews/plant_potted.jpg"
+  },
+  {
+   "id": "sofa_vintage_3",
+   "cat": "interior",
+   "ru": "кожаный диван честерфилд",
+   "tags": [
+    "мебель",
+    "диван",
+    "кожа"
+   ],
+   "file": "models/interior/sofa_vintage_3.glb",
+   "mb": 0.41,
+   "verts": 3345,
+   "size_m": {
+    "w": 2.2,
+    "h": 0.744,
+    "d": 0.994
+   },
+   "normalized": true,
+   "preview": "previews/sofa_vintage_3.jpg"
+  },
+  {
+   "id": "tv_flat_old",
+   "cat": "interior",
+   "ru": "тонкий ТВ-экран (чёрная панель)",
+   "tags": [
+    "телевизор",
+    "экран"
+   ],
+   "file": "models/interior/tv_flat_old.glb",
+   "mb": 0.28,
+   "verts": 96,
+   "size_m": {
+    "w": 0.788,
+    "h": 0.665,
+    "d": 0.748
+   },
+   "normalized": true,
+   "preview": "previews/tv_flat_old.jpg"
+  },
+  {
+   "id": "tv_stand_vintage",
+   "cat": "interior",
+   "ru": "тумба винтажная",
+   "tags": [
+    "мебель",
+    "тумба"
+   ],
+   "file": "models/interior/tv_stand_vintage.glb",
+   "mb": 0.34,
+   "verts": 1655,
+   "size_m": {
+    "w": 1.314,
+    "h": 0.506,
+    "d": 1.269
+   },
+   "normalized": true,
+   "preview": "previews/tv_stand_vintage.jpg"
+  },
+  {
+   "id": "book_01",
+   "cat": "office",
+   "ru": "книга (кулинария)",
+   "tags": [
+    "книга"
+   ],
+   "file": "models/office/book_01.glb",
+   "mb": 0.08,
+   "verts": 244,
+   "size_m": {
+    "w": 0.028,
+    "h": 0.214,
+    "d": 0.167
+   },
+   "normalized": true,
+   "preview": "previews/book_01.jpg"
+  },
+  {
+   "id": "book_02",
+   "cat": "office",
+   "ru": "книга (Truly Simple)",
+   "tags": [
+    "книга"
+   ],
+   "file": "models/office/book_02.glb",
+   "mb": 0.07,
+   "verts": 244,
+   "size_m": {
+    "w": 0.025,
+    "h": 0.188,
+    "d": 0.147
+   },
+   "normalized": true,
+   "preview": "previews/book_02.jpg"
+  },
+  {
+   "id": "book_03",
+   "cat": "office",
+   "ru": "книга (роман Seep)",
+   "tags": [
+    "книга"
+   ],
+   "file": "models/office/book_03.glb",
+   "mb": 0.07,
+   "verts": 244,
+   "size_m": {
+    "w": 0.073,
+    "h": 0.24,
+    "d": 0.145
+   },
+   "normalized": true,
+   "preview": "previews/book_03.jpg"
+  },
+  {
+   "id": "book_04",
+   "cat": "office",
+   "ru": "книга жёлтая",
+   "tags": [
+    "книга"
+   ],
+   "file": "models/office/book_04.glb",
+   "mb": 0.05,
+   "verts": 244,
+   "size_m": {
+    "w": 0.03,
+    "h": 0.228,
+    "d": 0.147
+   },
+   "normalized": true,
+   "preview": "previews/book_04.jpg"
+  },
+  {
+   "id": "book_05",
+   "cat": "office",
+   "ru": "книга белая с красной птицей",
+   "tags": [
+    "книга"
+   ],
+   "file": "models/office/book_05.glb",
+   "mb": 0.06,
+   "verts": 244,
+   "size_m": {
+    "w": 0.015,
+    "h": 0.188,
+    "d": 0.144
+   },
+   "normalized": true,
+   "preview": "previews/book_05.jpg"
+  },
+  {
+   "id": "book_06",
+   "cat": "office",
+   "ru": "книга красная (азиатская кухня)",
+   "tags": [
+    "книга"
+   ],
+   "file": "models/office/book_06.glb",
+   "mb": 0.06,
+   "verts": 244,
+   "size_m": {
+    "w": 0.027,
+    "h": 0.247,
+    "d": 0.146
+   },
+   "normalized": true,
+   "preview": "previews/book_06.jpg"
+  },
+  {
+   "id": "calculator",
+   "cat": "office",
+   "ru": "калькулятор ретро с красным дисплеем",
+   "tags": [
+    "калькулятор",
+    "офис",
+    "деньги",
+    "счёт"
+   ],
+   "file": "models/office/calculator.glb",
+   "mb": 1.62,
+   "verts": 10830,
+   "size_m": {
+    "w": 0.137,
+    "h": 0.195,
+    "d": 0.061
+   },
+   "normalized": true,
+   "preview": "previews/calculator.jpg"
+  },
+  {
+   "id": "corkboard_evidence",
+   "cat": "office",
+   "ru": "пробковая доска с картой, фото и заметками (расследование)",
+   "tags": [
+    "доска",
+    "улики",
+    "расследование",
+    "детектив"
+   ],
+   "file": "models/office/corkboard_evidence.glb",
+   "mb": 0.47,
+   "verts": 1649,
+   "size_m": {
+    "w": 1.904,
+    "h": 1.023,
+    "d": 0.07
+   },
+   "normalized": true,
+   "preview": "previews/corkboard_evidence.jpg"
+  },
+  {
+   "id": "desk_clock",
+   "cat": "office",
+   "ru": "часы настольные 70-х (флип)",
+   "tags": [
+    "часы",
+    "ретро",
+    "стол"
+   ],
+   "file": "models/office/desk_clock.glb",
+   "mb": 0.22,
+   "verts": 746,
+   "size_m": {
+    "w": 0.367,
+    "h": 0.192,
+    "d": 0.164
+   },
+   "normalized": true,
+   "preview": "previews/desk_clock.jpg"
+  },
+  {
+   "id": "desk_lamp_arm",
+   "cat": "office",
+   "ru": "лампа настольная металлическая",
+   "tags": [
+    "лампа",
+    "офис"
+   ],
+   "file": "models/office/desk_lamp_arm.glb",
+   "mb": 0.22,
+   "verts": 1306,
+   "size_m": {
+    "w": 0.433,
+    "h": 0.767,
+    "d": 0.469
+   },
+   "normalized": true,
+   "preview": "previews/desk_lamp_arm.jpg"
+  },
+  {
+   "id": "desk_lamp_small",
+   "cat": "office",
+   "ru": "лампа с абажуром 70-х",
+   "tags": [
+    "лампа",
+    "ретро"
+   ],
+   "file": "models/office/desk_lamp_small.glb",
+   "mb": 0.24,
+   "verts": 1126,
+   "size_m": {
+    "w": 0.182,
+    "h": 0.469,
+    "d": 0.182
+   },
+   "normalized": true,
+   "preview": "previews/desk_lamp_small.jpg"
+  },
+  {
+   "id": "magazine",
+   "cat": "office",
+   "ru": "журнал (глянец)",
+   "tags": [
+    "журнал",
+    "мода"
+   ],
+   "file": "models/office/magazine.glb",
+   "mb": 0.12,
+   "verts": 346,
+   "size_m": {
+    "w": 0.045,
+    "h": 0.251,
+    "d": 0.17
+   },
+   "normalized": true,
+   "preview": "previews/magazine.jpg"
+  },
+  {
+   "id": "magazine_stack",
+   "cat": "office",
+   "ru": "стопка журналов",
+   "tags": [
+    "журналы",
+    "стол"
+   ],
+   "file": "models/office/magazine_stack.glb",
+   "mb": 0.23,
+   "verts": 428,
+   "size_m": {
+    "w": 0.282,
+    "h": 0.071,
+    "d": 0.215
+   },
+   "normalized": true,
+   "preview": "previews/magazine_stack.jpg"
+  },
+  {
+   "id": "notepad",
+   "cat": "office",
+   "ru": "планшет-клипборд с листом",
+   "tags": [
+    "бумага",
+    "документ",
+    "офис"
+   ],
+   "file": "models/office/notepad.glb",
+   "mb": 0.18,
+   "verts": 303,
+   "size_m": {
+    "w": 0.245,
+    "h": 0.017,
+    "d": 0.337
+   },
+   "normalized": true,
+   "preview": "previews/notepad.jpg"
+  },
+  {
+   "id": "pen",
+   "cat": "office",
+   "ru": "ручка",
+   "tags": [
+    "ручка",
+    "офис"
+   ],
+   "file": "models/office/pen.glb",
+   "mb": 0.18,
+   "verts": 314,
+   "size_m": {
+    "w": 0.013,
+    "h": 0.011,
+    "d": 0.171
+   },
+   "normalized": true,
+   "preview": "previews/pen.jpg"
+  },
+  {
+   "id": "crates_plastic_set",
+   "cat": "props",
+   "ru": "набор картонных коробок-архивов",
+   "tags": [
+    "коробки",
+    "склад",
+    "переезд"
+   ],
+   "file": "models/props/crates_plastic_set.glb",
+   "mb": 1.12,
+   "verts": 4332,
+   "size_m": {
+    "w": 1.755,
+    "h": 0.588,
+    "d": 1.051
+   },
+   "normalized": true,
+   "preview": "previews/crates_plastic_set.jpg"
+  },
+  {
+   "id": "arcade_cabinet_a",
+   "cat": "retro",
+   "ru": "аркадный автомат Quantum (сбоку не моделирован — снимать спереди)",
+   "tags": [
+    "аркада",
+    "игры",
+    "80е",
+    "автомат"
+   ],
+   "file": "models/retro/arcade_cabinet_a.glb",
+   "mb": 0.77,
+   "verts": 827,
+   "size_m": {
+    "w": 0.807,
+    "h": 1.938,
+    "d": 0.681
+   },
+   "normalized": true,
+   "preview": "previews/arcade_cabinet_a.jpg"
+  },
+  {
+   "id": "arcade_cabinet_b",
+   "cat": "retro",
+   "ru": "аркадный автомат Atari (боковина с артом)",
+   "tags": [
+    "аркада",
+    "игры",
+    "80е",
+    "автомат"
+   ],
+   "file": "models/retro/arcade_cabinet_b.glb",
+   "mb": 0.76,
+   "verts": 624,
+   "size_m": {
+    "w": 0.845,
+    "h": 1.993,
+    "d": 0.723
+   },
+   "normalized": true,
+   "preview": "previews/arcade_cabinet_b.jpg"
+  },
+  {
+   "id": "audio_tape_reel",
+   "cat": "retro",
+   "ru": "бобина магнитной ленты",
+   "tags": [
+    "аудио",
+    "плёнка",
+    "ретро"
+   ],
+   "file": "models/retro/audio_tape_reel.glb",
+   "mb": 0.3,
+   "verts": 550,
+   "size_m": {
+    "w": 0.265,
+    "h": 0.017,
+    "d": 0.265
+   },
+   "normalized": true,
+   "preview": "previews/audio_tape_reel.jpg"
+  },
+  {
+   "id": "desk_fan",
+   "cat": "retro",
+   "ru": "вентилятор настольный 70-х",
+   "tags": [
+    "вентилятор",
+    "ретро"
+   ],
+   "file": "models/retro/desk_fan.glb",
+   "mb": 0.42,
+   "verts": 6348,
+   "size_m": {
+    "w": 0.395,
+    "h": 0.664,
+    "d": 0.398
+   },
+   "normalized": true,
+   "preview": "previews/desk_fan.jpg"
+  },
+  {
+   "id": "dictaphone_reel",
+   "cat": "retro",
+   "ru": "бобинный магнитофон",
+   "tags": [
+    "аудио",
+    "магнитофон",
+    "ретро"
+   ],
+   "file": "models/retro/dictaphone_reel.glb",
+   "mb": 0.64,
+   "verts": 9655,
+   "size_m": {
+    "w": 0.717,
+    "h": 0.686,
+    "d": 0.521
+   },
+   "normalized": true,
+   "preview": "previews/dictaphone_reel.jpg"
+  },
+  {
+   "id": "floppy_disk",
+   "cat": "retro",
+   "ru": "дискета 3.5\" (есть анимация шторки)",
+   "tags": [
+    "дискета",
+    "компьютер",
+    "ретро",
+    "90е"
+   ],
+   "file": "models/retro/floppy_disk.glb",
+   "mb": 0.3,
+   "verts": 4607,
+   "size_m": {
+    "w": 0.089,
+    "h": 0.092,
+    "d": 0.003
+   },
+   "normalized": true,
+   "preview": "previews/floppy_disk.jpg"
+  },
+  {
+   "id": "phone_rotary",
+   "cat": "retro",
+   "ru": "телефон дисковый красный",
+   "tags": [
+    "телефон",
+    "ретро"
+   ],
+   "file": "models/retro/phone_rotary.glb",
+   "mb": 0.39,
+   "verts": 2813,
+   "size_m": {
+    "w": 0.313,
+    "h": 0.104,
+    "d": 0.455
+   },
+   "normalized": true,
+   "preview": "previews/phone_rotary.jpg"
+  },
+  {
+   "id": "tv_crt_70s",
+   "cat": "retro",
+   "ru": "ламповый телевизор 70-х в дереве",
+   "tags": [
+    "телевизор",
+    "ретро",
+    "crt"
+   ],
+   "file": "models/retro/tv_crt_70s.glb",
+   "mb": 0.27,
+   "verts": 4511,
+   "size_m": {
+    "w": 0.96,
+    "h": 0.61,
+    "d": 0.703
+   },
+   "normalized": true,
+   "preview": "previews/tv_crt_70s.jpg"
+  },
+  {
+   "id": "vhs_player",
+   "cat": "retro",
+   "ru": "видеомагнитофон VHS",
+   "tags": [
+    "видео",
+    "ретро",
+    "vhs"
+   ],
+   "file": "models/retro/vhs_player.glb",
+   "mb": 0.56,
+   "verts": 7541,
+   "size_m": {
+    "w": 0.444,
+    "h": 0.151,
+    "d": 0.366
+   },
+   "normalized": true,
+   "preview": "previews/vhs_player.jpg"
+  },
+  {
+   "id": "vhs_tape",
+   "cat": "retro",
+   "ru": "кассета VHS Sony T-120 (стоя, хорошая обложка)",
+   "tags": [
+    "кассета",
+    "видео",
+    "ретро",
+    "vhs"
+   ],
+   "file": "models/retro/vhs_tape.glb",
+   "mb": 0.16,
+   "verts": 24,
+   "size_m": {
+    "w": 0.104,
+    "h": 0.19,
+    "d": 0.024
+   },
+   "normalized": true,
+   "preview": "previews/vhs_tape.jpg"
+  },
+  {
+   "id": "vhs_tape_70s",
+   "cat": "retro",
+   "ru": "кассета VHS (лежит)",
+   "tags": [
+    "кассета",
+    "видео",
+    "ретро"
+   ],
+   "file": "models/retro/vhs_tape_70s.glb",
+   "mb": 0.31,
+   "verts": 872,
+   "size_m": {
+    "w": 0.204,
+    "h": 0.02,
+    "d": 0.167
+   },
+   "normalized": true,
+   "preview": "previews/vhs_tape_70s.jpg"
+  },
+  {
+   "id": "barbed_wire_barrier",
+   "cat": "street",
+   "ru": "заграждение с колючей проволокой (ёж)",
+   "tags": [
+    "колючка",
+    "заграждение",
+    "война",
+    "граница"
+   ],
+   "file": "models/street/barbed_wire_barrier.glb",
+   "mb": 0.66,
+   "verts": 1075,
+   "size_m": {
+    "w": 5.16,
+    "h": 1.692,
+    "d": 1.575
+   },
+   "normalized": true,
+   "preview": "previews/barbed_wire_barrier.jpg"
+  },
+  {
+   "id": "cctv_camera",
+   "cat": "street",
+   "ru": "камера видеонаблюдения на кронштейне",
+   "tags": [
+    "камера",
+    "наблюдение",
+    "слежка",
+    "cctv"
+   ],
+   "file": "models/street/cctv_camera.glb",
+   "mb": 8.85,
+   "verts": 89610,
+   "size_m": {
+    "w": 0.262,
+    "h": 0.277,
+    "d": 0.505
+   },
+   "normalized": true,
+   "preview": "previews/cctv_camera.jpg"
+  },
+  {
+   "id": "concrete_fence",
+   "cat": "street",
+   "ru": "бетонный блок-отбойник с жёлто-чёрной разметкой",
+   "tags": [
+    "бетон",
+    "блок",
+    "дорога",
+    "заграждение"
+   ],
+   "file": "models/street/concrete_fence.glb",
+   "mb": 2.31,
+   "verts": 473,
+   "size_m": {
+    "w": 59.81,
+    "h": 69.874,
+    "d": 172.56
+   },
+   "normalized": true,
+   "preview": "previews/concrete_fence.jpg"
+  },
+  {
+   "id": "lamppost_cctv",
+   "cat": "street",
+   "ru": "фонарный столб с камерами",
+   "tags": [
+    "фонарь",
+    "столб",
+    "камеры",
+    "улица",
+    "слежка"
+   ],
+   "file": "models/street/lamppost_cctv.glb",
+   "mb": 0.94,
+   "verts": 27767,
+   "size_m": {
+    "w": 3.621,
+    "h": 9.499,
+    "d": 0.975
+   },
+   "normalized": true,
+   "preview": "previews/lamppost_cctv.jpg"
+  },
+  {
+   "id": "street_pole_01",
+   "cat": "street",
+   "ru": "столб ЛЭП/фонарь Припять 1",
+   "tags": [
+    "столб",
+    "улица",
+    "припять"
+   ],
+   "file": "models/street/street_pole_01.glb",
+   "mb": 0.89,
+   "verts": 2457,
+   "size_m": {
+    "w": 0.576,
+    "h": 9.924,
+    "d": 3.812
+   },
+   "normalized": true,
+   "preview": "previews/street_pole_01.jpg"
+  },
+  {
+   "id": "street_pole_02",
+   "cat": "street",
+   "ru": "столб Припять 2",
+   "tags": [
+    "столб",
+    "улица",
+    "припять"
+   ],
+   "file": "models/street/street_pole_02.glb",
+   "mb": 0.95,
+   "verts": 3930,
+   "size_m": {
+    "w": 0.576,
+    "h": 9.924,
+    "d": 5.67
+   },
+   "normalized": true,
+   "preview": "previews/street_pole_02.jpg"
+  },
+  {
+   "id": "street_pole_03",
+   "cat": "street",
+   "ru": "столб Припять 3 (угловой)",
+   "tags": [
+    "столб",
+    "улица",
+    "припять"
+   ],
+   "file": "models/street/street_pole_03.glb",
+   "mb": 1.01,
+   "verts": 5467,
+   "size_m": {
+    "w": 4.969,
+    "h": 9.924,
+    "d": 4.342
+   },
+   "normalized": true,
+   "preview": "previews/street_pole_03.jpg"
+  },
+  {
+   "id": "street_poles_cables_set",
+   "cat": "street",
+   "ru": "3 столба с проводами (сцена ~34 м)",
+   "tags": [
+    "столбы",
+    "провода",
+    "улица",
+    "припять"
+   ],
+   "file": "models/street/street_poles_cables_set.glb",
+   "mb": 3.88,
+   "verts": 12554,
+   "size_m": {
+    "w": 34.279,
+    "h": 10.048,
+    "d": 15.67
+   },
+   "normalized": true,
+   "preview": "previews/street_poles_cables_set.jpg"
+  },
+  {
+   "id": "traffic_cone",
+   "cat": "street",
+   "ru": "дорожный конус",
+   "tags": [
+    "конус",
+    "дорога",
+    "стройка"
+   ],
+   "file": "models/street/traffic_cone.glb",
+   "mb": 0.08,
+   "verts": 739,
+   "size_m": {
+    "w": 0.5,
+    "h": 0.713,
+    "d": 0.5
+   },
+   "normalized": true,
+   "preview": "previews/traffic_cone.jpg"
+  },
+  {
+   "id": "drone_anafi",
+   "cat": "vehicles",
+   "ru": "дрон Parrot Anafi (пропеллеры отдельными нодами prop…)",
+   "tags": [
+    "дрон",
+    "слежка",
+    "камера"
+   ],
+   "file": "models/vehicles/drone_anafi.glb",
+   "mb": 0.5,
+   "verts": 7039,
+   "size_m": {
+    "w": 0.251,
+    "h": 0.071,
+    "d": 0.297
+   },
+   "normalized": true,
+   "preview": "previews/drone_anafi.jpg"
+  },
+  {
+   "id": "helicopter_ec135",
+   "cat": "vehicles",
+   "ru": "вертолёт EC135 полицейский (ротор static_rotor отдельно)",
+   "tags": [
+    "вертолёт",
+    "полиция"
+   ],
+   "file": "models/vehicles/helicopter_ec135.glb",
+   "mb": 0.71,
+   "verts": 14129,
+   "size_m": {
+    "w": 10.168,
+    "h": 3.955,
+    "d": 12.57
+   },
+   "normalized": true,
+   "preview": "previews/helicopter_ec135.jpg"
+  },
+  {
+   "id": "rv_fleetwood_bounder",
+   "cat": "vehicles",
+   "ru": "автодом Fleetwood Bounder (Breaking Bad)",
+   "tags": [
+    "машина",
+    "автодом",
+    "трейлер",
+    "breaking",
+    "bad"
+   ],
+   "file": "models/vehicles/rv_fleetwood_bounder.glb",
+   "mb": 3.93,
+   "verts": 33043,
+   "size_m": {
+    "w": 2.386,
+    "h": 2.616,
+    "d": 7.475
+   },
+   "normalized": true,
+   "preview": "previews/rv_fleetwood_bounder.jpg"
+  },
+  {
+   "id": "truck_rusty",
+   "cat": "vehicles",
+   "ru": "ржавый пикап с салоном",
+   "tags": [
+    "машина",
+    "пикап",
+    "ржавый",
+    "заброшка"
+   ],
+   "file": "models/vehicles/truck_rusty.glb",
+   "mb": 1.4,
+   "verts": 12071,
+   "size_m": {
+    "w": 3.05,
+    "h": 2.508,
+    "d": 6.5
+   },
+   "normalized": true,
+   "preview": "previews/truck_rusty.jpg"
+  },
+  {
+   "id": "fps_arms_pistol",
+   "cat": "weapons",
+   "ru": "FPS-руки с пистолетом FN 502: ходьба, бег, выстрел, перезарядка",
+   "tags": [
+    "оружие",
+    "пистолет",
+    "fps",
+    "руки",
+    "анимации"
+   ],
+   "file": "models/weapons/fps_arms_pistol.glb",
+   "mb": 3.75,
+   "verts": 20722,
+   "size_m": null,
+   "normalized": false,
+   "preview": "previews/fps_arms_pistol.jpg",
+   "anims": [
+    "Armature|FN_Walk",
+    "Armature|FN_Run",
+    "Armature|FN_Shot",
+    "Armature|FN_Reload",
+    "Armature|FN_ReloadFull"
+   ],
+   "rigged": true
+  }
+ ]
+}

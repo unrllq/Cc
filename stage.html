@@ -1,0 +1,65 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>PROPS stage</title>
+<style>html,body{margin:0;background:transparent;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js","three/addons/":"./lib/three/addons/"}}</script>
+</head><body>
+<script type="module">
+// Headless renderer for props: stills, turntables, compositions with alpha.
+// Driven by tools/props.py (puppeteer). Spec: see README "stage spec".
+import * as THREE from 'three';
+import { loadProp, loadPart, playAnim, studioLights, frame } from './lib/props.js';
+
+let renderer, scene, camera, items = [], spec, base;
+window.setup = async (s) => {
+  spec = Object.assign({ size: [1080, 1080], bg: 'transparent', camera: {}, ground: 'shadow', duration: 4 }, s);
+  const [W, H] = spec.size;
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H);
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = spec.exposure ?? 1.0;
+  document.body.appendChild(renderer.domElement);
+  scene = new THREE.Scene();
+  if (spec.bg !== 'transparent') scene.background = new THREE.Color(spec.bg);
+  camera = new THREE.PerspectiveCamera(spec.camera.fov ?? 30, W / H, 0.01, 1000);
+  await studioLights(scene, renderer, { env: spec.env ?? 1, key: spec.key ?? 2.2 });
+  const root = new THREE.Group(); scene.add(root);
+  for (const p of (spec.props || [])) {
+    const o = p.part ? await loadPart(p.id, p.part, p) : await loadProp(p.id, p);
+    if (p.pos) o.position.fromArray(p.pos);
+    if (p.rot) o.rotation.set(...p.rot.map(THREE.MathUtils.degToRad));
+    if (p.scale) o.scale.multiplyScalar(p.scale);
+    if (o.mixer && p.anim !== false) { const a = playAnim(o, p.anim ?? 0); if (p.animSpeed) a.timeScale = p.animSpeed; }
+    if (p.spin) o.userData.spin = p.spin; // deg/sec around Y
+    root.add(o); items.push(o);
+  }
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  if (spec.ground === 'shadow' || spec.ground === 'floor') {
+    const size = box.getSize(new THREE.Vector3()); const R = Math.max(size.x, size.z) * 3 + 1;
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(R, R), spec.ground === 'shadow' ? new THREE.ShadowMaterial({ opacity: 0.35 }) : new THREE.MeshStandardMaterial({ color: spec.floor || '#222', roughness: .9 }));
+    g.rotation.x = -Math.PI / 2; g.position.y = box.min.y; g.receiveShadow = true; scene.add(g);
+    const k = scene.children.find(c => c.isDirectionalLight && c.castShadow);
+    const sph = box.getBoundingSphere(new THREE.Sphere());
+    Object.assign(k.shadow.camera, { left: -sph.radius * 1.5, right: sph.radius * 1.5, top: sph.radius * 1.5, bottom: -sph.radius * 1.5, near: 0.01, far: sph.radius * 20 });
+    k.position.copy(sph.center).add(new THREE.Vector3(1, 2.2, 1.3).multiplyScalar(sph.radius * 3)); k.target.position.copy(sph.center); scene.add(k.target);
+    k.shadow.camera.updateProjectionMatrix();
+  }
+  base = { root };
+  return { box: [box.min.toArray(), box.max.toArray()], clips: items.map(i => (i.animations || []).map(a => [a.name, +a.duration.toFixed(2)])) };
+};
+
+let lastT = 0;
+window.renderAt = (t) => {
+  const c = spec.camera; const dt = Math.max(0, t - lastT); lastT = t;
+  for (const o of items) { if (o.mixer) o.mixer.update(dt); if (o.userData.spin) o.rotation.y += THREE.MathUtils.degToRad(o.userData.spin) * dt; }
+  const turns = c.mode === 'turntable' ? (c.turns ?? 1) : c.mode === 'orbit' ? (c.turns ?? 0.15) : 0;
+  const ease = c.mode === 'orbit' ? (x => x * x * (3 - 2 * x)) : (x => x);
+  const az = (c.az ?? 35) + 360 * turns * ease(Math.min(1, t / spec.duration));
+  if (c.pos) { camera.position.fromArray(c.pos); camera.lookAt(new THREE.Vector3().fromArray(c.target || [0, 0, 0])); }
+  else frame(camera, base.root, { az, el: c.el ?? 18, pad: c.pad ?? 1.15, target: c.target && new THREE.Vector3().fromArray(c.target) });
+  if (c.dolly) camera.position.lerp(new THREE.Vector3().fromArray(c.target || [0, 0, 0]), c.dolly * Math.min(1, t / spec.duration));
+  renderer.render(scene, camera);
+  return renderer.domElement.toDataURL(spec.format === 'jpg' ? 'image/jpeg' : 'image/png', 0.9);
+};
+window.READY = true;
+</script></body></html>

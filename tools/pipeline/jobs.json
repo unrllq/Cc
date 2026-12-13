@@ -1,0 +1,547 @@
+{
+ "vintage70s": {
+  "src": "vintage_props_70s_assetpack/4289a77c-vintage_props_70s_assetpack.glb",
+  "items": {
+   "vhs_player": {
+    "match": [
+     "VHS_Player_0"
+    ]
+   },
+   "vhs_tape_70s": {
+    "match": [
+     "VHS_Tape_1"
+    ]
+   },
+   "tv_crt_70s": {
+    "match": [
+     "Television_2"
+    ]
+   },
+   "ashtray_square": {
+    "match": [
+     "Ashtray_02_3"
+    ]
+   },
+   "ashtray_round": {
+    "match": [
+     "Ashtray_01_4"
+    ]
+   },
+   "desk_clock": {
+    "match": [
+     "Clock_5"
+    ]
+   },
+   "notepad": {
+    "match": [
+     "Note_6"
+    ]
+   },
+   "pen": {
+    "match": [
+     "Pen_7"
+    ]
+   },
+   "desk_lamp_small": {
+    "match": [
+     "Lamp_01_8"
+    ]
+   },
+   "desk_lamp_arm": {
+    "match": [
+     "Lamp_02_9"
+    ]
+   },
+   "phone_rotary": {
+    "match": [
+     "Phone_10"
+    ]
+   },
+   "dictaphone_reel": {
+    "match": [
+     "Didctaphone_11"
+    ]
+   },
+   "audio_tape_reel": {
+    "match": [
+     "Audio_Tape_12"
+    ]
+   },
+   "desk_fan": {
+    "match": [
+     "Fan_13"
+    ]
+   }
+  }
+ },
+ "chinese": {
+  "src": "chinese_restaurant_assets/chinese_restaurant_assets.glb",
+  "items": {
+   "beer_bottle": {
+    "match": [
+     "Beer_Bottle_1"
+    ]
+   },
+   "jade_amulet": {
+    "match": [
+     "Jade_Amulet_2"
+    ]
+   },
+   "lucky_cat_gold": {
+    "match": [
+     "Lucky_Cat_Gold_3"
+    ]
+   },
+   "lucky_cat": {
+    "match": [
+     "Lucky_Cat_19"
+    ]
+   },
+   "napkin": {
+    "match": [
+     "Napkin_4"
+    ]
+   },
+   "bottle_cap": {
+    "match": [
+     "Beer_Bottle_Cap_5"
+    ]
+   },
+   "bowl_blue": {
+    "match": [
+     "Bowl_Blue_6"
+    ]
+   },
+   "bowl_red": {
+    "match": [
+     "Bowl_Red_7"
+    ]
+   },
+   "chopsticks_jar": {
+    "match": [
+     "Container_02_8"
+    ]
+   },
+   "napkin_jar": {
+    "match": [
+     "Container_01_9"
+    ]
+   },
+   "sauce_jar": {
+    "match": [
+     "Container_03_10"
+    ]
+   },
+   "ashtray_cigarettes": {
+    "match": [
+     "Ashtray_11"
+    ]
+   },
+   "cash_register": {
+    "match": [
+     "Cash_Register_12"
+    ]
+   },
+   "receipt_spike": {
+    "match": [
+     "Reciept_Needle_13"
+    ]
+   },
+   "table_mat_roll": {
+    "match": [
+     "Mat_Roll_14"
+    ]
+   },
+   "table_mat": {
+    "match": [
+     "Mat_Flat_15"
+    ]
+   },
+   "receipt": {
+    "match": [
+     "Receipt_Single_16"
+    ]
+   },
+   "lantern_round": {
+    "match": [
+     "PaperLantern_Round_17"
+    ]
+   },
+   "lantern_long": {
+    "match": [
+     "PaperLantern_Long_18"
+    ]
+   }
+  }
+ },
+ "books": {
+  "src": "books_and_magazines/9b978166-books_and_magazines.glb",
+  "items": {
+   "book_01": {
+    "match": [
+     "Object_2"
+    ],
+    "scale": 0.02
+   },
+   "book_02": {
+    "match": [
+     "Object_3"
+    ],
+    "scale": 0.02
+   },
+   "book_03": {
+    "match": [
+     "Object_4"
+    ],
+    "scale": 0.02
+   },
+   "book_04": {
+    "match": [
+     "Object_5"
+    ],
+    "scale": 0.02
+   },
+   "book_05": {
+    "match": [
+     "Object_6"
+    ],
+    "scale": 0.02
+   },
+   "book_06": {
+    "match": [
+     "Object_7"
+    ],
+    "scale": 0.02
+   },
+   "magazine": {
+    "match": [
+     "Object_8"
+    ],
+    "scale": 0.02
+   },
+   "magazine_stack": {
+    "match": [
+     "Object_9"
+    ],
+    "scale": 0.02
+   }
+  }
+ },
+ "pills": {
+  "src": "phantocil/source/_x/Phantocil/Drugs.blend",
+  "delete": [
+   "Plane"
+  ],
+  "items": {
+   "pill_bottle_open": {
+    "match": [
+     "Open_cap-1",
+     "Open_p_Bottle-1"
+    ],
+    "rot": [
+     90,
+     0,
+     0
+    ]
+   },
+   "pill": {
+    "match": [
+     "Pill"
+    ]
+   },
+   "pill_bottle_phantocil": {
+    "match": [
+     "Phantocil"
+    ],
+    "h": 0.12
+   },
+   "pill_bottle_white": {
+    "match": [
+     "Pill_Bottle-01"
+    ],
+    "h": 0.1
+   },
+   "pill_bottle_big": {
+    "match": [
+     "Pill_Bottle-02"
+    ],
+    "h": 0.14
+   },
+   "medicine_vial": {
+    "match": [
+     "Small_Drug_Bottle"
+    ],
+    "h": 0.07
+   }
+  }
+ },
+ "arcade": {
+  "src": "atari_quantum_arcade/8a7fbf68-atari_quantum_arcade.glb",
+  "items": {
+   "arcade_cabinet_a": {
+    "match": [
+     "Arcade_01_low"
+    ]
+   },
+   "arcade_cabinet_b": {
+    "match": [
+     "Arcade_02_low"
+    ]
+   }
+  }
+ },
+ "livingroom": {
+  "src": "b2/vintage_living_room_furniture_pack_game-ready.glb",
+  "items": {
+   "sofa_vintage_3": {
+    "match": [
+     "SM_Koltuk_1_4"
+    ],
+    "max": 2.2
+   },
+   "armchair_vintage": {
+    "match": [
+     "SM_Koltuk_2_5"
+    ],
+    "max": 1.0
+   },
+   "tv_flat_old": {
+    "match": [
+     "SM_Tv_0"
+    ]
+   },
+   "dresser_vintage": {
+    "match": [
+     "SM_Sifonyer_1"
+    ],
+    "max": 1.3
+   },
+   "tv_stand_vintage": {
+    "match": [
+     "SM_Tv_Unitesi_2"
+    ],
+    "max": 1.6
+   },
+   "floor_lamp_vintage": {
+    "match": [
+     "Cube.544_3"
+    ],
+    "h": 1.65
+   }
+  }
+ },
+ "poles_split": {
+  "src": "b2/pripyat_light_poles_2.glb",
+  "items": {
+   "street_pole_01": {
+    "match": [
+     "LightPole_01_2"
+    ]
+   },
+   "street_pole_02": {
+    "match": [
+     "LightPole_02_0"
+    ]
+   },
+   "street_pole_03": {
+    "match": [
+     "LightPole_03_1"
+    ]
+   }
+  }
+ },
+ "moneyset": {
+  "src": "money-set/source/_x/Money Set/moneyset_scene.fbx",
+  "delete": [
+   "money_rigged",
+   "Armature"
+  ],
+  "items": {
+   "banknote": {
+    "match": [
+     "money"
+    ],
+    "max": 0.156
+   },
+   "dollar_stack": {
+    "match": [
+     "dollarstack",
+     "band"
+    ],
+    "max": 0.156
+   },
+   "money_roll": {
+    "match": [
+     "moneyroll1",
+     "moneyrubber1"
+    ],
+    "h": 0.066
+   }
+  }
+ },
+ "money_stacks": {
+  "src": "money-stacks/source/_x/Money Stacks.fbx",
+  "id": "money_stacks_pile"
+ },
+ "knuckles": {
+  "src": "brass-knuckles-free-low-poly/source/kastet_low.fbx",
+  "id": "brass_knuckles",
+  "norm": {
+   "max": 0.11
+  },
+  "texdirs": [
+   "brass-knuckles-free-low-poly/textures"
+  ],
+  "materials": {
+   "*": {
+    "base": "knuckles_baseColor",
+    "normal": "knuckles_normal",
+    "rough": "knuckles_roughness",
+    "metal": "knuckles_metallic"
+   }
+  }
+ },
+ "weedbag": {
+  "src": "weed-bag-half-full/source/_x/WeedBag2.fbx",
+  "id": "weed_bag_ziplock"
+ },
+ "heli": {
+  "src": "chopper/source/_x/Helecopter.fbx",
+  "id": "helicopter_ec135",
+  "texdirs": [
+   "chopper/textures"
+  ]
+ },
+ "tent": {
+  "src": "tent-tribal-guard-17-mb/source/Tribal guard tent.fbx",
+  "id": "tent_tribal",
+  "texdirs": [
+   "tent-tribal-guard-17-mb/textures"
+  ],
+  "materials": {
+   "01": {
+    "base": "01_BaseColor",
+    "normal": "01_Normal",
+    "rough": "01_Roughness"
+   },
+   "02": {
+    "base": "02_BaseColor",
+    "normal": "02_Normal",
+    "rough": "02_Roughness"
+   },
+   "03": {
+    "base": "03_BaseColor",
+    "normal": "03_Normal",
+    "rough": "03_Roughness"
+   }
+  }
+ },
+ "barrier": {
+  "src": "barrier---wooden--barbed--wire-protection-13-mb/source/Barrier _ wooden_ barbed_ wire protection.fbx",
+  "id": "barbed_wire_barrier",
+  "texdirs": [
+   "barrier---wooden--barbed--wire-protection-13-mb/textures"
+  ],
+  "materials": {
+   "*": {
+    "base": "Alpha_BaseColor",
+    "alpha": true,
+    "normal": "Normal",
+    "rough": "Roughness",
+    "metal": "Metallic"
+   }
+  }
+ },
+ "floppy": {
+  "src": "35-high-density-floppy-disk-free-version/source/_x/3#U00bd-inch Floppy Disk.fbx",
+  "id": "floppy_disk",
+  "texdirs": [
+   "35-high-density-floppy-disk-free-version/source/_x"
+  ],
+  "materials": {
+   "*": {
+    "base": "3#U00bd-inch Floppy Disk_3.5-inch Floppy Disk_BaseColor",
+    "normal": "3#U00bd-inch Floppy Disk_3.5-inch Floppy Disk_Normal",
+    "rough": "3#U00bd-inch Floppy Disk_3.5-inch Floppy Disk_Roughness",
+    "metal": "3#U00bd-inch Floppy Disk_3.5-inch Floppy Disk_Metallic"
+   }
+  }
+ },
+ "cone": {
+  "src": "cone-low-poly-pbr/source/_x/traffic_cone/traffic_cone.fbx",
+  "id": "traffic_cone",
+  "texdirs": [
+   "cone-low-poly-pbr/textures"
+  ],
+  "materials": {
+   "*": {
+    "base": "traffic_cone_Albedo",
+    "normal": "traffic_cone_Normal",
+    "rough": "traffic_cone_Roughness",
+    "metal": "traffic_cone_Metallic"
+   }
+  }
+ },
+ "weedbrick": {
+  "src": "weed-brick-open/source/_x/Weed Brick Open.fbx",
+  "id": "weed_brick",
+  "norm": {
+   "max": 0.3
+  }
+ },
+ "carpet": {
+  "src": "game-ready-carpet/source/SM_Carpet.fbx",
+  "id": "carpet_persian",
+  "texdirs": [
+   "game-ready-carpet/textures"
+  ],
+  "materials": {
+   "*": {
+    "base": "TM_BaseColor_Carpet",
+    "normal": "TM_Normal_Carpet",
+    "rough": "TM_Roughness_Carpet"
+   }
+  }
+ },
+ "joint": {
+  "src": "fat-joint/source/_x/Fat Joint.fbx",
+  "id": "joint",
+  "norm": {
+   "max": 0.09
+  }
+ },
+ "corkboard": {
+  "src": "corkboard/source/_x/SM_Bunker_CorkBoard_A/SM_Bunker_CorkBoard_A.fbx",
+  "id": "corkboard_evidence",
+  "texdirs": [
+   "corkboard/source/_x/SM_Bunker_CorkBoard_A",
+   "corkboard/textures"
+  ],
+  "materials": {
+   "*": {
+    "base": "T_Bunker_CorkBoard_A_BC",
+    "alpha": true,
+    "normal": "T_Bunker_CorkBoard_A_N",
+    "rough": "T_Bunker_CorkBoard_A_R",
+    "metal": "T_Bunker_CorkBoard_A_M"
+   }
+  }
+ },
+ "drone": {
+  "src": "anafi-parrot/source/qtr.fbx",
+  "id": "drone_anafi",
+  "delete": [
+   "lens_flare.001"
+  ],
+  "texdirs": [
+   "anafi-parrot/textures"
+  ],
+  "materials": {
+   "qtr": {
+    "base": "qtr_t",
+    "normal": "qtr_nm",
+    "rough": "qtr_r"
+   }
+  }
+ }
+}
