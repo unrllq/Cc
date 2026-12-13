@@ -1,0 +1,61 @@
+{
+ "name": "STUDIO_SHOWCASE_batch2",
+ "fps": 30, "duration": 30.0, "crf": 16,
+ "theme": {"paper": "#ECEBE6", "ink": "#0A0A0A", "acc": "#D4FF2A", "alt": "#FF4B1F", "dark": "#0B0B0C"},
+ "media": {
+  "monkey": "/home/user/Cc/studio/assets/host/dubai_monkey.mp4",
+  "garden_b": "/home/user/Cc/studio/assets/host/garden_b.mp4",
+  "garden_a": "/home/user/Cc/studio/assets/host/garden_a.mp4",
+  "dolphin_a": "/home/user/Cc/studio/assets/host/dolphin_a.mp4",
+  "dolphin_b": "/home/user/Cc/studio/assets/host/dolphin_b.mp4",
+  "dolphin_c": "/home/user/Cc/studio/assets/host/dolphin_c.mp4",
+  "dubai_c": "/home/user/Cc/studio/assets/host/dubai_c.mp4",
+  "a1": "../cartel/media/av_chain.jpg", "a2": "../cartel/media/av_crybaby.jpg", "a3": "../cartel/media/av_devil.jpg",
+  "a4": "../cartel/media/av_glasses.jpg", "a5": "../cartel/media/av_leather.jpg", "a6": "../cartel/media/av_smoke.jpg",
+  "gym": "../cartel/media/gym.jpg", "boss": "../cartel/media/boss.jpg", "cloud": "../cartel/media/cloud.jpg",
+  "studio": "../cartel/media/studio.jpg", "thermal": "../cartel/media/thermal_cam.jpg", "lidar": "../cartel/media/lidar_city.jpg"
+ },
+ "items": [
+  {"type": "bg", "color": "paper", "at": 0, "until": 4.5},
+  {"type": "zoom", "at": 0, "until": 4.5, "hero": "monkey", "t0": 2,
+   "photos": ["a1","a2","a3","a4","a5","a6","gym","boss","cloud","studio","thermal","lidar"],
+   "headline": "STEP INTO *the cartel.*", "size": 150, "flyAt": 1.3, "dur": 2.2},
+  {"type": "blocks", "mid": 4.5, "dur": 0.9, "rows": 6, "color": "acc", "z": 80},
+
+  {"type": "bg", "color": "paper", "at": 4.5, "until": 9.5},
+  {"type": "aperture", "at": 4.6, "until": 9.5, "text": "THE FILES", "media": "garden_b", "openAt": 6.2, "dur": 1.2, "size": 380},
+
+  {"type": "bg", "color": "dark", "at": 9.5, "until": 15.1},
+  {"type": "kinetic", "at": 9.5, "until": 15.1, "exit": false, "x": 140, "y": 70, "color": "paper",
+   "lines": [{"text": "evidence · 06 items", "style": "mono", "size": 30, "at": 9.6}]},
+  {"type": "deal", "at": 9.8, "until": 15.1, "cols": 3, "step": 0.3, "flight": 1.0, "tint": "acc", "aspect": 0.6,
+   "cards": [{"media": "dolphin_a", "cap": "EXHIBIT A · STUDIO"},
+             {"title": "Wallet *01*", "text": "TXq9b1…000F · TRC-20"},
+             {"media": "garden_a", "cap": "EXHIBIT B · NIGHT SHIFT"},
+             {"title": "40.00 USDT", "text": "Incoming · 13:42", "bg": "acc"},
+             {"media": "dubai_c", "cap": "EXHIBIT C · DUBAI"},
+             {"title": "Sender: <<0000>>", "text": "1,000,000,000 balance"}]},
+  {"type": "pixels", "mid": 15.1, "dur": 0.7, "cols": 16, "color": "ink", "z": 80},
+
+  {"type": "bg", "color": "dark", "at": 15.1, "until": 20.6},
+  {"type": "ring", "at": 15.1, "until": 20.6, "R": 980, "cw": 300, "ch": 400, "spin": 18, "tilt": -10, "diveAt": 18.9, "diveDur": 1.4,
+   "cards": ["a1","a2","a3","a4","a5","a6","gym","boss","cloud","studio","thermal","lidar"]},
+  {"type": "kinetic", "at": 15.5, "until": 18.9, "align": "center", "y": 420, "color": "paper", "z": 40,
+   "lines": [{"text": "EVERY *wallet*", "size": 130, "at": 15.9}, {"text": "LEADS SOMEWHERE", "size": 130, "at": 16.3}]},
+  {"type": "square", "mid": 20.6, "dur": 0.8, "color": "acc", "z": 80},
+
+  {"type": "bg", "color": "paper", "at": 20.6, "until": 25.6},
+  {"type": "card", "media": "dolphin_b", "at": 20.7, "until": 25.6, "x": 140, "y": 200, "w": 760, "h": 640, "r": 20, "enter": "rise", "cap": "SELEBA · READING THE RECEIPT"},
+  {"type": "printer", "at": 20.6, "until": 25.6, "x": 1120, "y": 90, "w": 600, "title": "CHAIN · RECEIPT", "tearAt": 24.9,
+   "lines": [{"at": 21.0, "l": "TXN", "r": "0x7f3a…c91e"}, {"at": 21.25, "l": "FROM", "r": "TRh2k…9aQ1"},
+             {"at": 21.5, "l": "TO", "r": "TXq9b1…000F"}, {"at": 21.7, "rule": true},
+             {"at": 21.9, "l": "AMOUNT", "r": "40.00 USDT"}, {"at": 22.15, "l": "FEE", "r": "0.00"},
+             {"at": 22.35, "l": "MEMO", "r": "{for shawarma}"}, {"at": 22.55, "rule": true},
+             {"at": 22.8, "l": "TOTAL", "r": "$40.00", "big": true}, {"at": 23.2, "l": "* thank you for laundering *", "r": ""}]},
+  {"type": "blocks", "mid": 25.6, "dur": 0.9, "rows": 6, "color": "alt", "z": 80},
+
+  {"type": "bg", "color": "dark", "at": 25.6, "until": 30},
+  {"type": "coin", "at": 25.7, "until": 30, "x": 600, "y": 560, "size": 460, "symbol": "$", "back": "₮", "label": "USDT · TRC-20", "breakAt": 26.5, "turns": 3, "spinDur": 2.6, "sleeveText": "MINT · 0x7f3a"},
+  {"type": "dots", "at": 27.0, "until": 30, "from": 0, "to": 40, "prefix": "$", "right": 180, "y": 420, "cell": 34, "color": "acc", "label": "incoming", "labelColor": "acc", "lightDur": 0.7, "dur": 1.0}
+ ]
+}
