@@ -16,9 +16,9 @@
  },
  "words": "words.json",
  "media": {
-  "toilet_a": "/home/user/Cc/skills/seleba/assets/clips/host_toilet_a.mp4",
-  "toilet_b": "/home/user/Cc/skills/seleba/assets/clips/host_toilet_b.mp4",
-  "toilet_c": "/home/user/Cc/skills/seleba/assets/clips/host_toilet_c.mp4",
+  "toilet_a": "host:toilet_a",
+  "toilet_b": "host:toilet_b",
+  "toilet_c": "host:toilet_c",
   "av_chain": "../cartel/media/av_chain.jpg",
   "av_crybaby": "../cartel/media/av_crybaby.jpg",
   "av_devil": "../cartel/media/av_devil.jpg",

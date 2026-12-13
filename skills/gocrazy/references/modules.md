@@ -1,0 +1,61 @@
+# Модули GOCRAZY
+
+Каждый модуль — слой в `timeline.json`: `{"type": "...", "at": ..., "until": ..., "z": ..., ...параметры}`.
+Всё считается из времени кадра, поэтому рендер детерминирован и параллелится.
+Время везде: секунды или ссылка на слово (`"w:16"`, `"w:16e"`, `"w:16+0.3"`, см. `timeline.md`).
+Цвета: `ink` `paper` `acc` `alt` `dark` (из `theme`) или любой CSS-цвет.
+
+## Основа
+
+| Модуль | Что | Когда ставить | Параметры |
+|---|---|---|---|
+| `bg` | Заливка или футаж во весь кадр | Фон сцены, пауза на чистом футаже | `color`, `media`, `ken:[s0,s1]`, `dim`, `t0` |
+| `kinetic` | Строки текста выезжают из маски в момент слова | Ключевые слова голоса (правило 1) | `x,y,w,align,size,color,gap,stagger,exit,exitAt`, `lines:[{text,at,style,size,color,dx,mk}]` |
+| `counter` | Одометр: цифры прокручиваются | Деньги, суммы, проценты | `from,to,dur,ease,prefix,suffix,size,font('Anton'/'sans'),color,x/right,y/bottom,label,labelColor,commas,pad` |
+| `card` | Футаж/фото в рамке с подписью | Ведущая или улика внутри вёрстки | `media,x,y,w,h,r,enter('wipe'/'rise'/'scale'/'none'),t0,speed,ken,cap,capPos,capColor,shadow,border` |
+| `pill` | Плашка интерфейса с точкой | Статус, лейбл, «copied», «rent $0» | `text,x,y,bg,color,size,dot,dotColor` |
+
+Стили `kinetic`: `sans` (Inter Tight 800, капс) · `sans-lc` · `serif` (Instrument Serif italic) · `sweep` (курсив прорисовывается слева направо) · `giant` (Anton) · `outline` · `mono` (JetBrains Mono, капс) · `block` (цветной блок закрывает и открывает строку).
+Разметка внутри текста: `*курсив*` · `[маркер-плашка]` · `{акцент}` · `<<alt-цвет>>` · `_обводка_`.
+
+## UI и сюжет
+
+| Модуль | Что | Когда | Параметры |
+|---|---|---|---|
+| `iris` | Видео-капсула как слово в строке, раскрывается на весь кадр, потом сжимается в карточку | «Мой офис [видео] — туалет», ввести ведущую/место | `rows:[[{t,at,style}\|{media,at,w}]],size,y,expandAt,expandDur,shrinkAt,shrinkDur,shrinkTo:{x,y,w,h,r},t0` |
+| `toast` | Стопка уведомлений с пружиной | Пришли деньги, сообщение, алерт | `x,y,w,step`, `items:[{at,title,body,icon,iconBg,iconColor,time}]` |
+| `panel` | Тёмная карточка с рядами (кошелёк, профиль) | Данные объекта | `x,y,w,head,headR,title`, `rows:[{k,v,at,color,type}]` |
+| `browser` | Скринлайф: вставка/печать, курсор, клик, загрузка, камера | «Копирую адрес, вставляю, жму Enter» | `url,site,tab,h1,sub,text,pasteAt\|typeAt+typeDur,focusAt,clickAt,loadAt,loadDur,cursor:[[t,x,y]],cam:[[t,scale,ox%,oy%]],rows` |
+| `spread` | Колода фото разлетается в коллаж | «Нормальные люди…», много персонажей | `images,spreadAt,dur,cw,ch,targets:[[x,y,rot,scale]],seed` |
+
+## Приёмы из закладок 21st (batch 2)
+
+| Модуль | Источник | Что | Когда | Параметры |
+|---|---|---|---|---|
+| `zoom` | Zoom Through 48589 | Заголовок висит в воздухе, фото на разной глубине, камера пролетает сквозь них в кадр-героя | Открытие главы, «добро пожаловать в…» | `hero,photos[≤12],headline,size,color,flyAt,dur,t0` |
+| `aperture` | Aperture 48978 | Заголовок раскалывается пополам, между половинами окно растёт на весь кадр | Переход сквозь слово к ведущей/месту | `text,media,openAt,dur,size,color,winW,t0` |
+| `deal` | Card Deal 48237 | Карточки вылетают из нижних углов, раскручиваются и ложатся в сетку | «Вот улики», перечень фактов, кейсы | `cards:[{media,cap}\|{title,text,bg,color}],cols,step,flight,aspect,gap,tint,radius,maxW,headroom` |
+| `ring` | Halo Ring 47133 | Карточки собираются в 3D-кольцо, крутятся, камера ныряет внутрь | «Все связаны», сеть, толпа | `cards,R,cw,ch,spin,tilt,diveAt,diveDur` |
+| `printer` | Thermal Printer 46917 | Чек печатается построчно и отрывается | Транзакция, счёт, итог, выписка | `x,y,w,title,paper,tearAt`, `lines:[{at,l,r,big,rule}]` |
+| `coin` | Minted Coin 45656 | 3D-монета рвёт бумажную обёртку и крутится | Деньги, крипта, сделка | `x,y,size,symbol,back,label,color,breakAt,turns,spinDur,sleeve,sleeveText` |
+| `dots` | Dot Tiles 44768 | Число из точек 5×7, загорается точка за точкой и считает | Цифры «на табло», просмотры, суммы | `from,to,dur,delay,lightDur,prefix,suffix,x/right,y,cell,color,off,label,labelColor,commas` |
+
+## Переходы
+
+Ставятся по середине (`mid`): в этот момент кадр полностью закрыт, и сцены под ним меняются.
+
+| Модуль | Что | Параметры |
+|---|---|---|
+| `blocks` | Ряды блоков съезжаются с краёв и разъезжаются (Block Transition 36478) | `mid,dur,rows,color,stagger` |
+| `pixels` | Пиксельная проявка в случайном порядке (20033) | `mid,dur,cols,color,seed` |
+| `square` | Цветной квадрат растёт из точки и уезжает вверх | `mid,dur,color,x,y` |
+
+Жёсткая склейка в бит — просто конец одного слоя и начало другого в одно время.
+
+## Запрещено (Сергей)
+- Рамки съёмки, угловые метки, HUD по краям, таймкод, REC.
+- Зерно, шум, VHS, halftone поверх кадра.
+- Ведущую вырезать, обводить, сканировать. Только чистым кадром или целиком в карточке, капсуле, кольце.
+
+## Как добавить модуль
+`runtime/modulesN.js`: `S.mods.имя = (it, wrap) => ({ update(t, lt) {...} })`. Всё строится один раз в фабрике, в `update` только стили от времени. Картинки и кадры клипов: `S.setImg(img, S.src(name, lt, it))`. Подключи файл в `runtime/index.html` и опиши здесь.

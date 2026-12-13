@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""STUDIO — timeline.json -> 1440p30 master -> parts <= 95 MB.
+"""GOCRAZY — timeline.json -> 1440p30 master -> parts <= 95 MB.
 
-  studio.py voice JOB script.txt [--voice zlata] [--speed 1.0]   закадр (OmniVoice, голос zlata) + words.json
-  studio.py align AUDIO -o words.json [--start S --dur D]
-  studio.py prep JOB                      media -> frame sequences (cache/media)
-  studio.py stills JOB 1.5 4 9.2 ...      key frames + contact sheet (cache/stills/sheet.jpg)
-  studio.py render JOB [-o out.mp4] [--workers 4] [--fresh]
-  studio.py split FILE [--max-mb 95]
+  gocrazy.py voice JOB script.txt [--voice zlata] [--speed 1.0]   закадр (OmniVoice, голос zlata) + words.json
+  gocrazy.py align AUDIO -o words.json [--start S --dur D]
+  gocrazy.py prep JOB                      media -> frame sequences (cache/media)
+  gocrazy.py stills JOB 1.5 4 9.2 ...      key frames + contact sheet (cache/stills/sheet.jpg)
+  gocrazy.py render JOB [-o out.mp4] [--workers 4] [--fresh]
+  gocrazy.py split FILE [--max-mb 95]
 """
 import argparse, hashlib, json, math, os, shutil, subprocess, sys
 from pathlib import Path
@@ -30,6 +30,20 @@ def probe_dur(p):
     return float(out or 0)
 
 
+HOST = HERE / "assets" / "host"
+
+
+def resolve_src(job, src):
+    """'host:dolphin_a' -> assets/host/dolphin_a.mp4|.png ; otherwise path relative to the job dir."""
+    if src.startswith("host:"):
+        n = src[5:]
+        for ext in (".mp4", ".png", ".jpg"):
+            if (HOST / (n + ext)).exists():
+                return HOST / (n + ext)
+        sys.exit(f"no host clip {n} (see assets/host/host.json)")
+    return (job / src).resolve()
+
+
 def prep(job_dir):
     job, tl = load(job_dir)
     fps = tl.get("fps", 30)
@@ -38,7 +52,7 @@ def prep(job_dir):
     idx_p = job / "cache" / "media.json"
     idx = json.loads(idx_p.read_text()) if idx_p.exists() else {}
     for name, src in tl.get("media", {}).items():
-        sp = (job / src).resolve()
+        sp = resolve_src(job, src)
         if sp.suffix.lower() in VIDEO:
             d = cache / name
             stamp = f"{sp}:{sp.stat().st_mtime}:{fps}"
@@ -97,7 +111,7 @@ def render(job_dir, out=None, workers=4, fresh=False, max_mb=95):
     cmd = ["ffmpeg", "-v", "error", "-y", "-framerate", str(fps), "-i", str(frames / "%05d.jpg")]
     a = tl.get("audio")
     if a:
-        cmd += ["-ss", str(a.get("start", 0)), "-t", str(dur), "-i", str((job / a["src"]).resolve())]
+        cmd += ["-ss", str(a.get("start", 0)), "-t", str(dur), "-i", str(resolve_src(job, a["src"]))]
     cmd += ["-c:v", "libx264", "-preset", "slow", "-crf", str(tl.get("crf", 16)), "-pix_fmt", "yuv420p",
             "-force_key_frames", "expr:gte(t,n_forced*2)", "-r", str(fps)]
     if a:
