@@ -40,6 +40,39 @@
 | `coin` | Minted Coin 45656 | 3D-монета рвёт бумажную обёртку и крутится | Деньги, крипта, сделка | `x,y,size,symbol,back,label,color,breakAt,turns,spinDur,sleeve,sleeveText` |
 | `dots` | Dot Tiles 44768 | Число из точек 5×7, загорается точка за точкой и считает | Цифры «на табло», просмотры, суммы | `from,to,dur,delay,lightDur,prefix,suffix,x/right,y,cell,color,off,label,labelColor,commas` |
 
+## 3D-пропсы (`prop3d`, плагин props)
+
+Настоящие 3D-модели из библиотеки Сергея: 98 GLB, деньги, трава, таблетки, ретро, VHS, мебель, улица, тачки, здания, персонажи с анимациями. three.js рендерит их покадрово прямо в кадр, поверх или под любыми слоями. Фон прозрачный.
+
+```json
+{"type": "prop3d", "at": 5.0, "until": 10.0, "z": 20, "fov": 30, "exposure": 1.0,
+ "props": [{"id": "briefcase_money", "at": 5.2, "x": 960, "y": 640, "size": 1000, "rot": [18, -30, 0], "motion": "fly", "spin": 10},
+           {"id": "rita", "at": 15.2, "x": 860, "y": 640, "size": 760, "rot": [0, 200, 0], "clip": "Shoulder Bat Idle"}],
+ "rain": {"ids": ["banknote", "dollar_stack", "money_roll"], "count": 26, "size": [110, 230], "at": 6.6, "dur": 3.2, "spread": 1.8}}
+```
+
+- `x, y` — центр на кадре 1920×1080 (px). `size` — длинная сторона на экране (px); у персонажей (`clip` или `character: true`) это рост. `z` — глубина в px (+ ближе).
+- `rot: [x, y, z]` — базовый поворот в градусах. `spin` — вращение по Y (°/с).
+- `motion`:
+
+  | Значение | Что делает |
+  |---|---|
+  | `pop` | Выпрыгивает с пружиной |
+  | `drop` | Падает сверху с отскоком и кувырком |
+  | `fall` | Slow-mo падение сквозь кадр с кувырком |
+  | `spin` | Поворотный стол |
+  | `float` | Парит и покачивается |
+  | `fly` | Прилетает из глубины |
+  | `none` | Стоит на месте |
+
+- `dur` — длительность движения. `exitAt` + `exit`: `shrink` / `drop` / `fly` — уход.
+- `clip` — анимация персонажа по имени (список: `gocrazy.py props info <id>` → `anims`). `animSpeed` — скорость.
+- `part` — деталь кита (`concrete_kit` → `SM_ConcreteWall_4x4m_A`).
+- `rain` — дождь из пропсов: `ids`, `count`, `size: [min, max]`, `at`, `dur`, `spread`, `seed`.
+- Поиск моделей: `gocrazy.py props list деньги` · `--cat crime|retro|office|interior|asian|street|vehicles|environment|characters|weapons|fashion|props` · превью `~/props-kit/previews/<id>.jpg`. id не выдумывать.
+- Доктрина, правило 8: 3D-объект — метафора фразы, не украшение. Деньги — `dollar_stack`, `money_roll`, `briefcase_money`, `banknote`. Покупка — `cash_register`. Трава и таблетки — `weed_*`, `pill_*`. Ретро — VHS, камеры. 1–3 объекта на кадр, дождь — на панч.
+- Тяжёлые модели (`building_brutalist` 38 МБ, `huggy_withered` 37 МБ, `concrete_kit` 31 МБ) грузятся дольше. Фан-модели (Poppy Playtime, Cyberpunk, Стэн Ли) — только для своих роликов.
+
 ## Переходы
 
 Ставятся по середине (`mid`): в этот момент кадр полностью закрыт, и сцены под ним меняются.

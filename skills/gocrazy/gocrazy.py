@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """GOCRAZY — timeline.json -> 1440p30 master -> parts <= 95 MB.
 
+  gocrazy.py setup                        3D-кит пропсов (~/props-kit), проверка Playwright/ffmpeg
+  gocrazy.py props list деньги | info ID  поиск 3D-пропсов (каталог props kit)
   gocrazy.py voice JOB script.txt [--voice zlata] [--speed 1.0]   закадр (OmniVoice, голос zlata) + words.json
   gocrazy.py align AUDIO -o words.json [--start S --dur D]
   gocrazy.py prep JOB                      media -> frame sequences (cache/media)
@@ -141,6 +143,27 @@ def split(f, max_mb=95):
     return parts
 
 
+KIT = Path(os.environ.get("PROPS_KIT", Path.home() / "props-kit"))
+KIT_REPO = "https://github.com/unrllq/cc"
+
+
+def setup():
+    if not (KIT / "catalog.json").exists():
+        print("cloning props kit (unrllq/cc#props, ~420 MB) ->", KIT)
+        sh(["git", "clone", "-q", "--depth", "1", "--branch", "props", KIT_REPO, str(KIT)])
+    n = len(json.loads((KIT / "catalog.json").read_text())["props"])
+    print(f"props kit: {n} models at {KIT}")
+    sh(["node", "-e", "require('playwright');console.log('playwright ok')"])
+    sh(["ffmpeg", "-v", "error", "-version"], stdout=subprocess.DEVNULL)
+    print("ffmpeg ok\nOmniVoice:", "ok" if OV_PY.exists() else "installs on first `voice`")
+
+
+def props(args):
+    if not (KIT / "catalog.json").exists():
+        setup()
+    sh([sys.executable, str(KIT / "tools" / "props.py"), *args])
+
+
 DEFAULT_VOICE = "zlata"   # закадр STUDIO по умолчанию (скилл voice-clone)
 OV_PY = Path.home() / "ov" / "bin" / "python"
 
@@ -206,6 +229,8 @@ def main():
     a = sp.add_parser("align"); a.add_argument("audio"); a.add_argument("-o", required=True)
     a.add_argument("--lang", default="ru"); a.add_argument("--model", default="small")
     a.add_argument("--start", type=float, default=0); a.add_argument("--dur", type=float)
+    sp.add_parser("setup")
+    pr = sp.add_parser("props"); pr.add_argument("args", nargs=argparse.REMAINDER)
     v = sp.add_parser("voice"); v.add_argument("job"); v.add_argument("script")
     v.add_argument("--voice", default=DEFAULT_VOICE, help="zlata (default) | lizie | adriana | serhii | file:path.wav")
     v.add_argument("--speed", type=float); v.add_argument("--lang", default="ru")
@@ -221,6 +246,10 @@ def main():
         w = align(g.audio, g.lang, g.model, g.start, g.dur)
         Path(g.o).write_text(json.dumps(w, ensure_ascii=False, indent=0))
         print(len(w), "words")
+    elif g.cmd == "setup":
+        setup()
+    elif g.cmd == "props":
+        props(g.args)
     elif g.cmd == "voice":
         voice(g.job, g.script, g.voice, g.speed, g.lang)
     elif g.cmd == "prep":

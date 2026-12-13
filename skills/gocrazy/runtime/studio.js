@@ -97,6 +97,7 @@
       const inst = f(it, wrap) || {};
       S.inst.push({ it, wrap, inst, on: false });
     });
+    await Promise.all(S.inst.map(o => o.inst.ready).filter(Boolean));
     S.ready = true;
     return items.length;
   };
