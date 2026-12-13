@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """STUDIO — timeline.json -> 1440p30 master -> parts <= 95 MB.
 
+  studio.py voice JOB script.txt [--voice zlata] [--speed 1.0]   закадр (OmniVoice, голос zlata) + words.json
   studio.py align AUDIO -o words.json [--start S --dur D]
   studio.py prep JOB                      media -> frame sequences (cache/media)
   studio.py stills JOB 1.5 4 9.2 ...      key frames + contact sheet (cache/stills/sheet.jpg)
@@ -126,12 +127,74 @@ def split(f, max_mb=95):
     return parts
 
 
+DEFAULT_VOICE = "zlata"   # закадр STUDIO по умолчанию (скилл voice-clone)
+OV_PY = Path.home() / "ov" / "bin" / "python"
+
+
+def voice_clone_dir():
+    for root in [Path.home() / ".claude", Path("/root/.claude"), Path("/")]:
+        for p in root.rglob("voice-clone/scripts/clone.py") if root != Path("/") else []:
+            return p.parent.parent
+    out = subprocess.run("find / -path '*/voice-clone/scripts/clone.py' -not -path '/proc/*' 2>/dev/null | head -1",
+                         shell=True, capture_output=True, text=True).stdout.strip()
+    if not out:
+        sys.exit("voice-clone skill not found")
+    return Path(out).parent.parent
+
+
+def ensure_ov():
+    if OV_PY.exists():
+        return
+    print("installing OmniVoice (~2 min, once per session)")
+    sh([sys.executable, "-m", "venv", str(OV_PY.parent.parent)])
+    pip = str(OV_PY.parent / "pip")
+    sh([pip, "install", "-q", "torch", "torchaudio", "--index-url", "https://download.pytorch.org/whl/cpu"])
+    sh([pip, "install", "-q", "omnivoice==0.2.1", "soundfile", "librosa"])
+
+
+def voice(job_dir, script, name=DEFAULT_VOICE, speed=None, lang="ru"):
+    """Script (with [excited]/[slow]/[whisper]... tags) -> JOB/voice.wav -> JOB/words.json, wired into timeline.json."""
+    job = Path(job_dir).resolve(); job.mkdir(parents=True, exist_ok=True)
+    out = job / "voice.wav"
+    if name.startswith("file:"):                      # Sergey's own recording
+        sh(["ffmpeg", "-v", "error", "-y", "-i", str(Path(name[5:]).resolve()), "-ac", "1", "-ar", "48000", str(out)])
+    else:
+        ensure_ov()
+        vc = voice_clone_dir()
+        cmd = [str(OV_PY), "-I", str(vc / "scripts" / "clone.py"), "--voice", name, "--text-file", str(Path(script).resolve()), "--out", str(out)]
+        if speed: cmd += ["--speed", str(speed)]
+        env = dict(os.environ, HF_HUB_DISABLE_XET="1")
+        sh(cmd, env=env)
+    # loudness to -14 LUFS for the master
+    tmp = job / "voice.norm.wav"
+    sh(["ffmpeg", "-v", "error", "-y", "-i", str(out), "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", str(tmp)])
+    tmp.replace(out)
+    sys.path.insert(0, str(HERE / "tools"))
+    from align import align
+    words = align(str(out), lang)
+    (job / "words.json").write_text(json.dumps(words, ensure_ascii=False, indent=0))
+    dur = probe_dur(out)
+    tp = job / "timeline.json"
+    tl = json.loads(tp.read_text()) if tp.exists() else {"name": job.name, "fps": 30, "items": []}
+    tl["audio"] = {"src": "voice.wav", "start": 0}
+    tl["words"] = "words.json"
+    tl["duration"] = round(dur + 0.6, 2)
+    tp.write_text(json.dumps(tl, ensure_ascii=False, indent=1))
+    print(f"voice {name}: {dur:.1f}s, {len(words)} words -> {out}")
+    for i, w in enumerate(words):
+        print(f"{i}:{w['w']}@{w['t0']}", end="  ")
+    print()
+
+
 def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
     a = sp.add_parser("align"); a.add_argument("audio"); a.add_argument("-o", required=True)
     a.add_argument("--lang", default="ru"); a.add_argument("--model", default="small")
     a.add_argument("--start", type=float, default=0); a.add_argument("--dur", type=float)
+    v = sp.add_parser("voice"); v.add_argument("job"); v.add_argument("script")
+    v.add_argument("--voice", default=DEFAULT_VOICE, help="zlata (default) | lizie | adriana | serhii | file:path.wav")
+    v.add_argument("--speed", type=float); v.add_argument("--lang", default="ru")
     p = sp.add_parser("prep"); p.add_argument("job")
     s = sp.add_parser("stills"); s.add_argument("job"); s.add_argument("times", nargs="+", type=float)
     r = sp.add_parser("render"); r.add_argument("job"); r.add_argument("-o"); r.add_argument("--workers", type=int, default=4)
@@ -144,6 +207,8 @@ def main():
         w = align(g.audio, g.lang, g.model, g.start, g.dur)
         Path(g.o).write_text(json.dumps(w, ensure_ascii=False, indent=0))
         print(len(w), "words")
+    elif g.cmd == "voice":
+        voice(g.job, g.script, g.voice, g.speed, g.lang)
     elif g.cmd == "prep":
         prep(g.job)
     elif g.cmd == "stills":
