@@ -5,6 +5,8 @@
   gocrazy.py props list деньги | info ID  поиск 3D-пропсов (каталог props kit)
   gocrazy.py voice JOB script.txt [--voice zlata] [--speed 1.0]   закадр (OmniVoice, голос zlata) + words.json
   gocrazy.py align AUDIO -o words.json [--start S --dur D]
+  gocrazy.py music JOB [--mood investigation] [--prompt "..."] [--bpm 95] [--seed 7]   трек ACE-Step под длину ролика
+  gocrazy.py sfx list | build | mix JOB    библиотека саунд-дизайна, микс голос+музыка+SFX (cache/mix.wav)
   gocrazy.py prep JOB                      media -> frame sequences (cache/media)
   gocrazy.py stills JOB 1.5 4 9.2 ...      key frames + contact sheet (cache/stills/sheet.jpg)
   gocrazy.py render JOB [-o out.mp4] [--workers 4] [--fresh]
@@ -91,7 +93,9 @@ def stills(job_dir, times, workers=4):
 
 
 def tl_hash(job, tl):
-    h = hashlib.sha1(json.dumps(tl, sort_keys=True).encode())
+    vis = {k: v for k, v in tl.items() if k not in ("music", "sfx")}   # sound changes don't re-render frames
+    vis["items"] = [{k: v for k, v in i.items() if k != "sfx"} for i in tl.get("items", [])]
+    h = hashlib.sha1(json.dumps(vis, sort_keys=True).encode())
     for f in sorted((HERE / "runtime").glob("*.*")):
         h.update(f.read_bytes())
     return h.hexdigest()
@@ -111,19 +115,74 @@ def render(job_dir, out=None, workers=4, fresh=False, max_mb=95):
     node(job, "--frames", "--workers", str(workers))
     out = Path(out or job / (tl.get("name", "studio") + ".mp4")).resolve()
     cmd = ["ffmpeg", "-v", "error", "-y", "-framerate", str(fps), "-i", str(frames / "%05d.jpg")]
-    a = tl.get("audio")
-    if a:
-        cmd += ["-ss", str(a.get("start", 0)), "-t", str(dur), "-i", str(resolve_src(job, a["src"]))]
+    a = None
+    if tl.get("audio") or tl.get("music") or tl.get("sfx", "auto") != "off":
+        mixf, ev = sound(job, tl)
+        a = {"start": 0}
+        cmd += ["-t", str(dur), "-i", str(mixf)]
     cmd += ["-c:v", "libx264", "-preset", "slow", "-crf", str(tl.get("crf", 16)), "-pix_fmt", "yuv420p",
             "-force_key_frames", "expr:gte(t,n_forced*2)", "-r", str(fps)]
     if a:
-        cmd += ["-c:a", "aac", "-b:a", "256k", "-af", f"afade=t=out:st={dur - 0.25}:d=0.25", "-shortest"]
+        cmd += ["-c:a", "aac", "-b:a", "256k", "-shortest"]
     cmd += ["-movflags", "+faststart", str(out)]
     sh(cmd)
     mb = out.stat().st_size / 1e6
     print(f"{out}  {mb:.1f} MB  {probe_dur(out):.2f}s")
     parts = split(out, max_mb) if mb > max_mb else [out]
     return out, parts
+
+
+def sound(job, tl):
+    """voice + music (ducked) + auto/explicit SFX -> cache/mix.wav at -14 LUFS"""
+    sys.path.insert(0, str(HERE / "tools"))
+    import audio
+    out = job / "cache" / "mix.wav"; out.parent.mkdir(parents=True, exist_ok=True)
+    out, ev = audio.mix(job, tl, resolve_src, out)
+    print(f"mix: {len(ev)} sfx" + (", music" if tl.get("music") else "") + f" -> {out}")
+    return out, ev
+
+
+MOODS = {   # style captions for ACE-Step: genre/instruments/mood only, never artist names
+    "investigation": ("dark investigative documentary score, pulsing analog synth bass, ticking percussion, tense, minimal, cinematic, instrumental", 95),
+    "tension":       ("suspense thriller underscore, low drones, heartbeat kick, dissonant strings, slow build, instrumental", 80),
+    "money":         ("confident dark trap beat, deep 808 bass, crisp hi-hats, luxury synth pads, swagger, instrumental", 140),
+    "hype":          ("aggressive phonk, distorted 808, cowbell melody, fast hi-hats, energetic, instrumental", 150),
+    "luxury":        ("deep house, smooth bassline, airy pads, sophisticated night drive, instrumental", 120),
+    "chill":         ("lofi chillhop, warm rhodes, soft dusty drums, relaxed, instrumental", 85),
+    "epic":          ("cinematic hybrid trailer music, big drums, brass hits, rising strings, instrumental", 100),
+    "funny":         ("quirky playful pizzicato, light percussion, comedic, bouncy, instrumental", 110),
+}
+
+
+def music_gen_dir():
+    out = subprocess.run("find / -path '*/music-gen/scripts/gen.py' -not -path '/proc/*' 2>/dev/null | head -1",
+                         shell=True, capture_output=True, text=True).stdout.strip()
+    if not out:
+        sys.exit("music-gen skill not found (plugin music-gen)")
+    return Path(out).parent.parent
+
+
+def music(job_dir, mood="investigation", prompt=None, bpm=None, seed=-1, dur=None, gain=-17, out_name="music.wav"):
+    """ACE-Step instrumental bed, length = video, wired into timeline.json as ducked music."""
+    job = Path(job_dir).resolve()
+    tp = job / "timeline.json"
+    tl = json.loads(tp.read_text()) if tp.exists() else {}
+    mg = music_gen_dir()
+    ace = Path.home() / "ace" / "bin" / "python"
+    if not ace.exists():
+        sh(["bash", str(mg / "scripts" / "setup.sh")])
+    cap, mbpm = MOODS.get(mood, MOODS["investigation"])
+    cap = prompt or cap
+    d = dur or min(600, (tl.get("duration") or 60) + 2)
+    out = job / out_name
+    cmd = [str(ace), "-I", str(mg / "scripts" / "gen.py"), "--prompt", cap, "--duration", str(round(d, 1)),
+           "--bpm", str(bpm or mbpm), "--seed", str(seed), "--out", str(out)]
+    print(f"music: {mood} {d:.0f}s (~{d * 3 / 60 + 0.5:.0f} min on CPU)")
+    sh(cmd, env=dict(os.environ, HF_HUB_DISABLE_XET="1"), cwd=str(Path.home()))
+    if tp.exists():
+        tl["music"] = {"src": out_name, "gain": gain, "duck": 0.65, "fadeIn": 1.5, "fadeOut": 2.5}
+        tp.write_text(json.dumps(tl, ensure_ascii=False, indent=1))
+    print("->", out)
 
 
 def split(f, max_mb=95):
@@ -234,6 +293,10 @@ def main():
     v = sp.add_parser("voice"); v.add_argument("job"); v.add_argument("script")
     v.add_argument("--voice", default=DEFAULT_VOICE, help="zlata (default) | lizie | adriana | serhii | file:path.wav")
     v.add_argument("--speed", type=float); v.add_argument("--lang", default="ru")
+    m = sp.add_parser("music"); m.add_argument("job"); m.add_argument("--mood", default="investigation", help=",".join(MOODS))
+    m.add_argument("--prompt"); m.add_argument("--bpm", type=int); m.add_argument("--seed", type=int, default=-1)
+    m.add_argument("--dur", type=float); m.add_argument("--gain", type=float, default=-17); m.add_argument("--name", default="music.wav")
+    fx = sp.add_parser("sfx"); fx.add_argument("action", choices=["list", "build", "mix"]); fx.add_argument("job", nargs="?")
     p = sp.add_parser("prep"); p.add_argument("job")
     s = sp.add_parser("stills"); s.add_argument("job"); s.add_argument("times", nargs="+", type=float)
     r = sp.add_parser("render"); r.add_argument("job"); r.add_argument("-o"); r.add_argument("--workers", type=int, default=4)
@@ -252,6 +315,20 @@ def main():
         props(g.args)
     elif g.cmd == "voice":
         voice(g.job, g.script, g.voice, g.speed, g.lang)
+    elif g.cmd == "music":
+        music(g.job, g.mood, g.prompt, g.bpm, g.seed, g.dur, g.gain, g.name)
+    elif g.cmd == "sfx":
+        sys.path.insert(0, str(HERE / "tools"))
+        import sfx as K
+        if g.action == "list":
+            print(" ".join(K.SOUNDS))
+        elif g.action == "build":
+            print(K.build())
+        else:
+            job, tl = load(g.job)
+            out, ev = sound(job, tl)
+            for t, n, gg in ev:
+                print(f"{t:7.2f}  {n:12s} {gg:+d} dB")
     elif g.cmd == "prep":
         prep(g.job)
     elif g.cmd == "stills":
