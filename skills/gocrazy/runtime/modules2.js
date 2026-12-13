@@ -173,6 +173,10 @@
       padding: '28px 34px 40px', boxShadow: '0 20px 40px -20px rgba(0,0,0,.35)',
       clipPath: 'polygon(0 0,100% 0,100% calc(100% - 12px),' + Array.from({ length: 29 }, (_, i) => `${100 - (i + 1) * 100 / 29}% ${i % 2 ? 'calc(100% - 12px)' : '100%'}`).join(',') + ')' });
     clip.appendChild(paper); w.appendChild(clip); w.appendChild(body);
+    if (it.scale && it.scale !== 1) {   // scale the whole printer around its anchor (x, y)
+      body.style.transformOrigin = '40px 0'; body.style.transform = `scale(${it.scale})`;
+      clip.style.transformOrigin = '0 -104px'; clip.style.transform = `scale(${it.scale})`;
+    }
     const L = it.lines.map(l => {
       let e;
       if (l.rule) e = h('div', '', { borderTop: '2px dashed #bbb', margin: '14px 0' });

@@ -36,7 +36,7 @@
 | `aperture` | Aperture 48978 | Заголовок раскалывается пополам, между половинами окно растёт на весь кадр | Переход сквозь слово к ведущей/месту | `text,media,openAt,dur,size,color,winW,t0` |
 | `deal` | Card Deal 48237 | Карточки вылетают из нижних углов, раскручиваются и ложатся в сетку | «Вот улики», перечень фактов, кейсы | `cards:[{media,cap}\|{title,text,bg,color}],cols,step,flight,aspect,gap,tint,radius,maxW,headroom` |
 | `ring` | Halo Ring 47133 | Карточки собираются в 3D-кольцо, крутятся, камера ныряет внутрь | «Все связаны», сеть, толпа | `cards,R,cw,ch,spin,tilt,diveAt,diveDur` |
-| `printer` | Thermal Printer 46917 | Чек печатается построчно и отрывается | Транзакция, счёт, итог, выписка | `x,y,w,title,paper,tearAt`, `lines:[{at,l,r,big,rule}]` |
+| `printer` | Thermal Printer 46917 | Чек печатается построчно и отрывается | Транзакция, счёт, итог, выписка | `x,y,w,scale,title,paper,tearAt`, `lines:[{at,l,r,big,rule}]` |
 | `coin` | Minted Coin 45656 | 3D-монета рвёт бумажную обёртку и крутится | Деньги, крипта, сделка | `x,y,size,symbol,back,label,color,breakAt,turns,spinDur,sleeve,sleeveText` |
 | `dots` | Dot Tiles 44768 | Число из точек 5×7, загорается точка за точкой и считает | Цифры «на табло», просмотры, суммы | `from,to,dur,delay,lightDur,prefix,suffix,x/right,y,cell,color,off,label,labelColor,commas` |
 
