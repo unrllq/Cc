@@ -1,0 +1,8 @@
+{
+  "name": "gocrazy",
+  "displayName": "GOCRAZY — long-form video engine",
+  "description": "Topic or script -> voiceover (zlata, voice-clone) -> word-level timing -> storyboard by the visual doctrine (kinetic word typography, footage + graphics collage, UI as language, 3D props, motivated transitions) -> 1440p30 master -> parts <= 95 MB. Host: Seleba.",
+  "author": { "name": "Serhii (UNRL)" },
+  "homepage": "https://github.com/unrllq/cc/tree/gocrazy",
+  "keywords": ["video", "motion", "youtube", "kinetic-typography", "three.js", "seleba"]
+}

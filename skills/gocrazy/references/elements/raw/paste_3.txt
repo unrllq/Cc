@@ -1,0 +1,4239 @@
+You are given a task to integrate an existing React component in the codebase
+
+The codebase should support:
+- shadcn project structure  
+- Tailwind CSS
+- Typescript
+
+If it doesn't, provide instructions on how to setup project via shadcn CLI, install Tailwind or Typescript.
+
+Determine the default path for components and styles. 
+If default path for components is not /components/ui, provide instructions on why it's important to create this folder
+Copy-paste this component to /components/ui folder:
+```tsx
+frosted-folder-lookbook.tsx
+"use client"
+
+import * as React from "react"
+
+/* Frosted Folder Lookbook: a translucent plastic document folder on a dark table. It turns
+   toward the pointer, a sheen crosses the plastic and the clips catch the light. Hovering
+   lifts the prints inside. Opening it pulls the binder clip off, swings the cover round its
+   spine until it lands, and slides the prints out over the table; closing puts it all back. */
+
+export type FolderSheet = {
+  /** Portrait photo, about 3:4. */
+  image: string
+  alt?: string
+  /** Small caps label, e.g. "Look 01". */
+  code?: string
+  title: string
+  detail?: string
+}
+
+export type FrostedFolderLookbookProps = {
+  /** Cover title, set in spaced capitals. */
+  title?: string
+  subtitle?: string
+  /** Third cover line, e.g. a place and a year. */
+  line?: string
+  /** Small line at the bottom-left of the cover. */
+  footer?: string
+  /** Liquid chrome wordmark at the bottom-right of the cover. Keep it short. */
+  wordmark?: string
+  /** The sheets inside; the first four are used. */
+  sheets?: FolderSheet[]
+  openLabel?: string
+  closeLabel?: string
+  /** Plastic colour. */
+  tint?: string
+  /** Sheet paper colour. */
+  paper?: string
+  /** Stage colour. */
+  background?: string
+  defaultOpen?: boolean
+  onOpenChange?: (open: boolean) => void
+  height?: string
+  className?: string
+}
+
+const SITE = "https://kedhar-components.pages.dev/frosted-folder-lookbook/"
+
+const DEFAULT_SHEETS: FolderSheet[] = [
+  { image: SITE + "look-1.webp", alt: "Model in an oversized slate shell jacket", code: "Look 01", title: "Shell Jacket", detail: "Slate ripstop" },
+  { image: SITE + "look-2.webp", alt: "Model seated in a pale blue knit and wide trousers", code: "Look 02", title: "Ice Knit", detail: "Brushed merino" },
+  { image: SITE + "look-3.webp", alt: "Black cargo trousers with straps, mid stride", code: "Look 03", title: "Strap Cargo", detail: "Matte nylon" },
+  { image: SITE + "look-4.webp", alt: "Model in a long translucent teal raincoat", code: "Look 04", title: "Rain Coat", detail: "Frosted teal" },
+]
+
+// #region geometry
+/* Pure layout and motion maths: no DOM. The scene is a flat lay seen from above, so nothing "falls":
+   things slide on the table, swing on the spine and settle on springs. step() advances the springs,
+   pose() turns their state into positions. */
+const ASPECT = 0.75
+const SPINE = 0.07
+const HINT_H = 26
+const PRINT_RATIO = 1.36
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
+
+/* Blank pages that stay in the folder: centre offset, size (fractions of the folder) and angle. */
+const PAPER = [
+  { dx: 0.05, dy: -0.04, w: 0.9, h: 0.955, r: -1.6 },
+  { dx: 0.062, dy: 0.004, w: 0.94, h: 0.93, r: 1.1 },
+  { dx: 0.055, dy: 0.036, w: 0.86, h: 0.96, r: -0.5 },
+]
+/* The prints on top of them: sideways offset (of the folder width) and angle of each in the stack. */
+const STACK = [
+  { dx: -0.02, r: -2.2 },
+  { dx: 0.025, r: 1.4 },
+  { dx: -0.01, r: -0.8 },
+  { dx: 0.015, r: 0.6 },
+]
+const SPREAD_R = [-3, 1.6, -1.4, 2.8]
+
+function layoutFor(W: number, H: number, n: number) {
+  const compact = W < 700
+  const g = compact ? 16 : W < 1100 ? 40 : 56
+  const vp = compact ? 18 : 28
+  // the folder sits midway between the top of the stage and the hint under it
+  const cy = (H - vp - HINT_H) / 2
+  const areaH = cy * 2 - vp * 2
+  // wide stages fit the open spread and the set-aside clip beside it; on phones the opened cover hangs off the left edge
+  const fh = Math.max(120, Math.round(compact ? Math.min(areaH / 1.14, (W - g * 2) / 1.1 / ASPECT) : Math.min(areaH / 1.3, H * 0.66, (W / 2 - g) / 1.23 / ASPECT)))
+  const fw = Math.round(fh * ASPECT)
+  const closed = { x: W / 2 - fw / 2, y: cy - fh / 2 }
+  // prints keep one size, in the folder and on the table
+  const cols = compact ? 2 : Math.max(1, n)
+  const rows = Math.ceil(Math.max(1, n) / cols)
+  const gap = Math.max(12, Math.round(fw * 0.06))
+  // a turned print is wider than its box: keep the turned corners inside the gutter too
+  const turn = Math.sin(((compact ? 1.5 : 3) * Math.PI) / 180) * (PRINT_RATIO / 2)
+  const pw = Math.floor(Math.min((W - g * 2 - gap * (cols - 1)) / (cols + turn * 2), fw * 0.66, compact ? (fh * 1.1 - gap * (rows - 1)) / rows / PRINT_RATIO : fw))
+  const ph = Math.round(pw * PRINT_RATIO)
+  const cards = []
+  for (let i = 0; i < n; i++) {
+    const c = i % cols
+    const r = Math.floor(i / cols)
+    const inRow = Math.min(cols, n - r * cols)
+    cards.push({
+      x: W / 2 + (c - (inRow - 1) / 2) * (pw + gap),
+      y: cy + (r - (rows - 1) / 2) * (ph + gap),
+      r: compact ? SPREAD_R[i % 4] * 0.5 : SPREAD_R[i % 4],
+    })
+  }
+  // binder clip: where its jaw sits on the folder edge, and where it comes to rest on the table once pulled off
+  const bcW = fw * (compact ? 0.24 : 0.27)
+  const jaw = { x: closed.x + fw - (bcW * 8) / 120, y: closed.y + fh * 0.415 }
+  const hintTop = H - vp - HINT_H
+  const rest = compact
+    ? { x: W / 2 + fw * 0.3, y: closed.y + fh + (hintTop - closed.y - fh) * 0.52, r: -16 }
+    : { x: jaw.x + fw * 0.43 + bcW * 0.92, y: closed.y + fh * 0.97, r: 18 }
+  const via = compact ? { x: jaw.x + bcW * 0.55, y: jaw.y + (rest.y - jaw.y) * 0.35 } : { x: jaw.x + (rest.x - jaw.x) * 0.85, y: jaw.y }
+  return { W, H, compact, g, vp, cy, fw, fh, closed, pw, ph, gap, cards, n, bcW, jaw, rest, via }
+}
+
+type Layout = ReturnType<typeof layoutFor>
+type Motion = { cover: number; vc: number; clip: number; vk: number; prints: number[]; vp: number[] }
+
+function restState(n: number, open: boolean): Motion {
+  const v = open ? 1 : 0
+  return { cover: v, vc: 0, clip: v, vk: 0, prints: Array.from({ length: n }, () => v), vp: Array.from({ length: n }, () => 0) }
+}
+
+/* Advance the springs by ms. Order comes from conditions, not from a clock:
+   opening: the clip comes off, then the cover swings and lands, then prints leave from the top of the stack;
+   closing: prints go home from the bottom of the stack, then the cover swings shut, then the clip goes back on.
+   Returns true once everything is at rest. */
+function step(S: Motion, open: boolean, ms: number) {
+  const n = S.prints.length
+  let left = Math.min(ms, 100) / 1000
+  while (left > 1e-6) {
+    const dt = Math.min(left, 0.008)
+    left -= dt
+    // clip: critically damped slide
+    const clipTo = open || S.cover > 0.02 ? 1 : 0
+    S.vk += ((clipTo - S.clip) * 110 - S.vk * 19) * dt
+    S.clip += S.vk * dt
+    // cover: swings on the spine toward a point just past the table, so it lands with speed and bounces once or twice
+    let home = true
+    for (let i = 0; i < n; i++) if (S.prints[i] > 0.06) home = false
+    const coverTo = open ? (S.clip > 0.4 || S.cover > 0.001 ? 1.07 : -0.07) : home ? -0.07 : 1.07
+    S.vc += ((coverTo - S.cover) * 22 - S.vc * 5.4) * dt
+    S.cover += S.vc * dt
+    if (S.cover > 1) {
+      S.cover = 1
+      S.vc = S.vc > 0.3 ? -S.vc * 0.3 : 0
+    } else if (S.cover < 0) {
+      S.cover = 0
+      S.vc = S.vc < -0.3 ? -S.vc * 0.24 : 0
+    }
+    // prints: each waits for its neighbour to get going, then slides out on a slightly springy pull
+    for (let i = 0; i < n; i++) {
+      const p = S.prints[i]
+      const to = open
+        ? (S.cover > 0.56 && (i === n - 1 || S.prints[i + 1] > 0.2)) || p > 0.02
+          ? 1
+          : 0
+        : i === 0 || S.prints[i - 1] < 0.8 || p < 0.98
+          ? 0
+          : 1
+      S.vp[i] += ((to - p) * 90 - S.vp[i] * 15.5) * dt
+      S.prints[i] = p + S.vp[i] * dt
+    }
+  }
+  const goal = open ? 1 : 0
+  let still = Math.abs(S.clip - goal) < 0.002 && Math.abs(S.vk) < 0.02 && S.cover === goal && S.vc === 0
+  for (let i = 0; i < n; i++) if (Math.abs(S.prints[i] - goal) > 0.002 || Math.abs(S.vp[i]) > 0.02) still = false
+  if (still) {
+    S.clip = goal
+    S.vk = 0
+    for (let i = 0; i < n; i++) {
+      S.prints[i] = goal
+      S.vp[i] = 0
+    }
+  }
+  return still
+}
+
+/* lift: 0..1, how far a hover has raised the prints inside the closed folder. */
+function pose(L: Layout, S: Motion, lift: number) {
+  const angle = clamp01(S.cover) * 180
+  const cos = Math.cos((angle * Math.PI) / 180)
+  // the camera keeps the whole folder centred as the cover unfolds to the left; on phones the back cover stays put
+  const leftEdge = L.compact ? 0 : Math.min(0, SPINE * L.fw + (1 - SPINE) * L.fw * cos)
+  const bx = L.W / 2 - (leftEdge + L.fw) / 2
+  const by = L.closed.y
+  const prints = []
+  for (let i = 0; i < L.n; i++) {
+    const k = STACK[i % 4]
+    const p = S.prints[i]
+    const pc = clamp01(p)
+    const hx = bx + L.fw * (0.535 + k.dx)
+    const hy = by + L.fh * (0.04 + i * 0.012) + L.ph / 2 - lift * (1 - clamp01(S.cover * 6)) * (0.06 + 0.012 * i) * L.fh
+    const c = L.cards[i]
+    // a sliding print swings a little against its direction of travel and straightens as it stops
+    const swing = Math.max(-5, Math.min(5, S.vp[i] * 1.5)) * (c.x < hx ? 1 : -1)
+    prints.push({
+      x: hx + (c.x - hx) * p,
+      y: hy + (c.y - hy) * p,
+      r: k.r + (c.r - k.r) * p + swing * Math.sin(pc * Math.PI),
+      p,
+    })
+  }
+  // clip: along a curve from the jaw position to its resting place, turning as it goes
+  const u = Math.max(0, Math.min(1.02, S.clip))
+  const jx = (1 - u) * (1 - u) * L.jaw.x + 2 * (1 - u) * u * L.via.x + u * u * L.rest.x
+  const jy = (1 - u) * (1 - u) * L.jaw.y + 2 * (1 - u) * u * L.via.y + u * u * L.rest.y
+  return {
+    bx,
+    by,
+    angle,
+    // the cover is edge-on at 90deg: its printed face and the print order change there, where neither shows
+    front: angle < 90,
+    // glare as the plastic swings through the light
+    flash: Math.sin((angle * Math.PI) / 180) * 0.2,
+    clip: { x: jx, y: jy, r: L.rest.r * u },
+    prints,
+  }
+}
+// #endregion
+
+const NOISE =
+  "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>\")"
+
+const CSS =
+  ".ffl-root{position:relative;overflow:hidden;width:100%;background:var(--ffl-bg);color:#dff3f6;font-family:ui-sans-serif,system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;isolation:isolate}" +
+  ".ffl-root img{max-width:none}" +
+  ".ffl-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(52% 46% at 50% 47%,color-mix(in srgb,var(--ffl-tint) 13%,transparent),transparent 72%)}" +
+  ".ffl-rig{position:absolute;inset:0;perspective:1900px}" +
+  ".ffl-shell{position:absolute;left:0;top:0;perspective:2600px;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
+  ".ffl-back{position:absolute;inset:0;z-index:1;border-radius:3px 11px 11px 3px;background:linear-gradient(180deg,color-mix(in srgb,var(--ffl-tint) 46%,#06222b),#082a35 34%,#061d27 70%,color-mix(in srgb,var(--ffl-tint) 52%,#06222b));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ffl-tint) 46%,transparent),0 40px 80px -30px rgba(0,0,0,.8)}" +
+  ".ffl-tab{position:absolute;z-index:1;left:100%;top:52%;width:3.6%;height:25%;margin-left:-1px;border-radius:0 7px 7px 0;background:linear-gradient(180deg,color-mix(in srgb,var(--ffl-tint) 62%,#06222b),color-mix(in srgb,var(--ffl-tint) 36%,#06222b));box-shadow:inset -1px 0 0 color-mix(in srgb,var(--ffl-tint) 70%,#fff)}" +
+  ".ffl-paper{position:absolute;z-index:1;border-radius:2px;background:linear-gradient(180deg,#e2ebef,#d3dfe5);box-shadow:0 0 0 1px rgba(10,40,50,.12),0 6px 16px -8px rgba(0,0,0,.5)}" +
+  ".ffl-ruled:after{content:'';position:absolute;inset:9% 11% 12%;background:repeating-linear-gradient(180deg,transparent 0 3.2%,rgba(30,70,84,.11) 3.2% 3.5%)}" +
+  ".ffl-sheet{position:absolute;left:0;top:0;z-index:2}" +
+  ".ffl-in{position:absolute;inset:0;display:flex;flex-direction:column;padding:var(--ffl-m);background:var(--ffl-paper);border-radius:2px;box-shadow:0 0 0 1px rgba(10,40,50,.16),0 10px 24px -10px rgba(0,0,0,.62);transition:transform .38s cubic-bezier(.2,.8,.2,1),box-shadow .38s}" +
+  ".ffl-photo{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:#0c2a33}" +
+  ".ffl-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}" +
+  ".ffl-cap{flex:none;display:grid;grid-template-columns:1fr auto;column-gap:8px;row-gap:3px;align-items:baseline;padding-top:var(--ffl-m);color:#10242b;font-size:var(--ffl-c);line-height:1.25}" +
+  ".ffl-name{font-weight:600;letter-spacing:-.005em;white-space:nowrap}" +
+  ".ffl-code{font-size:.78em;letter-spacing:.16em;text-transform:uppercase;color:#5d7077;white-space:nowrap}" +
+  ".ffl-det{grid-column:1 / -1;font-size:.86em;color:#5d7077;white-space:nowrap}" +
+    ".ffl-open .ffl-sheet:hover .ffl-in{transform:translateY(-8px);box-shadow:0 0 0 1px rgba(10,40,50,.14),0 26px 44px -14px rgba(0,0,0,.7)}" +
+  ".ffl-cover{position:absolute;z-index:3;top:0;bottom:0;right:0;border-radius:2px 11px 11px 2px;" +
+  "background:linear-gradient(90deg,color-mix(in srgb,var(--ffl-tint) 30%,transparent),transparent 9%,transparent 93%,color-mix(in srgb,var(--ffl-tint) 26%,transparent))," +
+  "linear-gradient(180deg,color-mix(in srgb,var(--ffl-tint) 50%,rgba(8,44,56,.5)),rgba(7,42,54,.93) 18%,rgba(4,24,36,.97) 56%,rgba(5,36,48,.93) 80%,color-mix(in srgb,var(--ffl-tint) 60%,rgba(5,34,45,.7)));" +
+  "-webkit-backdrop-filter:blur(7px) saturate(1.15);backdrop-filter:blur(7px) saturate(1.15);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ffl-tint) 62%,transparent),inset 0 0 46px color-mix(in srgb,var(--ffl-tint) 20%,transparent)}" +
+  ".ffl-cover:before{content:'';position:absolute;inset:0;border-radius:inherit;background-image:" + "NOISE_URL" + ";opacity:.11;mix-blend-mode:overlay;pointer-events:none}" +
+  ".ffl-sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(100deg,transparent 22%,rgba(226,252,255,var(--ffl-fl)) 50%,transparent 78%),radial-gradient(60% 46% at var(--ffl-lx) var(--ffl-ly),rgba(214,250,255,.26),rgba(214,250,255,.06) 46%,transparent 70%)}" +
+  ".ffl-face{position:absolute;inset:0}" +
+  ".ffl-head{position:absolute;left:13.5%;top:30.5%;display:grid;row-gap:.9em;text-transform:uppercase;font-size:var(--ffl-s);letter-spacing:.3em;line-height:1;color:rgba(223,243,246,.86)}" +
+  ".ffl-title{margin:0 0 .25em;font-size:var(--ffl-t);font-weight:400;letter-spacing:.2em;color:#f1fbfc}" +
+  ".ffl-head p{margin:0}" +
+  ".ffl-foot{position:absolute;left:13.5%;right:8%;bottom:4.2%;display:flex;align-items:center;justify-content:space-between;gap:6%}" +
+  ".ffl-foot p{margin:0;flex:none;text-transform:uppercase;font-size:var(--ffl-s);letter-spacing:.3em;line-height:1;color:rgba(223,243,246,.8)}" +
+  ".ffl-mark{flex:0 1 54%;min-width:0;height:auto;display:block;overflow:visible}" +
+  ".ffl-spine{position:absolute;z-index:4;left:0;top:0;bottom:0;border-radius:3px 0 0 3px;pointer-events:none;background:linear-gradient(90deg,rgba(246,252,252,.92),rgba(196,232,236,.62) 30%,rgba(238,249,250,.74) 34%,rgba(160,216,223,.5) 63%,rgba(230,247,249,.6) 67%,rgba(120,196,206,.36));box-shadow:inset 1px 0 0 rgba(250,254,254,.8),-10px 0 26px -12px rgba(190,236,241,.4)}" +
+  ".ffl-pclip{position:absolute;left:5.6%;overflow:visible;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}" +
+  ".ffl-bclip{position:absolute;z-index:9;left:0;top:0;overflow:visible;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}" +
+  ".ffl-hint{position:absolute;left:0;right:0;margin:0 auto;width:max-content;display:flex;align-items:center;gap:.9em;padding:0 14px;border:0;background:none;cursor:pointer;color:rgba(223,243,246,.62);font:inherit;font-size:10px;line-height:1;letter-spacing:.3em;text-transform:uppercase;border-radius:999px;transition:color .25s}" +
+  ".ffl-hint:hover{color:#f1fbfc}" +
+  ".ffl-hint:focus-visible{outline:1px solid color-mix(in srgb,var(--ffl-tint) 80%,#fff);outline-offset:2px}" +
+  ".ffl-hint i{display:block;width:5px;height:5px;border-radius:50%;background:var(--ffl-tint);box-shadow:0 0 10px var(--ffl-tint)}" +
+  "@media (prefers-reduced-motion:reduce){.ffl-in,.ffl-hint{transition:none}.ffl-open .ffl-sheet:hover .ffl-in{transform:none}}"
+
+const STYLE = CSS.replace("NOISE_URL", NOISE)
+
+export function FrostedFolderLookbook({
+  title = "File 01",
+  subtitle = "Capsule wardrobe lookbook",
+  line = "Studio archive · 2027",
+  footer = "Handle with care",
+  wordmark = "Folio",
+  sheets = DEFAULT_SHEETS,
+  openLabel = "Open file",
+  closeLabel = "Close file",
+  tint = "#62c8d4",
+  paper = "#f3f7f9",
+  background = "#090a08",
+  defaultOpen = false,
+  onOpenChange,
+  height = "100svh",
+  className,
+}: FrostedFolderLookbookProps) {
+  const list = React.useMemo(() => sheets.slice(0, 4), [sheets])
+  const n = list.length
+  const uid = React.useId().replace(/[^a-zA-Z0-9]/g, "")
+  const [open, setOpen] = React.useState(defaultOpen)
+  const [L, setL] = React.useState(null as Layout | null)
+
+  const rootRef = React.useRef(null as HTMLDivElement | null)
+  const shellRef = React.useRef(null as HTMLDivElement | null)
+  const coverRef = React.useRef(null as HTMLDivElement | null)
+  const faceRef = React.useRef(null as HTMLDivElement | null)
+  const bclipRef = React.useRef(null as SVGSVGElement | null)
+  const sheetRefs = React.useRef([] as (HTMLDivElement | null)[])
+  const gradRef = React.useRef(null as SVGLinearGradientElement | null)
+  const lightRef = React.useRef(null as SVGFEDistantLightElement | null)
+  const glossRef = React.useRef(null as SVGRectElement | null)
+  const m = React.useRef({
+    L: null as Layout | null, S: restState(n, defaultOpen), open: defaultOpen, raf: 0, last: 0, reduced: false,
+    mx: 0, my: 0, tx: 0, ty: 0, vx: 0, vy: 0, hover: 0, lift: 0, vl: 0,
+  })
+
+  const paint = React.useCallback(() => {
+    const s = m.current
+    const lay = s.L
+    const shell = shellRef.current
+    const cover = coverRef.current
+    if (!lay || !shell || !cover) return
+    const P = pose(lay, s.S, s.lift)
+    const amp = 10 - 7.5 * (P.angle / 180)
+    shell.style.transformOrigin = (lay.W / 2 - P.bx).toFixed(1) + "px " + (lay.cy - P.by).toFixed(1) + "px"
+    shell.style.transform =
+      "translate3d(" + P.bx.toFixed(2) + "px," + P.by.toFixed(2) + "px,0) rotateX(" + (-s.ty * amp).toFixed(3) + "deg) rotateY(" + (s.tx * amp).toFixed(3) + "deg)"
+    shell.style.setProperty("--ffl-lx", (50 + s.tx * 40).toFixed(1) + "%")
+    shell.style.setProperty("--ffl-ly", (38 + s.ty * 34).toFixed(1) + "%")
+    shell.style.setProperty("--ffl-fl", P.flash.toFixed(3))
+    cover.style.transform = "rotateY(" + (-P.angle).toFixed(2) + "deg)"
+    if (faceRef.current) faceRef.current.style.opacity = P.front ? "1" : "0"
+    for (let i = 0; i < P.prints.length; i++) {
+      const el = sheetRefs.current[i]
+      if (!el) continue
+      const q = P.prints[i]
+      // inside the folder the prints sit deeper than the cover, so they slide a little against it as it tilts
+      const deep = (1 - Math.max(0, Math.min(1, q.p))) * lay.fw * 0.007 * (1 + i * 0.2)
+      el.style.transform =
+        "translate3d(" + (q.x - lay.pw / 2 - P.bx - s.tx * deep).toFixed(2) + "px," + (q.y - lay.ph / 2 - P.by - s.ty * deep).toFixed(2) + "px,0) rotate(" + q.r.toFixed(3) + "deg)"
+      el.style.zIndex = P.front ? "2" : "6"
+    }
+    // the clip lies on the table, not on the folder: take the folder's own travel back out
+    const bc = bclipRef.current
+    if (bc) bc.style.transform = "translate3d(" + (P.clip.x - lay.jaw.x - (P.bx - lay.closed.x)).toFixed(2) + "px," + (P.clip.y - lay.jaw.y).toFixed(2) + "px,0) rotate(" + P.clip.r.toFixed(2) + "deg)"
+    // the metal follows the light
+    if (gradRef.current) gradRef.current.setAttribute("gradientTransform", "rotate(" + (18 + s.tx * 50 + s.ty * 24).toFixed(1) + " .5 .5)")
+    if (lightRef.current) lightRef.current.setAttribute("azimuth", (235 + s.tx * 70).toFixed(1))
+    if (glossRef.current) glossRef.current.setAttribute("x", (86 + s.tx * 9).toFixed(1))
+  }, [])
+
+  const kick = React.useCallback(() => {
+    const s = m.current
+    if (s.raf) return
+    s.last = 0
+    const tick = () => {
+      const now = performance.now()
+      const dt = s.last ? Math.min(100, now - s.last) : 16
+      s.last = now
+      let still = true
+      if (s.reduced) {
+        s.S = restState(s.S.prints.length, s.open)
+        s.tx = s.ty = s.vx = s.vy = s.lift = s.vl = 0
+      } else {
+        still = step(s.S, s.open, dt)
+        // tilt and lift ride on springs too, so the folder has some weight when the pointer moves
+        let left = dt / 1000
+        while (left > 1e-6) {
+          const h = Math.min(left, 0.008)
+          left -= h
+          s.vx += ((s.mx - s.tx) * 70 - s.vx * 11.5) * h
+          s.tx += s.vx * h
+          s.vy += ((s.my - s.ty) * 70 - s.vy * 11.5) * h
+          s.ty += s.vy * h
+          s.vl += ((s.hover - s.lift) * 150 - s.vl * 14) * h
+          s.lift += s.vl * h
+        }
+        if (Math.abs(s.mx - s.tx) > 0.002 || Math.abs(s.my - s.ty) > 0.002 || Math.abs(s.vx) > 0.01 || Math.abs(s.vy) > 0.01) still = false
+        if (Math.abs(s.hover - s.lift) > 0.003 || Math.abs(s.vl) > 0.01) still = false
+      }
+      paint()
+      s.raf = still ? 0 : requestAnimationFrame(tick)
+    }
+    s.raf = requestAnimationFrame(tick)
+  }, [paint])
+
+  React.useEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
+    m.current.reduced = mq.matches
+    const onMq = () => {
+      m.current.reduced = mq.matches
+      kick()
+    }
+    mq.addEventListener("change", onMq)
+    const ro = new ResizeObserver((entries) => {
+      const r = entries[0].contentRect
+      if (r.width < 10 || r.height < 10) return
+      const lay = layoutFor(r.width, r.height, n)
+      m.current.L = lay
+      if (m.current.S.prints.length !== n) m.current.S = restState(n, m.current.open)
+      setL(lay)
+    })
+    ro.observe(el)
+    return () => {
+      ro.disconnect()
+      mq.removeEventListener("change", onMq)
+      cancelAnimationFrame(m.current.raf)
+      m.current.raf = 0
+    }
+  }, [n, kick])
+
+  React.useLayoutEffect(() => {
+    paint()
+  }, [L, paint])
+
+  const toggle = React.useCallback(
+    (next?: boolean) => {
+      const s = m.current
+      const to = next === undefined ? !s.open : next
+      if (to === s.open) return
+      s.open = to
+      if (to) s.hover = 0
+      setOpen(to)
+      if (onOpenChange) onOpenChange(to)
+      kick()
+    },
+    [kick, onOpenChange],
+  )
+
+  // Escape closes it wherever the focus is
+  React.useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") toggle(false)
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [open, toggle])
+
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const s = m.current
+    if (e.pointerType !== "mouse" || s.reduced) return
+    const r = e.currentTarget.getBoundingClientRect()
+    s.mx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1))
+    s.my = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1))
+    kick()
+  }
+  const onPointerLeave = () => {
+    const s = m.current
+    s.mx = s.my = 0
+    s.hover = 0
+    kick()
+  }
+  const onHover = (v: number) => (e: React.PointerEvent) => {
+    const s = m.current
+    if (e.pointerType !== "mouse" || s.reduced) return
+    s.hover = s.open ? 0 : v
+    kick()
+  }
+
+  const fw = L ? L.fw : 0
+  const fh = L ? L.fh : 0
+  const pw = L ? L.pw : 0
+  const vars = {
+    "--ffl-bg": background,
+    "--ffl-tint": tint,
+    "--ffl-paper": paper,
+    "--ffl-t": (L ? Math.max(11, Math.min(19, fw * 0.031)) : 12).toFixed(2) + "px",
+    "--ffl-s": (L ? Math.max(7, Math.min(10.5, fw * 0.0165)) : 8).toFixed(2) + "px",
+    "--ffl-c": (L ? Math.max(9.5, Math.min(13, pw * 0.056)) : 11).toFixed(2) + "px",
+    "--ffl-m": (L ? Math.max(6, Math.round(pw * 0.05)) : 8) + "px",
+    "--ffl-lx": "50%",
+    "--ffl-ly": "38%",
+    "--ffl-fl": "0",
+  } as React.CSSProperties
+  const pcH = fh * 0.17
+  const bcW = L ? L.bcW : 0
+
+  return (
+    <div
+      ref={rootRef}
+      className={"ffl-root" + (open ? " ffl-open" : "") + (className ? " " + className : "")}
+      style={{ ...vars, height, minHeight: height }}
+      onPointerMove={onPointerMove}
+      onPointerLeave={onPointerLeave}
+    >
+      <style dangerouslySetInnerHTML={{ __html: STYLE }} />
+      <div className="ffl-glow" aria-hidden="true" />
+      <div className="ffl-rig" style={{ visibility: L ? "visible" : "hidden" }}>
+        <div
+          ref={shellRef}
+          className="ffl-shell"
+          style={{ width: fw, height: fh }}
+          onClick={() => toggle()}
+          onPointerEnter={onHover(1)}
+          onPointerLeave={onHover(0)}
+        >
+          <div className="ffl-back" aria-hidden="true" />
+          {L && !L.compact ? <div className="ffl-tab" aria-hidden="true" /> : null}
+          {PAPER.map((k, i) => (
+            <div
+              key={i}
+              className={"ffl-paper" + (i === PAPER.length - 1 ? " ffl-ruled" : "")}
+              aria-hidden="true"
+              style={{
+                left: ((0.5 + k.dx - k.w / 2) * 100).toFixed(2) + "%",
+                top: ((0.5 + k.dy - k.h / 2) * 100).toFixed(2) + "%",
+                width: (k.w * 100).toFixed(2) + "%",
+                height: (k.h * 100).toFixed(2) + "%",
+                transform: "rotate(" + k.r + "deg)",
+              }}
+            />
+          ))}
+          {list.map((sh, i) => (
+            <div
+              key={i}
+              ref={(el) => {
+                sheetRefs.current[i] = el
+              }}
+              className="ffl-sheet"
+              style={{ width: pw, height: L ? L.ph : 0 }}
+              role="group"
+              aria-label={(sh.code ? sh.code + ": " : "") + sh.title}
+              aria-hidden={!open}
+              onClick={(e) => {
+                if (m.current.open) e.stopPropagation()
+              }}
+            >
+              <div className="ffl-in">
+                <div className="ffl-photo">
+                  <img src={sh.image} alt={sh.alt || sh.title} width={502} height={759} decoding="async" draggable={false} style={{ maxWidth: "none" }} />
+                </div>
+                <div className="ffl-cap">
+                  <span className="ffl-name">{sh.title}</span>
+                  {sh.code ? <span className="ffl-code">{sh.code}</span> : <span />}
+                  {sh.detail ? <span className="ffl-det">{sh.detail}</span> : null}
+                </div>
+              </div>
+            </div>
+          ))}
+          <div ref={coverRef} className="ffl-cover" style={{ left: SPINE * 100 + "%", transformOrigin: "0 50%" }}>
+            <div className="ffl-sheen" aria-hidden="true" />
+            <div ref={faceRef} className="ffl-face">
+              <div className="ffl-head">
+                <h2 className="ffl-title">{title}</h2>
+                {subtitle ? <p>{subtitle}</p> : null}
+                {line ? <p>{line}</p> : null}
+              </div>
+              <div className="ffl-foot">
+                {footer ? <p>{footer}</p> : <span />}
+                {wordmark ? (
+                  <svg className="ffl-mark" viewBox="0 0 300 84" role="img" aria-label={wordmark}>
+                    <defs>
+                      <linearGradient id={uid + "c"} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stopColor="#ffffff" />
+                        <stop offset=".42" stopColor="#a9c3ca" />
+                        <stop offset=".56" stopColor="#f4fdff" />
+                        <stop offset="1" stopColor="#7fa3ad" />
+                      </linearGradient>
+                      <filter id={uid + "f"} x="-8%" y="-30%" width="116%" height="160%" colorInterpolationFilters="sRGB">
+                        <feTurbulence type="fractalNoise" baseFrequency="0.016 0.03" numOctaves="2" seed="4" result="n" />
+                        <feDisplacementMap in="SourceGraphic" in2="n" scale="24" xChannelSelector="R" yChannelSelector="G" result="d" />
+                        <feGaussianBlur in="d" stdDeviation="1.5" result="b" />
+                        <feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 16 -6" result="goo" />
+                        <feGaussianBlur in="goo" stdDeviation="1.6" result="h" />
+                        <feSpecularLighting in="h" surfaceScale="4" specularConstant="1.25" specularExponent="18" lightingColor="#ffffff" result="s">
+                          <feDistantLight ref={lightRef} azimuth="235" elevation="44" />
+                        </feSpecularLighting>
+                        <feComposite in="s" in2="goo" operator="in" result="sp" />
+                        <feComposite in="goo" in2="sp" operator="arithmetic" k1="0" k2="0.78" k3="0.7" k4="0" />
+                      </filter>
+                    </defs>
+                    <text
+                      x="150" y="60" textAnchor="middle" textLength="270" lengthAdjust="spacingAndGlyphs"
+                      fontFamily="'Arial Black','Helvetica Neue',Impact,system-ui,sans-serif" fontWeight="900" fontStyle="italic" fontSize="60"
+                      fill="none" stroke={"url(#" + uid + "c)"} strokeWidth="4.6" strokeLinejoin="round" filter={"url(#" + uid + "f)"}
+                    >
+                      {wordmark}
+                    </text>
+                  </svg>
+                ) : null}
+              </div>
+              <svg className="ffl-pclip" viewBox="0 0 24 94" width={pcH * (24 / 94)} height={pcH} style={{ top: -pcH * 0.13 }} aria-hidden="true">
+                <defs>
+                  <linearGradient ref={gradRef} id={uid + "p"} x1="0" y1="0" x2="1" y2="0" gradientTransform="rotate(18 .5 .5)">
+                    <stop offset="0" stopColor="#8fa1a6" />
+                    <stop offset=".3" stopColor="#f6fbfc" />
+                    <stop offset=".5" stopColor="#7c8d92" />
+                    <stop offset=".72" stopColor="#eef6f7" />
+                    <stop offset="1" stopColor="#6d7d82" />
+                  </linearGradient>
+                </defs>
+                <path d="M9 26V72a4.5 4.5 0 0 0 9 0V12a8 8 0 0 0-16 0V80a10 10 0 0 0 20 0V30" fill="none" stroke={"url(#" + uid + "p)"} strokeWidth="2.1" strokeLinecap="round" />
+              </svg>
+            </div>
+          </div>
+          <div className="ffl-spine" style={{ width: SPINE * 100 + "%" }} aria-hidden="true" />
+          <svg
+            ref={bclipRef}
+            className="ffl-bclip"
+            viewBox="0 0 120 64"
+            width={bcW}
+            height={bcW * (64 / 120)}
+            style={{ marginLeft: fw - bcW * (104 / 120), marginTop: fh * 0.415 - bcW * (32 / 120), transformOrigin: "80% 50%" }}
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id={uid + "w"} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#f3f8f9" />
+                <stop offset=".5" stopColor="#8b9a9f" />
+                <stop offset="1" stopColor="#dfe9eb" />
+              </linearGradient>
+              <linearGradient id={uid + "b"} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stopColor="#2c3134" />
+                <stop offset=".35" stopColor="#0c0e0f" />
+                <stop offset="1" stopColor="#1b1f21" />
+              </linearGradient>
+              <linearGradient id={uid + "g"} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
+                <stop offset=".5" stopColor="#ffffff" stopOpacity=".5" />
+                <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+              </linearGradient>
+              <clipPath id={uid + "k"}>
+                <path d="M76 5h30a5 5 0 0 1 5 5v44a5 5 0 0 1-5 5H76z" />
+              </clipPath>
+            </defs>
+            <path d="M80 15C60 19 46 27 31 23.5a9 9 0 1 0 0 17C46 37 60 45 80 49" fill="none" stroke={"url(#" + uid + "w)"} strokeWidth="2.6" strokeLinecap="round" />
+            <path d="M76 5h30a5 5 0 0 1 5 5v44a5 5 0 0 1-5 5H76z" fill={"url(#" + uid + "b)"} />
+            <g clipPath={"url(#" + uid + "k)"}>
+              <rect ref={glossRef} x="86" y="5" width="9" height="54" fill={"url(#" + uid + "g)"} />
+            </g>
+            <path d="M76 5v54" stroke="#3b4246" strokeWidth="1.4" />
+          </svg>
+        </div>
+      </div>
+      <button type="button" className="ffl-hint" style={{ bottom: L ? L.vp : 18, height: HINT_H }} aria-expanded={open} onClick={() => toggle()}>
+        <i aria-hidden="true" />
+        {open ? closeLabel : openLabel}
+      </button>
+    </div>
+  )
+}
+
+export default FrostedFolderLookbook
+
+
+demo.tsx
+import { FrostedFolderLookbook } from "@/components/ui/frosted-folder-lookbook"
+
+export default function FrostedFolderLookbookDemo() {
+  return <FrostedFolderLookbook />
+}
+
+```
+
+
+You are given a task to integrate an existing React component in the codebase
+
+The codebase should support:
+- shadcn project structure  
+- Tailwind CSS
+- Typescript
+
+If it doesn't, provide instructions on how to setup project via shadcn CLI, install Tailwind or Typescript.
+
+Determine the default path for components and styles. 
+If default path for components is not /components/ui, provide instructions on why it's important to create this folder
+Copy-paste this component to /components/ui folder:
+```tsx
+rubber-band-text.tsx
+"use client";
+
+// Kinetic Stretch Text (React Component) — Goodmotion
+// Website: https://goodmotion.vercel.app/
+// Dependencies: npm i gsap @gsap/react
+
+import React, { useEffect, useRef } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+
+export interface KineticStretchTextProps {
+    text?: string;
+    children?: React.ReactNode;
+    fontFamily?: string;
+    fontWeight?: string | number;
+    fontStyle?: string;
+    letterSpacing?: number;
+    textColor?: string;
+    backgroundColor?: string;
+    /** Stretch Ratio: controls compression vs. expansion intensity (default: 1) */
+    extremeCompression?: number;
+    /** Wave Cycles: number of stretch/pinch wave peaks across the text (default: 1.35) */
+    waveCycles?: number;
+    /** Toggle continuous wave flow animation */
+    autoPlay?: boolean;
+    /** Wave animation speed (0.2 = slow drift, 1 = normal, 2.5 = fast) */
+    flowSpeed?: number;
+    /** Expands letters near cursor on hover (0 = off, 0.85 = strong, 1.5 = extreme) */
+    mouseInfluence?: number;
+    className?: string;
+    style?: React.CSSProperties;
+}
+
+interface TightGlyph {
+    char: string;
+    canvas: HTMLCanvasElement;
+    width: number;
+}
+
+export function KineticStretchText({
+    text = "OMSE",
+    children,
+    fontFamily = "Inter, Helvetica Neue, Arial, sans-serif",
+    fontWeight = 400,
+    fontStyle = "normal",
+    letterSpacing = 0,
+    textColor = "#111111",
+    backgroundColor = "transparent",
+    extremeCompression = 1,
+    waveCycles = 1.35,
+    autoPlay = true,
+    flowSpeed = 1,
+    mouseInfluence = 0.85,
+    className = "",
+    style,
+}: KineticStretchTextProps) {
+    const containerRef = useRef<HTMLDivElement>(null);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const offscreenRef = useRef<HTMLCanvasElement | null>(null);
+    const cumulativeTableRef = useRef<Float32Array>(new Float32Array(513));
+    const inkMaskRef = useRef<Uint8Array>(new Uint8Array(512));
+    const textAspectRef = useRef<number>(4.1);
+
+    const displayText =
+        (typeof children === "string" && children.trim().length > 0
+            ? children
+            : text) || "OMSE";
+
+    // 1. Tight Glyph Packing: render & trim each character individually, then pack tightly onto Offscreen Canvas
+    useEffect(() => {
+        if (typeof document === "undefined") return;
+        let isMounted = true;
+
+        const buildTightPackedTexture = () => {
+            if (!isMounted) return;
+            if (!offscreenRef.current) {
+                offscreenRef.current = document.createElement("canvas");
+            }
+            const off = offscreenRef.current;
+            const ctx = off.getContext("2d");
+            if (!ctx) return;
+
+            const chars = Array.from(displayText);
+            const refFontSize = 640;
+            const pad = 160;
+
+            const measureCanvas = document.createElement("canvas");
+            const mCtx = measureCanvas.getContext("2d");
+            if (!mCtx) return;
+
+            const fontSpec = `${fontStyle} ${fontWeight} ${refFontSize}px ${fontFamily}`;
+            mCtx.font = fontSpec;
+
+            const glyphs: TightGlyph[] = [];
+            let globalMinY = Infinity;
+            let globalMaxY = -Infinity;
+
+            const rawGlyphData: {
+                char: string;
+                temp: HTMLCanvasElement;
+                minX: number;
+                maxX: number;
+                minY: number;
+                maxY: number;
+                isSpace: boolean;
+            }[] = [];
+
+            for (let idx = 0; idx < chars.length; idx++) {
+                const ch = chars[idx];
+                const isSpace = ch === " ";
+                mCtx.font = fontSpec;
+                const m = mCtx.measureText(ch);
+                const w = Math.max(Math.ceil(m.width + pad * 2), 160);
+                const h = Math.ceil(refFontSize * 1.45);
+
+                const gCanvas = document.createElement("canvas");
+                gCanvas.width = w;
+                gCanvas.height = h;
+                const gCtx = gCanvas.getContext("2d");
+                if (!gCtx) continue;
+
+                if (!isSpace) {
+                    gCtx.font = fontSpec;
+                    gCtx.fillStyle = textColor;
+                    gCtx.textBaseline = "alphabetic";
+                    gCtx.fillText(ch, pad, refFontSize * 1.1);
+
+                    const imgData = gCtx.getImageData(0, 0, w, h).data;
+                    let minX = w;
+                    let maxX = 0;
+                    let minY = h;
+                    let maxY = 0;
+                    let hasInk = false;
+
+                    for (let y = 0; y < h; y++) {
+                        const rowOffset = y * w * 4;
+                        for (let x = 0; x < w; x++) {
+                            if (imgData[rowOffset + x * 4 + 3] > 8) {
+                                hasInk = true;
+                                if (x < minX) minX = x;
+                                if (x > maxX) maxX = x;
+                                if (y < minY) minY = y;
+                                if (y > maxY) maxY = y;
+                            }
+                        }
+                    }
+
+                    if (hasInk) {
+                        if (minY < globalMinY) globalMinY = minY;
+                        if (maxY > globalMaxY) globalMaxY = maxY;
+                        rawGlyphData.push({
+                            char: ch,
+                            temp: gCanvas,
+                            minX,
+                            maxX,
+                            minY,
+                            maxY,
+                            isSpace: false,
+                        });
+                    }
+                } else {
+                    rawGlyphData.push({
+                        char: ch,
+                        temp: gCanvas,
+                        minX: 0,
+                        maxX: Math.round(refFontSize * 0.24),
+                        minY: 0,
+                        maxY: h,
+                        isSpace: true,
+                    });
+                }
+            }
+
+            if (globalMinY === Infinity || globalMaxY === -Infinity) {
+                globalMinY = 80;
+                globalMaxY = 550;
+            }
+
+            const tightH = Math.max(globalMaxY - globalMinY + 1, 10);
+            const baseGap = Math.max(
+                0,
+                Math.round(tightH * 0.032 + letterSpacing * 2.2)
+            );
+
+            let totalPackedW = 0;
+            const inkSpans: { start: number; end: number }[] = [];
+
+            for (let i = 0; i < rawGlyphData.length; i++) {
+                const item = rawGlyphData[i];
+                const gw = Math.max(item.maxX - item.minX + 1, 8);
+                const cropped = document.createElement("canvas");
+                cropped.width = gw;
+                cropped.height = tightH;
+                const cCtx = cropped.getContext("2d");
+                if (cCtx && !item.isSpace) {
+                    cCtx.drawImage(
+                        item.temp,
+                        item.minX,
+                        globalMinY,
+                        gw,
+                        tightH,
+                        0,
+                        0,
+                        gw,
+                        tightH
+                    );
+                }
+
+                // Release temporary canvas memory
+                item.temp.width = 0;
+                item.temp.height = 0;
+
+                const startX = totalPackedW;
+                const endX = startX + gw;
+                if (!item.isSpace) {
+                    inkSpans.push({ start: startX, end: endX });
+                }
+
+                glyphs.push({
+                    char: item.char,
+                    canvas: cropped,
+                    width: gw,
+                });
+
+                totalPackedW +=
+                    gw + (i < rawGlyphData.length - 1 ? baseGap : 0);
+            }
+
+            const finalW = Math.max(totalPackedW, 10);
+            off.width = finalW;
+            off.height = tightH;
+            ctx.clearRect(0, 0, finalW, tightH);
+
+            let cursorX = 0;
+            for (let i = 0; i < glyphs.length; i++) {
+                ctx.drawImage(glyphs[i].canvas, cursorX, 0);
+                cursorX +=
+                    glyphs[i].width + (i < glyphs.length - 1 ? baseGap : 0);
+                // Free cropped canvas memory after drawing onto offscreen
+                glyphs[i].canvas.width = 0;
+                glyphs[i].canvas.height = 0;
+            }
+
+            const SAMPLES = 512;
+            const mask = inkMaskRef.current;
+            for (let s = 0; s < SAMPLES; s++) {
+                const uMid = ((s + 0.5) / SAMPLES) * finalW;
+                let insideInk = 0;
+                for (let k = 0; k < inkSpans.length; k++) {
+                    if (
+                        uMid >= inkSpans[k].start &&
+                        uMid <= inkSpans[k].end
+                    ) {
+                        insideInk = 1;
+                        break;
+                    }
+                }
+                mask[s] = insideInk;
+            }
+
+            textAspectRef.current = finalW / tightH;
+        };
+
+        buildTightPackedTexture();
+        if (document.fonts?.ready) {
+            document.fonts.ready.then(() => {
+                if (isMounted) buildTightPackedTexture();
+            });
+        }
+
+        return () => {
+            isMounted = false;
+        };
+    }, [
+        displayText,
+        fontFamily,
+        fontWeight,
+        fontStyle,
+        letterSpacing,
+        textColor,
+    ]);
+
+    // 2. High-Performance Slit-Scan Loop with Scope and Battery Hibernation
+    useGSAP(
+        () => {
+            const container = containerRef.current;
+            const canvas = canvasRef.current;
+            if (!container || !canvas) return;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) return;
+
+            const state = {
+                clock: 0,
+                phase1: 0.4,
+                phase2: 1.8,
+                mouseNormX: 0.5,
+                mouseStrength: 0,
+            };
+
+            const quickMouseX = gsap.quickTo(state, "mouseNormX", {
+                duration: 0.5,
+                ease: "power3.out",
+            });
+            const quickMouseStrength = gsap.quickTo(state, "mouseStrength", {
+                duration: 0.65,
+                ease: "power3.out",
+            });
+
+            const handlePointerMove = (e: PointerEvent) => {
+                const rect = container.getBoundingClientRect();
+                if (rect.width <= 0) return;
+                const norm = Math.min(
+                    Math.max((e.clientX - rect.left) / rect.width, 0),
+                    1
+                );
+                quickMouseX(norm);
+                quickMouseStrength(mouseInfluence);
+            };
+
+            const handlePointerLeave = () => {
+                quickMouseStrength(0);
+            };
+
+            container.addEventListener("pointermove", handlePointerMove, {
+                passive: true,
+            });
+            container.addEventListener("pointerleave", handlePointerLeave);
+
+            const SAMPLES = 512;
+            const lut = cumulativeTableRef.current;
+            const mask = inkMaskRef.current;
+
+            const renderFrame = (_time: number, deltaTime: number) => {
+                const off = offscreenRef.current;
+                if (!off || off.width === 0 || off.height === 0) return;
+
+                const dt = Math.min(deltaTime / 1000, 0.05);
+
+                if (autoPlay) {
+                    state.clock += dt * flowSpeed;
+                    const velocityMod =
+                        0.55 +
+                        0.42 * Math.sin(state.clock * 0.72) +
+                        0.18 * Math.cos(state.clock * 0.31);
+                    const effectiveDt =
+                        dt * flowSpeed * Math.max(velocityMod, 0.14);
+
+                    state.phase1 += effectiveDt * 1.15;
+                    state.phase2 -= effectiveDt * 0.68;
+                }
+
+                const sharpness = 1.6 + extremeCompression * 2.9;
+                const minFloor = Math.max(
+                    0.032,
+                    0.26 * (1 - extremeCompression)
+                );
+
+                const k1 = waveCycles * Math.PI * 2;
+                const k2 = waveCycles * 0.62 * Math.PI * 2;
+
+                let cumulative = 0;
+                lut[0] = 0;
+
+                for (let s = 1; s <= SAMPLES; s++) {
+                    const u = (s - 0.5) / SAMPLES;
+                    const isGlyphInk = mask[s - 1] === 1;
+
+                    const w1 = 0.5 + 0.5 * Math.sin(k1 * u + state.phase1);
+                    const w2 = 0.5 + 0.5 * Math.cos(k2 * u + state.phase2);
+                    const combinedWave = Math.pow(
+                        0.62 * w1 + 0.38 * w2,
+                        sharpness
+                    );
+
+                    let density: number;
+                    if (isGlyphInk) {
+                        density = minFloor + combinedWave * 3.3;
+
+                        if (state.mouseStrength > 0.001) {
+                            const dist = u - state.mouseNormX;
+                            const gaussian = Math.exp(
+                                -(dist * dist) / (2 * 0.13 * 0.13)
+                            );
+                            density += state.mouseStrength * 3.8 * gaussian;
+                        }
+                    } else {
+                        density = 0.22 + combinedWave * 0.24;
+                    }
+
+                    cumulative += density;
+                    lut[s] = cumulative;
+                }
+
+                const invTotal = 1 / Math.max(cumulative, 0.0001);
+                for (let s = 1; s <= SAMPLES; s++) {
+                    lut[s] *= invTotal;
+                }
+
+                const sampleWarped = (u: number) => {
+                    const scaled = Math.min(Math.max(u, 0), 1) * SAMPLES;
+                    const idx = Math.floor(scaled);
+                    if (idx >= SAMPLES) return 1;
+                    const frac = scaled - idx;
+                    return lut[idx] + (lut[idx + 1] - lut[idx]) * frac;
+                };
+
+                const viewW = Math.max(container.clientWidth || 900, 20);
+                const aspect = Math.max(textAspectRef.current, 0.5);
+                const drivenTextH = Math.max(viewW / aspect, 20);
+
+                const dpr = Math.min(
+                    Math.max(window.devicePixelRatio || 1, 1.25),
+                    1.5
+                );
+                const targetCanvasW = Math.round(viewW * dpr);
+                const targetCanvasH = Math.round(drivenTextH * dpr);
+
+                if (
+                    canvas.width !== targetCanvasW ||
+                    canvas.height !== targetCanvasH
+                ) {
+                    canvas.width = targetCanvasW;
+                    canvas.height = targetCanvasH;
+                }
+
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.clearRect(0, 0, viewW, drivenTextH);
+
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = "high";
+
+                // Responsive Slice count: lighter on mobile to preserve 60fps without GPU bottleneck
+                const isMobile = viewW < 600;
+                const maxSlices = isMobile ? 180 : 480;
+                const minSlices = isMobile ? 100 : 220;
+                const numSlices = Math.min(
+                    Math.max(
+                        Math.round(viewW / (isMobile ? 3.2 : 2.0)),
+                        minSlices
+                    ),
+                    maxSlices
+                );
+
+                const srcW = off.width;
+                const srcH = off.height;
+                const srcSliceW = srcW / numSlices;
+
+                const overflowScale =
+                    1.0 +
+                    0.045 *
+                        (0.5 +
+                            0.5 *
+                                Math.sin(
+                                    state.phase1 * 0.8 + state.phase2 * 0.5
+                                ));
+                const totalRenderW = viewW * overflowScale;
+
+                for (let i = 0; i < numSlices; i++) {
+                    const u0 = i / numSlices;
+                    const u1 = (i + 1) / numSlices;
+
+                    const m0 = sampleWarped(u0);
+                    const m1 = sampleWarped(u1);
+
+                    const dstX = m0 * totalRenderW;
+                    const dstW = Math.max(
+                        (m1 - m0) * totalRenderW + 0.4,
+                        0.15
+                    );
+
+                    if (dstX > viewW) break;
+                    if (dstX + dstW < 0) continue;
+
+                    ctx.drawImage(
+                        off,
+                        i * srcSliceW,
+                        0,
+                        srcSliceW,
+                        srcH,
+                        dstX,
+                        0,
+                        dstW,
+                        drivenTextH
+                    );
+                }
+            };
+
+            // Battery Hibernation: only run ticker when element is in viewport and tab is active
+            let isIntersecting = true;
+            let isTabActive =
+                typeof document !== "undefined" ? !document.hidden : true;
+            let isTickerActive = false;
+
+            const updateTickerState = () => {
+                const shouldRun = isIntersecting && isTabActive;
+                if (shouldRun && !isTickerActive) {
+                    gsap.ticker.add(renderFrame);
+                    isTickerActive = true;
+                } else if (!shouldRun && isTickerActive) {
+                    gsap.ticker.remove(renderFrame);
+                    isTickerActive = false;
+                }
+            };
+
+            // Start ticker initially
+            updateTickerState();
+
+            let observer: IntersectionObserver | null = null;
+            if (typeof IntersectionObserver !== "undefined") {
+                observer = new IntersectionObserver(
+                    ([entry]) => {
+                        isIntersecting = entry.isIntersecting;
+                        updateTickerState();
+                    },
+                    { threshold: 0.02 }
+                );
+                observer.observe(container);
+            }
+
+            const handleVisibilityChange = () => {
+                isTabActive = !document.hidden;
+                updateTickerState();
+            };
+            document.addEventListener(
+                "visibilitychange",
+                handleVisibilityChange
+            );
+
+            return () => {
+                if (isTickerActive) {
+                    gsap.ticker.remove(renderFrame);
+                }
+                if (observer) {
+                    observer.disconnect();
+                }
+                document.removeEventListener(
+                    "visibilitychange",
+                    handleVisibilityChange
+                );
+                container.removeEventListener("pointermove", handlePointerMove);
+                container.removeEventListener(
+                    "pointerleave",
+                    handlePointerLeave
+                );
+            };
+        },
+        {
+            scope: containerRef,
+            dependencies: [
+                extremeCompression,
+                waveCycles,
+                autoPlay,
+                flowSpeed,
+                mouseInfluence,
+            ],
+        }
+    );
+
+    return (
+        <div
+            ref={containerRef}
+            className={className}
+            style={{
+                position: "relative",
+                width: "100%",
+                backgroundColor,
+                display: "block",
+                overflow: "visible",
+                userSelect: "none",
+                touchAction: "pan-y",
+                cursor: "ew-resize",
+                ...style,
+            }}
+        >
+            {/* Accessible text for SEO bots and screen readers */}
+            <span
+                style={{
+                    position: "absolute",
+                    width: 1,
+                    height: 1,
+                    padding: 0,
+                    margin: -1,
+                    overflow: "hidden",
+                    clip: "rect(0, 0, 0, 0)",
+                    whiteSpace: "nowrap",
+                    border: 0,
+                }}
+            >
+                {displayText}
+            </span>
+
+            <canvas
+                ref={canvasRef}
+                role="img"
+                aria-label={displayText}
+                style={{
+                    display: "block",
+                    width: "100%",
+                    height: "auto",
+                }}
+            />
+        </div>
+    );
+}
+
+export const RubberBandText = KineticStretchText;
+export default KineticStretchText;
+
+
+demo.tsx
+"use client";
+
+import React, { useState, useEffect } from "react";
+import RubberBandText from "@/components/ui/rubber-band-text";
+
+export interface ProjectItem {
+  id: number;
+  title: string;
+  category: string;
+  image: string;
+}
+
+const PROJECTS: ProjectItem[] = [
+  {
+    id: 1,
+    title: "OUTWAY",
+    category: "LIFESTYLE",
+    image:
+      "https://cdn.21st.dev/assets/mirror/50/506275480e1c369fcf99b00ca0b94295e18bb62609e3dd4413af0bd403618501.png",
+  },
+  {
+    id: 2,
+    title: "RESTLESS",
+    category: "STUDIO",
+    image:
+      "https://cdn.21st.dev/assets/mirror/ac/ac08179ba69e8e34e33d38ba2a0741cfee046f0984a04026c7fa099917a71890.png",
+  },
+  {
+    id: 3,
+    title: "RMC STUDIO",
+    category: "CREATIVE",
+    image:
+      "https://cdn.21st.dev/assets/mirror/47/4775ce8078f180e4a9084d753521fe0642e73ad3d8f7a19e34cb3920ba35287a.png",
+  },
+  {
+    id: 4,
+    title: "SCHEMATIK",
+    category: "PORTFOLIO",
+    image:
+      "https://cdn.21st.dev/assets/mirror/35/35aa8e593666280f35ad182547cac1cf2b73c6ee0078667f6e5afda387642499.png",
+  },
+  {
+    id: 5,
+    title: "TEXT DISTORTION",
+    category: "EXPERIMENT",
+    image:
+      "https://cdn.21st.dev/assets/mirror/16/166f8528a5607288533dca6ffc6fe1adf1aca201cba80ffad5494565236a908f.jpg",
+  },
+  {
+    id: 6,
+    title: "THE NODE",
+    category: "DIGITAL AGENCY",
+    image:
+      "https://cdn.21st.dev/assets/mirror/34/340b89211635696f7856ff67b672f7e72660247fae6c867b6a849e7589968188.png",
+  },
+  {
+    id: 7,
+    title: "OUTWAY GEAR",
+    category: "COLLECTION",
+    image:
+      "https://cdn.21st.dev/assets/mirror/50/506275480e1c369fcf99b00ca0b94295e18bb62609e3dd4413af0bd403618501.png",
+  },
+  {
+    id: 8,
+    title: "RESTLESS ARCHIVE",
+    category: "EDITORIAL",
+    image:
+      "https://cdn.21st.dev/assets/mirror/ac/ac08179ba69e8e34e33d38ba2a0741cfee046f0984a04026c7fa099917a71890.png",
+  },
+  {
+    id: 9,
+    title: "RMC VISUAL",
+    category: "BRANDING",
+    image:
+      "https://cdn.21st.dev/assets/mirror/47/4775ce8078f180e4a9084d753521fe0642e73ad3d8f7a19e34cb3920ba35287a.png",
+  },
+  {
+    id: 10,
+    title: "SCHEMATIK LAB",
+    category: "INTERFACE",
+    image:
+      "https://cdn.21st.dev/assets/mirror/35/35aa8e593666280f35ad182547cac1cf2b73c6ee0078667f6e5afda387642499.png",
+  },
+  {
+    id: 11,
+    title: "GLITCH DYNAMICS",
+    category: "TYPOGRAPHY",
+    image:
+      "https://cdn.21st.dev/assets/mirror/16/166f8528a5607288533dca6ffc6fe1adf1aca201cba80ffad5494565236a908f.jpg",
+  },
+  {
+    id: 12,
+    title: "NODE VENTURES",
+    category: "STRATEGY",
+    image:
+      "https://cdn.21st.dev/assets/mirror/34/340b89211635696f7856ff67b672f7e72660247fae6c867b6a849e7589968188.png",
+  },
+];
+
+export function RubberBandTextDemo() {
+  const [mounted, setMounted] = useState(false);
+  // Default desktop width is 1200px
+  const [windowWidth, setWindowWidth] = useState(1200);
+
+  useEffect(() => {
+    setMounted(true);
+    setWindowWidth(window.innerWidth);
+
+    const handleResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  const is1920 = mounted && windowWidth >= 1600;
+  const isMobile = mounted && windowWidth < 768;
+
+  // Grid columns resolution:
+  // > 1200px: 5 cards
+  // 1200px: 4 cards (default)
+  // 768px <= x < 1200px: 3 cards
+  // < 768px: 1 card
+  const columns = !mounted
+    ? 4
+    : windowWidth > 1200
+    ? 5
+    : windowWidth === 1200
+    ? 4
+    : windowWidth >= 768
+    ? 3
+    : 1;
+
+  // Lấy chính xác số lượng thẻ để luôn lấp đầy đủ 2 hàng ở mọi breakpoint (columns * 2)
+  const displayedProjects = PROJECTS.slice(0, columns * 2);
+
+  return (
+    <div
+      style={{
+        backgroundColor: "#FFFFFF",
+        color: "#000000",
+        minHeight: "100vh",
+        width: "100%",
+        position: "relative",
+        boxSizing: "border-box",
+        fontFamily: "'Inter', sans-serif",
+        letterSpacing: "-0.06em",
+        lineHeight: 1,
+        overflowX: "hidden",
+        paddingLeft: isMobile ? "16px" : "24px",
+        paddingRight: isMobile ? "16px" : "24px",
+        paddingTop: "24px",
+        paddingBottom: "80px",
+      }}
+    >
+      {/* Import Inter Font */}
+      <style>
+        {`@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');`}
+      </style>
+
+      {/* A. NAVBAR */}
+      <nav
+        style={{
+          width: "100%",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          boxSizing: "border-box",
+          marginBottom: is1920 ? "175px" : "150px", // 175px ở breakpoint 1920, 150px ở các breakpoint còn lại
+        }}
+      >
+        {/* LOGO GECCO */}
+        <span
+          style={{
+            fontFamily: "'Inter', sans-serif",
+            fontSize: "24px",
+            fontWeight: 800,
+            letterSpacing: "-0.06em",
+            lineHeight: 1,
+            color: "#000000",
+            userSelect: "none",
+          }}
+        >
+          GECCO
+        </span>
+
+        {/* Tagline ở giữa (Chỉ hiển thị trên Desktop & Tablet, ẩn trên Mobile) */}
+        {!isMobile && (
+          <p
+            style={{
+              margin: 0,
+              fontFamily: "'Inter', sans-serif",
+              fontSize: "16px",
+              fontWeight: 500,
+              letterSpacing: "-0.06em",
+              lineHeight: 1,
+              textAlign: "left",
+              maxWidth: "340px",
+              color: "#000000",
+              textTransform: "uppercase",
+            }}
+          >
+            GECCO IS THE OFFICIAL STRATEGY &amp; CREATIVE CO-CREATION
+            DEVELOPMENT PARTNER
+          </p>
+        )}
+
+        {/* Nút Contact us */}
+        <button
+          type="button"
+          style={{
+            fontFamily: "'Inter', sans-serif",
+            fontSize: "16px",
+            fontWeight: 500,
+            letterSpacing: "-0.06em",
+            lineHeight: 1,
+            color: "#000000",
+            textTransform: "uppercase",
+            background: "none",
+            border: "none",
+            padding: 0,
+            margin: 0,
+            cursor: "pointer",
+            transition: "opacity 0.2s ease",
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.6")}
+          onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+        >
+          CONTACT US
+        </button>
+      </nav>
+
+      {/* B. Hero Typography ("GECCO" Kinetic Stretch Text) */}
+      <section
+        style={{
+          width: "100%",
+          display: "block",
+          boxSizing: "border-box",
+        }}
+      >
+        <RubberBandText
+          text="GECCO"
+          fontFamily="'Inter', sans-serif"
+          fontWeight={400}
+          textColor="#000000"
+          backgroundColor="transparent"
+          extremeCompression={1.15}
+          waveCycles={1.35}
+          autoPlay={true}
+          flowSpeed={1}
+          mouseInfluence={0.85}
+        />
+      </section>
+
+      {/* C. Lưới Thẻ Dự Án (Showcase Card Grid) */}
+      {/* card item cách Hero Typography 16px */}
+      <section
+        style={{
+          marginTop: "16px",
+          width: "100%",
+          display: "grid",
+          gridTemplateColumns: `repeat(${columns}, 1fr)`,
+          columnGap: "8px", // thẻ trái cách thẻ phải 8px
+          rowGap: "16px", // thẻ trên cách thẻ dưới 16px
+          boxSizing: "border-box",
+        }}
+      >
+        {displayedProjects.map((item) => (
+          <article
+            key={item.id}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              width: "100%",
+              boxSizing: "border-box",
+            }}
+          >
+            {/* Thumbnail tỉ lệ 16:9, không border, không bo góc (vuông vức) */}
+            {/* thumbnail cách tên dự án 4px */}
+            <div
+              style={{
+                width: "100%",
+                aspectRatio: "16 / 9",
+                overflow: "hidden",
+                marginBottom: "4px",
+                backgroundColor: "#E5E5E5",
+              }}
+            >
+              <img
+                src={item.image}
+                alt={item.title}
+                loading="lazy"
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  display: "block",
+                  borderRadius: 0,
+                  border: "none",
+                }}
+              />
+            </div>
+
+            {/* Tên dự án: 16px, 600, black 100%, cách chuyên mục 2px */}
+            <h3
+              style={{
+                margin: "0 0 2px 0",
+                fontFamily: "'Inter', sans-serif",
+                fontSize: "16px",
+                fontWeight: 600,
+                color: "#000000",
+                letterSpacing: "-0.06em",
+                lineHeight: 1,
+              }}
+            >
+              {item.title}
+            </h3>
+
+            {/* Tên chuyên mục: 16px, 600, black 50% */}
+            <p
+              style={{
+                margin: 0,
+                fontFamily: "'Inter', sans-serif",
+                fontSize: "16px",
+                fontWeight: 600,
+                color: "rgba(0, 0, 0, 0.5)",
+                letterSpacing: "-0.06em",
+                lineHeight: 1,
+              }}
+            >
+              {item.category}
+            </p>
+          </article>
+        ))}
+      </section>
+    </div>
+  );
+}
+
+export default RubberBandTextDemo;
+
+```
+
+Install NPM dependencies:
+```bash
+gsap, @gsap/react
+```
+
+
+You are given a task to integrate an existing React component in the codebase
+
+The codebase should support:
+- shadcn project structure  
+- Tailwind CSS
+- Typescript
+
+If it doesn't, provide instructions on how to setup project via shadcn CLI, install Tailwind or Typescript.
+
+Determine the default path for components and styles. 
+If default path for components is not /components/ui, provide instructions on why it's important to create this folder
+Copy-paste this component to /components/ui folder:
+```tsx
+neon-pulse.tsx
+"use client"
+
+// Neon Pulse by Louis Studios.
+// 140+ more hand-made React components at https://studios.lou15.com/?ref=21st-code
+
+import * as React from "react"
+
+export interface NeonPulseProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "children"> {
+  /** The word that glows. One short lowercase word of 3 to 8 letters reads best. */
+  text?: string
+  /** CSS font-family stack for the letterforms. Heavy, rounded faces look closest; the component thickens, widens and slants them itself. */
+  font?: string
+  /** Font weight used to draw the letters before they are thickened. */
+  weight?: number
+  /** Extra thickness added around every letter, as a fraction of the font size. Rounds off corners as it thickens. */
+  boldness?: number
+  /** Horizontal stretch of the letters. 1 keeps the font's own width; the reference look is wide and extended. */
+  stretch?: number
+  /** Forward slant of the letters, in degrees. */
+  slant?: number
+  /** Space between letters, in em. Negative values let the heavy letters touch and merge, as in the reference. */
+  tracking?: number
+  /** How wide the word may get, as a fraction of the component's width. The x-height is also held under 22% of the height. */
+  size?: number
+  /** Colour of the letters themselves when the neon is off. Any CSS colour. */
+  color?: string
+  /** Thin bright rim that traces every letter and counter at full glow. Any CSS colour. */
+  rimColor?: string
+  /** Saturated glow that soaks into the letters from their edges. Any CSS colour. */
+  innerColor?: string
+  /** Bright outer glow right against the letters. Any CSS colour. */
+  glowColor?: string
+  /** Deep, dim haze that fades the glow out into the background. Any CSS colour. */
+  hazeColor?: string
+  /** Backdrop colour. Any CSS colour, or "transparent" to glow over your own page. */
+  background?: string
+  /** Pulse speed. 1 matches the reference: one full pulse every 2 seconds. 0 freezes it. */
+  speed?: number
+  /** How far the glow reaches at the top of each pulse. 1 matches the reference, 0.5 is a tight glow, 1.5 a wide bloom. */
+  glowSize?: number
+  /** How strongly the pulse ripples outward from the centre: 1 matches the reference (the ends glow half a beat after the middle), 0 pulses the whole word at once. */
+  spread?: number
+  /** Optional controlled glow level from 0 (plain letters) to 1 (full neon). When set, the pulse stops and the whole word holds this level. */
+  level?: number
+  /** Pointer interaction: the ripple's origin follows the pointer over the word, and a click sends an extra pulse out from that point. */
+  interactive?: boolean
+}
+
+const DEFAULT_FONT = `Futura, "Futura PT", "Century Gothic", "Avenir Next", "SF Pro Rounded", ui-rounded, "Arial Rounded MT Bold", "Arial Black", sans-serif`
+
+// Reference timing: one pulse every PERIOD seconds, peaking at the word's centre PEAK seconds in.
+const PERIOD = 2
+const PEAK = 0.687
+// Ripple lag, in pulses per x-height of distance from the centre; vertical distance counts 1.7x.
+const LAG = 0.157
+const YSQUASH = 1.7
+// Blur radius of the glow in x-heights: a floor that keeps the edges soft, plus the pulse.
+const SIG_MIN = 1 / 88
+const SIG_PULSE = 10 / 88
+// Blur levels (in reference pixels, where an x-height is 88 px) packed four per texture.
+const LEVELS = [1, 1.5, 2.25, 3.4, 5.1, 7.6, 11.4, 17.1]
+const MAX_TAPS = 120
+
+const VERT = `attribute vec2 aPos;varying vec2 vUv;void main(){vUv=aPos*0.5+0.5;gl_Position=vec4(aPos,0.0,1.0);}`
+
+// Separable Gaussian: blurs one channel (horizontal pass) or four channels (vertical pass) with four radii at once.
+const BLUR = `precision highp float;
+varying vec2 vUv;
+uniform sampler2D uSrc;
+uniform vec2 uStep;
+uniform vec4 uSig;
+uniform int uTaps;
+uniform float uSingle;
+void main() {
+  vec4 acc = vec4(0.0);
+  vec4 wsum = vec4(0.0);
+  vec4 k = -0.5 / (uSig * uSig);
+  for (int j = 0; j < ${MAX_TAPS * 2 + 1}; j++) {
+    int i = j - ${MAX_TAPS};
+    if (i < -uTaps) continue;
+    if (i > uTaps) break;
+    float fi = float(i);
+    vec4 w = exp(k * fi * fi);
+    vec4 s = texture2D(uSrc, vUv + uStep * fi);
+    acc += w * mix(s, vec4(s.r), uSingle);
+    wsum += w;
+  }
+  gl_FragColor = acc / wsum;
+}`
+
+const FRAG = `precision highp float;
+varying vec2 vUv;
+uniform sampler2D uA;
+uniform sampler2D uB;
+uniform vec2 uRes;
+uniform vec4 uRect;
+uniform vec4 uLevA;
+uniform vec4 uLevB;
+uniform vec3 uWave;
+uniform vec4 uWave2;
+uniform vec4 uKick;
+uniform float uGlow;
+uniform vec3 uColFill;
+uniform vec3 uColRim;
+uniform vec3 uColInner;
+uniform vec3 uColGlow;
+uniform vec3 uColHaze;
+uniform vec4 uBg;
+
+const float TAU = 6.2831853;
+
+float lerpLevel(float s, float l0, float l1, float b0, float b1) {
+  return mix(b0, b1, clamp((s - l0) / max(l1 - l0, 1e-4), 0.0, 1.0));
+}
+// Blurred letter coverage at radius s (reference px), interpolated between the stored levels.
+float coverage(vec2 uv, float s) {
+  vec4 a = texture2D(uA, uv);
+  vec4 b = texture2D(uB, uv);
+  if (s <= uLevA.y) return lerpLevel(s, uLevA.x, uLevA.y, a.x, a.y);
+  if (s <= uLevA.z) return lerpLevel(s, uLevA.y, uLevA.z, a.y, a.z);
+  if (s <= uLevA.w) return lerpLevel(s, uLevA.z, uLevA.w, a.z, a.w);
+  if (s <= uLevB.x) return lerpLevel(s, uLevA.w, uLevB.x, a.w, b.x);
+  if (s <= uLevB.y) return lerpLevel(s, uLevB.x, uLevB.y, b.x, b.y);
+  if (s <= uLevB.z) return lerpLevel(s, uLevB.y, uLevB.z, b.y, b.z);
+  return lerpLevel(s, uLevB.z, uLevB.w, b.z, b.w);
+}
+float hash(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+void main() {
+  vec2 px = vec2(vUv.x, 1.0 - vUv.y) * uRes;
+  vec2 uv = (px - uRect.xy) / uRect.zw;
+  // Pulse: a raised cosine that ripples outward from the wave origin.
+  float xh = uWave.z;
+  vec2 d = (px - uWave.xy) / xh;
+  float dist = length(vec2(d.x, d.y * ${YSQUASH.toFixed(2)}));
+  float w = 0.5 + 0.5 * cos(TAU * (uWave2.x - uWave2.y * dist));
+  w = mix(w, uWave2.z, uWave2.w);
+  // A click sends one extra ring out from the pointer.
+  float kd = length((px - uKick.xy) / xh);
+  float ring = uKick.w * exp(-pow((kd - uKick.z) * 1.6, 2.0));
+  w = clamp(max(w, ring), 0.0, 1.0);
+  float s = 1.0 + ${(SIG_PULSE / SIG_MIN).toFixed(3)} * w * uGlow;
+  float B = 0.0;
+  if (uv.x >= 0.0 && uv.y >= 0.0 && uv.x <= 1.0 && uv.y <= 1.0) B = coverage(uv, s);
+  // Gradient map of the blurred letters: haze, glow, rim, inner glow, then the plain fill.
+  vec3 col;
+  float a = 1.0;
+  if (B < 0.22) {
+    a = pow(B / 0.22, 0.75);
+    col = uColHaze;
+  } else if (B < 0.34) {
+    col = mix(uColHaze, uColGlow, (B - 0.22) / 0.12);
+  } else if (B < 0.54) {
+    col = mix(uColGlow, uColRim, (B - 0.34) / 0.2);
+  } else if (B < 0.71) {
+    col = mix(uColRim, uColInner, (B - 0.54) / 0.17);
+  } else {
+    col = mix(uColInner, uColFill, pow((B - 0.71) / 0.29, 1.4));
+  }
+  // In the dark part of the pulse the thin edge glow dims toward the plain letter.
+  float neon = mix(0.5, 1.0, smoothstep(0.0, 0.3, w));
+  vec3 plain = uColFill;
+  float pa = B;
+  col = mix(plain, col, neon);
+  a = mix(pa, a, neon);
+  // Fine dither keeps the deep haze from banding.
+  col += (hash(px) - 0.5) / 255.0;
+  vec3 outc = mix(uBg.rgb * uBg.a, col, a);
+  float outa = mix(uBg.a, 1.0, a);
+  gl_FragColor = vec4(outc, outa);
+}`
+
+let colourCtx: CanvasRenderingContext2D | null = null
+/** Any CSS colour to 0..1 RGBA. */
+function rgba(c: string): [number, number, number, number] {
+  if (!colourCtx) colourCtx = document.createElement("canvas").getContext("2d")
+  if (!colourCtx) return [0, 0, 0, 1]
+  colourCtx.fillStyle = "#000000" // ls:keep
+  colourCtx.fillStyle = c
+  const v = String(colourCtx.fillStyle)
+  if (v[0] === "#") {
+    const n = parseInt(v.slice(1, 7), 16)
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, 1]
+  }
+  const p = v.match(/[\d.]+/g) || ["0", "0", "0", "1"]
+  return [+p[0] / 255, +p[1] / 255, +p[2] / 255, p[3] === undefined ? 1 : +p[3]]
+}
+
+interface Shape {
+  word: string
+  font: string
+  weight: number
+  boldness: number
+  stretch: number
+  slant: number
+  tracking: number
+  size: number
+}
+interface Layout {
+  /** Font size, x-height and ink box (device px) of the laid out word. */
+  fs: number
+  xh: number
+  ink: [number, number, number, number]
+  /** Texture rectangle in device px. */
+  rect: [number, number, number, number]
+  /** Blur texture size and scale (texels per device px). */
+  bw: number
+  bh: number
+  scale: number
+  /** Device px per reference px. */
+  unit: number
+}
+
+/** Measures the word at a 100 px font size: advance per letter, x-height and vertical extents. */
+function measure(sh: Shape) {
+  const c = document.createElement("canvas").getContext("2d")!
+  c.font = `${sh.weight} 100px ${sh.font}`
+  const adv = [...sh.word].map((ch) => c.measureText(ch).width + sh.tracking * 100)
+  // x-height from the "o", overshoots included, so glow and ripple scale with the letters you see.
+  const mo = c.measureText("o")
+  const mw = c.measureText(sh.word)
+  const xh = (mo.actualBoundingBoxAscent || 52) + Math.max(0, mo.actualBoundingBoxDescent || 0)
+  const asc = Math.max(xh, mw.actualBoundingBoxAscent || 72)
+  const desc = Math.max(0, mw.actualBoundingBoxDescent || 0)
+  const total = adv.reduce((a, b) => a + b, 0) - sh.tracking * 100
+  return { adv, xh, asc, desc, total }
+}
+
+/** Draws the thickened, stretched, slanted word in white into a canvas of the given size. */
+function drawWord(cv: HTMLCanvasElement, sh: Shape, fs: number, ox: number, base: number, k: number) {
+  const ctx = cv.getContext("2d")!
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.clearRect(0, 0, cv.width, cv.height)
+  const t = Math.tan((sh.slant * Math.PI) / 180)
+  ctx.setTransform(sh.stretch * k, 0, -t * k, k, ox * k, base * k)
+  ctx.font = `${sh.weight} ${fs}px ${sh.font}`
+  ctx.textBaseline = "alphabetic"
+  ctx.fillStyle = "#ffffff" // ls:keep
+  ctx.strokeStyle = "#ffffff" // ls:keep
+  ctx.lineJoin = "round"
+  ctx.lineCap = "round"
+  ctx.lineWidth = sh.boldness * fs
+  let x = 0
+  for (const ch of sh.word) {
+    ctx.fillText(ch, x, 0)
+    if (sh.boldness > 0) ctx.strokeText(ch, x, 0)
+    x += ctx.measureText(ch).width + sh.tracking * fs
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+}
+
+/** Fits the word into the component and returns its layout in device pixels. */
+function layoutWord(sh: Shape, W: number, H: number, glowSize: number): Layout & { base: number; ox: number } {
+  const m = measure(sh)
+  const t = Math.tan((sh.slant * Math.PI) / 180)
+  const pad = sh.boldness * 100
+  // Ink width per 100 px of font size: stretched advance plus slant overhang plus the stroke.
+  const inkW = m.total * sh.stretch + t * (m.asc + m.desc + pad) + pad * sh.stretch
+  const xh100 = m.xh + pad
+  let fs = (100 * sh.size * W) / inkW
+  fs = Math.min(fs, (100 * 0.22 * H) / xh100)
+  const k = fs / 100
+  const xh = xh100 * k
+  const inkWpx = inkW * k
+  const top = (m.asc + pad / 2) * k
+  const bot = (m.desc + pad / 2) * k
+  // Centre the ink box.
+  const base = H / 2 + (top - bot) / 2
+  const left = W / 2 - inkWpx / 2
+  const ox = left + (t * (m.desc + pad / 2) + (pad / 2) * sh.stretch) * k
+  const ink: [number, number, number, number] = [left, base - top, inkWpx, top + bot]
+  const unit = xh / 88
+  const margin = Math.ceil(LEVELS[LEVELS.length - 1] * 3.2 * unit * Math.max(1, glowSize))
+  const rx = Math.floor(ink[0] - margin)
+  const ry = Math.floor(ink[1] - margin)
+  const rect: [number, number, number, number] = [rx, ry, Math.ceil(ink[2] + 2 * margin), Math.ceil(ink[3] + 2 * margin)]
+  // Blur at about 2 texels per reference pixel at most.
+  const scale = Math.min(1, 2 / unit)
+  const bw = Math.max(4, Math.round(rect[2] * scale))
+  const bh = Math.max(4, Math.round(rect[3] * scale))
+  return { fs, xh, ink, rect, bw, bh, scale, unit, base, ox }
+}
+
+export function NeonPulse({
+  text = "louis",
+  font = DEFAULT_FONT,
+  weight = 900,
+  boldness = 0.018,
+  stretch = 1.47,
+  slant = 23,
+  tracking = -0.07,
+  size = 0.78,
+  color = "#a7a6a7",
+  rimColor = "#80a6e8",
+  innerColor = "#3b8fef",
+  glowColor = "#393bd9",
+  hazeColor = "#1915ac",
+  background = "#000000",
+  speed = 1,
+  glowSize = 1,
+  spread = 1,
+  level,
+  interactive = true,
+  className,
+  style,
+  ...rest
+}: NeonPulseProps) {
+  const wrapRef = React.useRef<HTMLDivElement>(null)
+  const canvasRef = React.useRef<HTMLCanvasElement>(null)
+  const word = (text || "").replace(/\s+/g, " ").trim() || "louis"
+  const live = React.useRef({ word, font, weight, boldness, stretch, slant, tracking, size, color, rimColor, innerColor, glowColor, hazeColor, background, speed, glowSize, spread, level, interactive })
+  live.current = { word, font, weight, boldness, stretch, slant, tracking, size, color, rimColor, innerColor, glowColor, hazeColor, background, speed, glowSize, spread, level, interactive }
+  const dirty = React.useRef(true)
+  const wake = React.useRef<() => void>(() => {})
+
+  React.useEffect(() => {
+    dirty.current = true
+    wake.current()
+  }, [word, font, weight, boldness, stretch, slant, tracking, size, glowSize])
+  React.useEffect(() => {
+    wake.current()
+  }, [color, rimColor, innerColor, glowColor, hazeColor, background, spread, level])
+
+  React.useEffect(() => {
+    const wrap = wrapRef.current
+    const canvas = canvasRef.current
+    if (!wrap || !canvas) return
+    const reduce = typeof matchMedia !== "undefined" ? matchMedia("(prefers-reduced-motion: reduce)") : null
+    const gl = canvas.getContext("webgl", { premultipliedAlpha: true, antialias: false, alpha: true })
+    let W = 1
+    let H = 1
+    let dpr = 1
+    let L: (Layout & { base: number; ox: number }) | null = null
+    let raf = 0
+    let visible = true
+    let disposed = false
+    let clock = 0
+    let last = -1
+    // Wave origin (device px), eased toward the pointer while it is over the word.
+    const origin = { x: 0, y: 0, tx: 0, ty: 0, follow: 0, target: 0 }
+    const kick = { x: 0, y: 0, age: 99 }
+    const maskCv = document.createElement("canvas")
+
+    // WebGL pipeline: two blur passes once per layout, one gradient-map pass per frame.
+    let progBlur: WebGLProgram | null = null
+    let progMain: WebGLProgram | null = null
+    let buf: WebGLBuffer | null = null
+    let maskTex: WebGLTexture | null = null
+    const tex: (WebGLTexture | null)[] = [null, null, null, null]
+    const fbo: (WebGLFramebuffer | null)[] = [null, null, null, null]
+    let texType = 0
+    const UB: Record<string, WebGLUniformLocation | null> = {}
+    const UM: Record<string, WebGLUniformLocation | null> = {}
+    if (gl) {
+      const sh = (type: number, src: string) => {
+        const s = gl.createShader(type)!
+        gl.shaderSource(s, src)
+        gl.compileShader(s)
+        return s
+      }
+      const link = (fs: string) => {
+        const p = gl.createProgram()!
+        gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT))
+        gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs))
+        gl.bindAttribLocation(p, 0, "aPos")
+        gl.linkProgram(p)
+        return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null
+      }
+      progBlur = link(BLUR)
+      progMain = link(FRAG)
+    }
+    const mkTex = () => {
+      const t = gl!.createTexture()
+      gl!.bindTexture(gl!.TEXTURE_2D, t)
+      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.LINEAR)
+      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MAG_FILTER, gl!.LINEAR)
+      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE)
+      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE)
+      return t
+    }
+    if (gl && progBlur && progMain) {
+      buf = gl.createBuffer()
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
+      gl.enableVertexAttribArray(0)
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+      for (const n of ["uSrc", "uStep", "uSig", "uTaps", "uSingle"]) UB[n] = gl.getUniformLocation(progBlur, n)
+      for (const n of ["uA", "uB", "uRes", "uRect", "uLevA", "uLevB", "uWave", "uWave2", "uKick", "uGlow", "uColFill", "uColRim", "uColInner", "uColGlow", "uColHaze", "uBg"])
+        UM[n] = gl.getUniformLocation(progMain, n)
+      maskTex = mkTex()
+      for (let i = 0; i < 4; i++) {
+        tex[i] = mkTex()
+        fbo[i] = gl.createFramebuffer()
+      }
+      // Half-float targets keep the faint outer haze smooth; plain bytes otherwise.
+      const hf = gl.getExtension("OES_texture_half_float")
+      const hfl = gl.getExtension("OES_texture_half_float_linear")
+      gl.getExtension("EXT_color_buffer_half_float")
+      texType = gl.UNSIGNED_BYTE
+      if (hf && hfl) {
+        gl.bindTexture(gl.TEXTURE_2D, tex[0])
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4, 4, 0, gl.RGBA, hf.HALF_FLOAT_OES, null)
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo[0])
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex[0], 0)
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) texType = hf.HALF_FLOAT_OES
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      }
+    }
+    const useGL = !!(gl && progBlur && progMain)
+    const ctx2d = useGL ? null : canvas.getContext("2d")
+
+    const shape = (): Shape => {
+      const p = live.current
+      return { word: p.word, font: p.font, weight: p.weight, boldness: Math.max(0, p.boldness), stretch: Math.max(0.3, p.stretch), slant: p.slant, tracking: p.tracking, size: Math.max(0.05, p.size) }
+    }
+
+    const rebuild = () => {
+      const sh = shape()
+      const glow = Math.max(0, live.current.glowSize)
+      L = layoutWord(sh, W, H, glow)
+      // Mask at blur resolution. Font metrics only estimate the ink, so measure the drawn
+      // letters and re-centre them exactly; the ripple starts from the true centre.
+      maskCv.width = L.bw
+      maskCv.height = L.bh
+      drawWord(maskCv, sh, L.fs, L.ox - L.rect[0], L.base - L.rect[1], L.scale)
+      try {
+        const px = maskCv.getContext("2d")!.getImageData(0, 0, L.bw, L.bh).data
+        let x0 = L.bw
+        let y0 = L.bh
+        let x1 = -1
+        let y1 = -1
+        for (let y = 0; y < L.bh; y++)
+          for (let x = 0; x < L.bw; x++)
+            if (px[(y * L.bw + x) * 4 + 3] > 127) {
+              if (x < x0) x0 = x
+              if (x > x1) x1 = x
+              if (y < y0) y0 = y
+              if (y > y1) y1 = y
+            }
+        if (x1 >= x0) {
+          const ink: [number, number, number, number] = [L.rect[0] + x0 / L.scale, L.rect[1] + y0 / L.scale, (x1 - x0 + 1) / L.scale, (y1 - y0 + 1) / L.scale]
+          const dx = W / 2 - (ink[0] + ink[2] / 2)
+          const dy = H / 2 - (ink[1] + ink[3] / 2)
+          L.ox += dx
+          L.base += dy
+          L.ink = [ink[0] + dx, ink[1] + dy, ink[2], ink[3]]
+          drawWord(maskCv, sh, L.fs, L.ox - L.rect[0], L.base - L.rect[1], L.scale)
+        }
+      } catch {
+        // Unreadable canvas: keep the metric estimate.
+      }
+      if (!useGL || !gl) {
+        dirty.current = false
+        return
+      }
+      gl.bindTexture(gl.TEXTURE_2D, maskTex)
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, maskCv)
+      for (let i = 0; i < 4; i++) {
+        gl.bindTexture(gl.TEXTURE_2D, tex[i])
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, L.bw, L.bh, 0, gl.RGBA, texType, null)
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo[i])
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex[i], 0)
+      }
+      gl.useProgram(progBlur)
+      gl.viewport(0, 0, L.bw, L.bh)
+      gl.disable(gl.BLEND)
+      gl.activeTexture(gl.TEXTURE0)
+      gl.uniform1i(UB.uSrc, 0)
+      const tpx = L.unit * L.scale // texels per reference px
+      for (let half = 0; half < 2; half++) {
+        const sig = LEVELS.slice(half * 4, half * 4 + 4).map((s) => Math.max(0.35, s * tpx))
+        const taps = Math.min(MAX_TAPS, Math.ceil(Math.max(...sig) * 3))
+        gl.uniform4f(UB.uSig, sig[0], sig[1], sig[2], sig[3])
+        gl.uniform1i(UB.uTaps, taps)
+        // Horizontal: mask -> temp (tex[2 + half]), all four channels from the mask's red.
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo[2 + half])
+        gl.bindTexture(gl.TEXTURE_2D, maskTex)
+        gl.uniform2f(UB.uStep, 1 / L.bw, 0)
+        gl.uniform1f(UB.uSingle, 1)
+        gl.drawArrays(gl.TRIANGLES, 0, 3)
+        // Vertical: temp -> tex[half].
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo[half])
+        gl.bindTexture(gl.TEXTURE_2D, tex[2 + half])
+        gl.uniform2f(UB.uStep, 0, 1 / L.bh)
+        gl.uniform1f(UB.uSingle, 0)
+        gl.drawArrays(gl.TRIANGLES, 0, 3)
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      dirty.current = false
+    }
+
+    const resize = () => {
+      const b = wrap.getBoundingClientRect()
+      dpr = Math.min(2, window.devicePixelRatio || 1)
+      const nw = Math.max(1, Math.round(b.width * dpr))
+      const nh = Math.max(1, Math.round(b.height * dpr))
+      if (nw !== W || nh !== H) {
+        W = nw
+        H = nh
+        canvas.width = W
+        canvas.height = H
+        dirty.current = true
+      }
+    }
+
+    // Pulse level (0..1) at the word's centre, for the 2D fallback.
+    const pulseAt = (t: number) => {
+      const p = live.current
+      if (typeof p.level === "number") return Math.max(0, Math.min(1, p.level))
+      return 0.5 + 0.5 * Math.cos(2 * Math.PI * ((t - PEAK) / PERIOD))
+    }
+
+    const draw2d = (t: number) => {
+      if (!ctx2d || !L) return
+      const p = live.current
+      const sh = shape()
+      ctx2d.setTransform(1, 0, 0, 1, 0, 0)
+      ctx2d.clearRect(0, 0, W, H)
+      if (rgba(p.background)[3] > 0) {
+        ctx2d.fillStyle = p.background
+        ctx2d.fillRect(0, 0, W, H)
+      }
+      const w = pulseAt(t)
+      const tt = Math.tan((sh.slant * Math.PI) / 180)
+      ctx2d.setTransform(sh.stretch, 0, -tt, 1, L.ox, L.base)
+      ctx2d.font = `${sh.weight} ${L.fs}px ${sh.font}`
+      ctx2d.lineJoin = "round"
+      ctx2d.lineWidth = sh.boldness * L.fs
+      ctx2d.fillStyle = p.color
+      ctx2d.strokeStyle = p.color
+      ctx2d.shadowColor = p.glowColor
+      ctx2d.shadowBlur = L.xh * (0.03 + 0.2 * w * p.glowSize)
+      let x = 0
+      for (const ch of sh.word) {
+        ctx2d.fillText(ch, x, 0)
+        ctx2d.strokeText(ch, x, 0)
+        x += ctx2d.measureText(ch).width + sh.tracking * L.fs
+      }
+      ctx2d.setTransform(1, 0, 0, 1, 0, 0)
+      ctx2d.shadowBlur = 0
+    }
+
+    const draw = (t: number) => {
+      if (dirty.current) rebuild()
+      if (!L) return
+      if (!useGL || !gl) return draw2d(t)
+      const p = live.current
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      gl.viewport(0, 0, W, H)
+      gl.useProgram(progMain)
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, tex[0])
+      gl.activeTexture(gl.TEXTURE1)
+      gl.bindTexture(gl.TEXTURE_2D, tex[1])
+      gl.activeTexture(gl.TEXTURE0)
+      gl.uniform1i(UM.uA, 0)
+      gl.uniform1i(UM.uB, 1)
+      gl.uniform2f(UM.uRes, W, H)
+      gl.uniform4f(UM.uRect, L.rect[0], L.rect[1], L.rect[2], L.rect[3])
+      gl.uniform4f(UM.uLevA, LEVELS[0], LEVELS[1], LEVELS[2], LEVELS[3])
+      gl.uniform4f(UM.uLevB, LEVELS[4], LEVELS[5], LEVELS[6], LEVELS[7])
+      gl.uniform3f(UM.uWave, origin.x, origin.y, L.xh)
+      const held = typeof p.level === "number"
+      gl.uniform4f(UM.uWave2, (t - PEAK) / PERIOD, LAG * Math.max(0, p.spread), held ? Math.max(0, Math.min(1, p.level as number)) : 0, held ? 1 : 0)
+      gl.uniform4f(UM.uKick, kick.x, kick.y, kick.age * 2.2, Math.max(0, 1 - kick.age / 1.6))
+      gl.uniform1f(UM.uGlow, Math.max(0, p.glowSize))
+      const set = (n: string, c: string) => {
+        const v = rgba(c)
+        gl.uniform3f(UM[n], v[0], v[1], v[2])
+      }
+      set("uColFill", p.color)
+      set("uColRim", p.rimColor)
+      set("uColInner", p.innerColor)
+      set("uColGlow", p.glowColor)
+      set("uColHaze", p.hazeColor)
+      const bg = rgba(p.background)
+      gl.uniform4f(UM.uBg, bg[0], bg[1], bg[2], bg[3])
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+    }
+
+    const frame = (now: number) => {
+      raf = 0
+      if (disposed) return
+      const dt = last < 0 ? 0 : Math.min(0.25, (now - last) / 1000)
+      last = now
+      const p = live.current
+      const still = !!reduce?.matches
+      if (!still) clock += dt * Math.max(0, p.speed)
+      const ease = Math.min(1, dt * 4)
+      origin.follow += (origin.target - origin.follow) * ease
+      if (L) {
+        const cx = L.ink[0] + L.ink[2] / 2
+        const cy = L.ink[1] + L.ink[3] / 2
+        origin.x = cx + (origin.tx - cx) * origin.follow
+        origin.y = cy + (origin.ty - cy) * origin.follow
+      }
+      kick.age += dt
+      draw(clock)
+      const moving = (p.speed > 0 && typeof p.level !== "number") || Math.abs(origin.target - origin.follow) > 0.002 || kick.age < 1.6
+      if (visible && !still && moving) raf = requestAnimationFrame(frame)
+      else last = -1
+    }
+    const start = () => {
+      if (!raf && !disposed) raf = requestAnimationFrame(frame)
+    }
+    wake.current = start
+
+    resize()
+    // Reduced motion holds a still moment with the middle of the word fully lit.
+    if (reduce?.matches) clock = 1.0
+    start()
+
+    const ro = new ResizeObserver(() => {
+      resize()
+      start()
+    })
+    ro.observe(wrap)
+    const io = new IntersectionObserver((e) => {
+      visible = e[0]?.isIntersecting ?? true
+      if (visible && !document.hidden) start()
+    })
+    io.observe(wrap)
+    const onVis = () => {
+      visible = !document.hidden
+      if (visible) start()
+    }
+    document.addEventListener("visibilitychange", onVis)
+    const onMotion = () => {
+      if (reduce?.matches) clock = 1.0
+      start()
+    }
+    reduce?.addEventListener?.("change", onMotion)
+    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts
+    fonts?.ready.then(() => {
+      if (!disposed) {
+        dirty.current = true
+        start()
+      }
+    })
+
+    const local = (e: PointerEvent) => {
+      const b = canvas.getBoundingClientRect()
+      return [(e.clientX - b.left) * dpr, (e.clientY - b.top) * dpr]
+    }
+    const move = (e: PointerEvent) => {
+      if (!live.current.interactive || !L) return
+      const [x, y] = local(e)
+      // Only follow while the pointer is near the word.
+      const m = L.xh * 1.5
+      const near = x > L.ink[0] - m && x < L.ink[0] + L.ink[2] + m && y > L.ink[1] - m && y < L.ink[1] + L.ink[3] + m
+      origin.tx = x
+      origin.ty = y
+      origin.target = near ? 1 : 0
+      start()
+    }
+    const down = (e: PointerEvent) => {
+      if (!live.current.interactive) return
+      const [x, y] = local(e)
+      kick.x = x
+      kick.y = y
+      kick.age = 0
+      move(e)
+    }
+    const leave = () => {
+      origin.target = 0
+      start()
+    }
+    wrap.addEventListener("pointermove", move)
+    wrap.addEventListener("pointerdown", down)
+    wrap.addEventListener("pointerleave", leave)
+    wrap.addEventListener("pointercancel", leave)
+
+    return () => {
+      disposed = true
+      wake.current = () => {}
+      if (raf) cancelAnimationFrame(raf)
+      ro.disconnect()
+      io.disconnect()
+      document.removeEventListener("visibilitychange", onVis)
+      reduce?.removeEventListener?.("change", onMotion)
+      wrap.removeEventListener("pointermove", move)
+      wrap.removeEventListener("pointerdown", down)
+      wrap.removeEventListener("pointerleave", leave)
+      wrap.removeEventListener("pointercancel", leave)
+      if (gl) {
+        for (const t of [maskTex, ...tex]) if (t) gl.deleteTexture(t)
+        for (const f of fbo) if (f) gl.deleteFramebuffer(f)
+        if (buf) gl.deleteBuffer(buf)
+        if (progBlur) gl.deleteProgram(progBlur)
+        if (progMain) gl.deleteProgram(progMain)
+      }
+    }
+  }, [])
+
+  return (
+    <div
+      ref={wrapRef}
+      role="img"
+      aria-label={rest["aria-label"] ?? word}
+      className={className}
+      style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden", background, ...style }}
+      {...rest}
+    >
+      <canvas ref={canvasRef} aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block" }} />
+    </div>
+  )
+}
+
+export default NeonPulse
+
+
+demo.tsx
+"use client"
+
+import * as React from "react"
+import { NeonPulse } from "@/components/ui/neon-pulse"
+
+export default function NeonPulseDemo() {
+  return (
+    <div className="relative h-screen min-h-[560px] w-full bg-black">
+      <NeonPulse text="louis" />
+    </div>
+  )
+}
+
+```
+
+
+You are given a task to integrate an existing React component in the codebase
+
+The codebase should support:
+- shadcn project structure  
+- Tailwind CSS
+- Typescript
+
+If it doesn't, provide instructions on how to setup project via shadcn CLI, install Tailwind or Typescript.
+
+Determine the default path for components and styles. 
+If default path for components is not /components/ui, provide instructions on why it's important to create this folder
+Copy-paste this component to /components/ui folder:
+```tsx
+led-badges.tsx
+"use client"
+
+// LED Badges by Louis Studios.
+// 140+ more hand-made React components at https://studios.lou15.com/?ref=21st-code
+
+import * as React from "react"
+
+export interface LedBadgesProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "children"> {
+  /**
+   * Messages for the seven bar badges, in reading order: the top bar first, the tall bar on the right last.
+   * Each bar scrolls its message as an LED marquee. Missing entries fall back to the defaults.
+   */
+  messages?: string[]
+  /** LED colours of the seven bar badges, in the same order as `messages`. Any CSS colour. */
+  colors?: string[]
+  /** LED colours of the four round badges: the grinning face, the smiling face, the tall-eyed face and the ring. */
+  iconColors?: string[]
+  /** Backdrop colour painted behind the pile. Use "transparent" to let the page show through (the glow still adds light). */
+  background?: string
+  /** Colour of the gunmetal bezels around every badge. */
+  bezel?: string
+  /**
+   * Font of the marquee text, as a CSS font family stack. The heavy face is rasterised onto the LED grid
+   * at 10 of the 12 dot rows, so its strokes land 2 to 3 dots thick. "5x7" uses the built-in 5 by 7 pixel font instead.
+   */
+  font?: string
+  /** Horizontal squeeze applied to the CSS font before it is rasterised. 0.85 condenses a black grotesque like the reference; 1 keeps the font's own width. Ignored for "5x7". */
+  stretch?: number
+  /** Playback speed multiplier for the marquees, the blinks and the drift. 1 is the designed timing; 0 freezes the motion. */
+  speed?: number
+  /** Strength of the LED bloom and of the light that bleeds onto the bezels. 0 turns the glow off, 1 matches the design. */
+  glow?: number
+  /** Pointer movement tilts the pile in 3D with parallax, and a click flashes every LED and restarts the marquees. */
+  interactive?: boolean
+}
+
+const MESSAGES = ["LOUIS STUDIOS", "NEW DROP", "HI", "ONLINE", "MADE BY HAND", "24/7", "HELLO"]
+const COLORS = ["#ff1f3c", "#2f74ff", "#ffaa22", "#1ff09c", "#2f6cff", "#bf36ff", "#62f52a"]
+const ICON_COLORS = ["#c6f53a", "#2ef2c2", "#e02ee8", "#ff9a2a"]
+const BACKGROUND = "#000000"
+const BEZEL = "#2b2c31"
+const FONT = '"Arial Black", "Arial Bold", Gadget, "Helvetica Neue", Helvetica, Arial, sans-serif'
+
+/* ------------------------------------------------------------------ */
+/* Layout, measured on the 720 x 720 reference frame (y down).          */
+/* x, y: LED window centre. a: clockwise angle in degrees. l, h: window */
+/* size. inv: lit background with dark letters. z: stacking layer.      */
+/* ------------------------------------------------------------------ */
+
+type BarSpec = { x: number; y: number; a: number; l: number; h: number; inv: number; z: number; v: number; o: number; lean: number }
+type CoinSpec = { x: number; y: number; a: number; d: number; icon: IconKind; z: number; lean: number }
+type IconKind = "grin" | "smile" | "strokes" | "ring"
+
+// o: dot column where the message starts in the resting frame. lean: oval tilt of the LEDs in degrees.
+const BARS: BarSpec[] = [
+  { x: 268, y: 137, a: -18, l: 366, h: 76, inv: 0, z: 0, v: 11, o: 1, lean: 28 },
+  { x: 432, y: 190, a: 11.5, l: 358, h: 75, inv: 1, z: 1, v: 8, o: 2, lean: 52 },
+  { x: 392, y: 287, a: 30, l: 326, h: 66, inv: 0, z: 2, v: 13, o: 1, lean: 62 },
+  { x: 277, y: 369, a: 10.5, l: 350, h: 70, inv: 0, z: 6, v: 9, o: 1, lean: 48 },
+  { x: 302, y: 466, a: 2, l: 318, h: 76, inv: 0, z: 5, v: 12, o: 1, lean: 58 },
+  { x: 252, y: 574, a: 22, l: 342, h: 57, inv: 1, z: 4, v: 10, o: 1, lean: 40 },
+  { x: 527, y: 427, a: -68.5, l: 328, h: 64, inv: 1, z: 3, v: 7, o: 3, lean: 22 },
+]
+const COINS: CoinSpec[] = [
+  { x: 172, y: 260, a: -22, d: 108, icon: "grin", z: 7, lean: 40 },
+  { x: 498, y: 128, a: -4, d: 100, icon: "smile", z: 8, lean: 30 },
+  { x: 386, y: 318, a: 4, d: 108, icon: "strokes", z: 9, lean: 55 },
+  { x: 372, y: 556, a: 0, d: 100, icon: "ring", z: 10, lean: 35 },
+]
+
+// Blink and wink schedule over one 10 s loop: [coin, start, kind] (kind 1 blink, 2 wink).
+const BLINKS: [number, number, number][] = [
+  [1, 1.7, 1], [1, 5.9, 2], [1, 8.6, 1],
+  [0, 3.3, 1], [0, 7.4, 2],
+  [2, 2.6, 2], [2, 6.8, 1], [2, 9.25, 1],
+]
+
+const LOOP = 10 // seconds per seamless loop at speed 1
+const ROWS = 12 // dot rows across a bar, counted on the reference (about 6.3 px rows, 7 px columns)
+const CAP = 10 // text rows, one blank row above and below
+const LAYER_Z = 19
+const BAR_DEPTH = 13
+const COIN_DEPTH = 19
+const BORDER = 5.5
+const CAM = { x: -1150, y: -1350, d: 2600 }
+
+/* ------------------------------------------------------------------ */
+/* 5 x 7 pixel font                                                     */
+/* ------------------------------------------------------------------ */
+
+const GLYPHS: Record<string, string> = {
+  A: "0E11111F111111", B: "1E11111E11111E", C: "0E11101010110E", D: "1C12111111121C",
+  E: "1F10101E10101F", F: "1F10101E101010", G: "0E11101711110F", H: "1111111F111111",
+  I: "0E04040404040E", J: "0702020202120C", K: "11121418141211", L: "1010101010101F",
+  M: "111B1515111111", N: "11111915131111", O: "0E11111111110E", P: "1E11111E101010",
+  Q: "0E11111115120D", R: "1E11111E141211", S: "0F10100E01011E", T: "1F040404040404",
+  U: "1111111111110E", V: "11111111110A04", W: "1111111515150A", X: "11110A040A1111",
+  Y: "1111110A040404", Z: "1F01020408101F",
+  "0": "0E11131519110E", "1": "040C040404040E", "2": "0E11010204081F",
+  "3": "1F02040201110E", "4": "02060A121F0202", "5": "1F101E0101110E",
+  "6": "0608101E11110E", "7": "1F010204080808", "8": "0E11110E11110E", "9": "0E11110F01020C",
+  " ": "00000000000000", "!": "04040404040004", "?": "0E110102040004", ".": "00000000000C0C",
+  ",": "000000000C0408", ":": "000C0C000C0C00", ";": "000C0C000C0408", "-": "0000001F000000",
+  "+": "0004041F040400", "/": "00010204081000", "'": "04040800000000", '"': "0A0A0000000000",
+  "&": "0C12140815120D", "#": "0A0A1F0A1F0A0A", "@": "0E11171517100F",
+  "*": "0004150E150400", "(": "02040808080402", ")": "08040202020408", _: "0000000000001F",
+  "=": "00001F001F0000", "<": "02040810080402", ">": "08040201020408", "%": "18190204081303",
+  $: "040F140E051E04",
+}
+
+function glyphRows(ch: string): number[] {
+  const s = GLYPHS[ch] ?? GLYPHS[ch.toUpperCase()] ?? GLYPHS["?"]
+  const r: number[] = []
+  for (let i = 0; i < 7; i++) r.push(parseInt(s.substr(i * 2, 2), 16))
+  return r
+}
+
+// Columns of a message as bit masks over the CAP text rows (bit 0 = top row).
+function pixelColumns(msg: string): number[] {
+  const cols: number[] = []
+  const chars = Array.from(msg)
+  chars.forEach((ch, ci) => {
+    if (ch === " ") {
+      cols.push(0, 0, 0)
+      return
+    }
+    const rows = glyphRows(ch)
+    let lo = 4
+    let hi = 0
+    for (let x = 0; x < 5; x++) {
+      for (let y = 0; y < 7; y++) {
+        if (rows[y] & (16 >> x)) {
+          lo = Math.min(lo, x)
+          hi = Math.max(hi, x)
+        }
+      }
+    }
+    if (hi < lo) {
+      lo = 0
+      hi = 2
+    }
+    // bold: each lit pixel also lights the column to its right and the dot row below
+    const w = hi - lo + 2
+    const at = (x: number, y: number) => (x >= lo && x <= hi && y >= 0 && y < 7 ? rows[y] & (16 >> x) : 0)
+    for (let x = 0; x < w; x++) {
+      let m = 0
+      for (let r = 0; r < CAP; r++) {
+        const y = Math.floor((r * 7) / CAP)
+        if (at(x + lo, y) || at(x + lo - 1, y)) m |= 1 << r
+      }
+      cols.push(m)
+    }
+    if (ci < chars.length - 1) cols.push(0)
+  })
+  return cols
+}
+
+// Rasterise a message in a CSS font onto the dot grid: cap height = CAP rows, columns `aspect` rows wide.
+function cssColumns(msg: string, font: string, aspect: number, stretch: number): number[] {
+  if (typeof document === "undefined") return pixelColumns(msg)
+  const S = 8
+  const c = document.createElement("canvas")
+  const ctx = c.getContext("2d", { willReadFrequently: true })
+  if (!ctx) return pixelColumns(msg)
+  const probe = `900 100px ${font}`
+  ctx.font = probe
+  const capRatio = Math.max(0.4, (ctx.measureText("H").actualBoundingBoxAscent || 72) / 100)
+  const size = (CAP * S) / capRatio
+  const fontStr = `900 ${size}px ${font}`
+  ctx.font = fontStr
+  const sx = Math.max(0.3, Math.min(2, stretch))
+  const w = Math.ceil(ctx.measureText(msg).width * sx) + 8
+  c.width = Math.max(8, w)
+  c.height = CAP * S
+  ctx.font = fontStr
+  ctx.fillStyle = "#ffffff" // ls:keep
+  ctx.textBaseline = "alphabetic"
+  ctx.setTransform(sx, 0, 0, 1, 4, 0)
+  ctx.fillText(msg, 0, CAP * S)
+  const img = ctx.getImageData(0, 0, c.width, c.height).data
+  const colW = S * aspect
+  const n = Math.ceil(c.width / colW)
+  const cols: number[] = []
+  for (let i = 0; i < n; i++) {
+    let m = 0
+    const x0 = Math.floor(i * colW)
+    const x1 = Math.min(c.width, Math.floor((i + 1) * colW))
+    for (let r = 0; r < CAP; r++) {
+      let sum = 0
+      let cnt = 0
+      for (let y = r * S; y < (r + 1) * S; y++) {
+        for (let x = x0; x < x1; x++) {
+          sum += img[(y * c.width + x) * 4 + 3]
+          cnt++
+        }
+      }
+      if (cnt && sum / cnt > 105) m |= 1 << r
+    }
+    cols.push(m)
+  }
+  while (cols.length && cols[0] === 0) cols.shift()
+  while (cols.length && cols[cols.length - 1] === 0) cols.pop()
+  return cols
+}
+
+type Strip = { data: Uint8Array; len: number; textCols: number; start: number }
+
+function buildStrip(msg: string, font: string, visible: number, aspect: number, stretch: number, restCol: number): Strip {
+  const isPixel = !font || /^\s*(5x7|pixel)\s*$/i.test(font)
+  const raster = (w: string) => (isPixel ? pixelColumns(w) : cssColumns(w, font, aspect, stretch))
+  const parts = msg.split(/\s+/).filter(Boolean).map(raster)
+  const cols: number[] = []
+  parts.forEach((p, i) => {
+    if (i) cols.push(0, 0, 0, 0)
+    cols.push(...p)
+  })
+  const textCols = Math.max(1, cols.length)
+  // The message repeats with a short separator (2 dark columns, a 2 x 2 dot, 2 dark columns), so every
+  // bar is filled with letters edge to edge at every frame, like a real badge marquee.
+  const SEP = 6
+  const len = textCols + SEP
+  const data = new Uint8Array(len * ROWS)
+  for (let x = 0; x < cols.length; x++) {
+    for (let r = 0; r < CAP; r++) if (cols[x] & (1 << r)) data[(r + 1) * len + x] = 255
+  }
+  const mid = 1 + Math.floor(CAP / 2) - 1
+  for (const x of [textCols + 2, textCols + 3]) for (const r of [mid, mid + 1]) data[r * len + x] = 255
+  // resting frame: the message starts whole at dot column `restCol`, repeats fill the rest of the bar
+  const start = -Math.max(0, restCol)
+  return { data, len, textCols, start }
+}
+
+/* ------------------------------------------------------------------ */
+/* Round badge icons, evaluated at every dot centre (units of radius)   */
+/* ------------------------------------------------------------------ */
+
+function inEllipse(x: number, y: number, cx: number, cy: number, rx: number, ry: number, rot = 0) {
+  const c = Math.cos(rot)
+  const s = Math.sin(rot)
+  const dx = x - cx
+  const dy = y - cy
+  const u = dx * c + dy * s
+  const v = -dx * s + dy * c
+  return (u * u) / (rx * rx) + (v * v) / (ry * ry) <= 1
+}
+
+// frame 0 open, 1 both eyes shut, 2 left eye shut
+function iconAt(kind: IconKind, x: number, y: number, frame: number): number {
+  const r = Math.hypot(x, y)
+  if (kind === "ring") return r >= 0.44 && r <= 1.02 ? 1 : 0
+  const shutL = frame >= 1
+  const shutR = frame === 1
+  const flat = (cx: number, cy: number, w: number) => Math.abs(y - cy) < 0.085 && Math.abs(x - cx) < w
+  if (kind === "smile") {
+    const eye = (cx: number, shut: boolean) => (shut ? flat(cx, 0.3, 0.2) : inEllipse(x, y, cx, 0.34, 0.19, 0.23))
+    if (eye(-0.37, shutL) || eye(0.37, shutR)) return 1
+    const d = Math.hypot(x, y - 0.1)
+    return Math.abs(d - 0.7) < 0.09 && y < 0.02 ? 1 : 0
+  }
+  if (kind === "grin") {
+    const eye = (cx: number, shut: boolean) => {
+      if (shut) return flat(cx, 0.3, 0.19)
+      const d = Math.hypot(x - cx, y - 0.2)
+      return Math.abs(d - 0.17) < 0.075 && y > 0.22
+    }
+    if (eye(-0.36, shutL) || eye(0.36, shutR)) return 1
+    const d = Math.hypot(x, y - 0.06)
+    return d > 0.4 && d < 0.78 && y < -0.04 ? 1 : 0
+  }
+  // strokes: three long slanted strokes over a smile whose right end curls up
+  const STROKES: [number, number, number, number][] = [
+    [-0.6, 0.44, -0.3, -0.16],
+    [-0.28, 0.7, 0.04, 0.04],
+    [0.06, 0.7, 0.36, 0.14],
+  ]
+  for (let i = 0; i < 3; i++) {
+    const [x0, y0, x1, y1] = STROKES[i]
+    const shut = (i === 0 && shutL) || (i === 1 && (shutL || shutR)) || (i === 2 && shutR)
+    if (shut) {
+      // closed: a short dash where the stroke ends
+      if (Math.abs(y - y1 - 0.06) < 0.07 && Math.abs(x - x1 + 0.06) < 0.13) return 1
+      continue
+    }
+    const dx = x1 - x0
+    const dy = y1 - y0
+    const L = Math.hypot(dx, dy)
+    const along = ((x - x0) * dx + (y - y0) * dy) / L
+    const across = (-(x - x0) * dy + (y - y0) * dx) / L
+    if (along > -0.04 && along < L + 0.04 && Math.abs(across) < 0.105) return 1
+  }
+  const d = Math.hypot(x - 0.04, y - 0.06)
+  const ang = ((Math.atan2(y - 0.06, x - 0.04) * 180) / Math.PI + 360) % 360
+  return Math.abs(d - 0.78) < 0.08 && (ang >= 188 || ang <= 14) ? 1 : 0
+}
+
+/* ------------------------------------------------------------------ */
+/* Shared scene description                                             */
+/* ------------------------------------------------------------------ */
+
+type Badge = {
+  coin: boolean
+  // world placement (reference px, y up)
+  px: number
+  py: number
+  pz: number
+  rot: number
+  scale: number
+  // local geometry
+  hw: number
+  hh: number
+  corner: number
+  depth: number
+  bevel: number
+  win: [number, number, number]
+  pc: number
+  pr: number
+  cols: number
+  rows: number
+  inv: number
+  lean: number
+  // marquee
+  strip?: Strip
+  speed: number
+  icon?: IconKind
+  iconData?: Uint8Array
+  color: [number, number, number]
+  phase: number
+  index: number
+}
+
+function placeOnScreen(sx: number, sy: number, zFront: number) {
+  const wx = sx - 360
+  const wy = 360 - sy
+  const k = (CAM.d - zFront) / CAM.d
+  return { x: CAM.x + (wx - CAM.x) * k, y: CAM.y + (wy - CAM.y) * k, s: k }
+}
+
+function buildScene(messages: string[], font: string, stretch: number, colors: [number, number, number][], iconColors: [number, number, number][]): Badge[] {
+  const out: Badge[] = []
+  BARS.forEach((b, i) => {
+    const pr = b.h / ROWS
+    const pc0 = pr * 1.1
+    const cols = Math.max(4, Math.round(b.l / pc0))
+    const pc = b.l / cols
+    const zf = b.z * LAYER_Z + BAR_DEPTH
+    const p = placeOnScreen(b.x, b.y, zf)
+    const strip = buildStrip(messages[i] ?? "", font, cols, pc / pr, stretch, b.o)
+    const hw = b.l / 2 + BORDER
+    const hh = b.h / 2 + BORDER
+    out.push({
+      coin: false, px: p.x, py: p.y, pz: b.z * LAYER_Z, rot: (-b.a * Math.PI) / 180, scale: p.s,
+      hw, hh, corner: 11, depth: BAR_DEPTH, bevel: 2.6, win: [b.l / 2, b.h / 2, 4],
+      pc, pr, cols, rows: ROWS, inv: b.inv, strip, lean: (b.lean * Math.PI) / 180,
+      speed: b.v, color: colors[i], phase: i * 1.37 + 0.4, index: i,
+    })
+  })
+  COINS.forEach((c, i) => {
+    const zf = c.z * LAYER_Z + COIN_DEPTH
+    const p = placeOnScreen(c.x, c.y, zf)
+    const R = c.d / 2 - (c.icon === "ring" ? 12 : 9.5)
+    const pr = c.icon === "ring" ? 6.0 : 4.5
+    const pc = c.icon === "ring" ? 6.4 : 4.8
+    const cols = Math.ceil((2 * R) / pc) + 1
+    const rows = Math.ceil((2 * R) / pr) + 1
+    const data = new Uint8Array(cols * rows * 4)
+    const rIn = R - 0.45 * pr
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const lx = (x + 0.5 - cols / 2) * pc
+        const ly = (rows / 2 - y - 0.5) * pr
+        if (Math.hypot(lx, ly) > rIn) continue
+        for (let f = 0; f < 3; f++) data[(y * cols + x) * 4 + f] = iconAt(c.icon, lx / rIn, ly / rIn, f) ? 255 : 0
+        data[(y * cols + x) * 4 + 3] = 255
+      }
+    }
+    out.push({
+      coin: true, px: p.x, py: p.y, pz: c.z * LAYER_Z, rot: (-c.a * Math.PI) / 180, scale: p.s,
+      hw: c.d / 2, hh: c.d / 2, corner: c.d / 2, depth: COIN_DEPTH, bevel: 3, win: [R, R, R],
+      pc, pr, cols, rows, inv: 0, icon: c.icon, iconData: data, lean: (c.lean * Math.PI) / 180,
+      speed: 0, color: iconColors[i], phase: i * 2.1 + 1.1, index: 7 + i,
+    })
+  })
+  return out
+}
+
+/* ------------------------------------------------------------------ */
+/* Animation state shared by both renderers                             */
+/* ------------------------------------------------------------------ */
+
+type Motion = {
+  t: number // design seconds since start
+  tiltX: number
+  tiltY: number
+  flash: number
+  clickAt: number
+  offsets: number[]
+  heads: number[]
+}
+
+const TAU = Math.PI * 2
+
+// loop-quantised marquee speed: every bar returns to its start once per LOOP seconds
+function barSpeed(b: Badge) {
+  const len = b.strip ? b.strip.len : 1
+  const n = Math.max(1, Math.round((b.speed * LOOP) / len))
+  return (n * len) / LOOP
+}
+
+function scrollOf(b: Badge, m: Motion) {
+  return (b.strip ? b.strip.start : 0) + barSpeed(b) * m.t + (m.offsets[b.index] || 0)
+}
+
+function frameWeights(i: number, t: number, sinceClick = 1e9): [number, number, number] {
+  const lt = ((t % LOOP) + LOOP) % LOOP
+  let blink = 0
+  let wink = 0
+  for (const [c, s, k] of BLINKS) {
+    if (c !== i) continue
+    const close = 0.07
+    const hold = k === 1 ? 0.07 : 0.42
+    const open = k === 1 ? 0.11 : 0.14
+    let dt = lt - s
+    if (dt < -LOOP / 2) dt += LOOP
+    let e = 0
+    if (dt >= 0 && dt < close) e = dt / close
+    else if (dt >= close && dt < close + hold) e = 1
+    else if (dt >= close + hold && dt < close + hold + open) e = 1 - (dt - close - hold) / open
+    e = e * e * (3 - 2 * e)
+    if (k === 1) blink = Math.max(blink, e)
+    else wink = Math.max(wink, e)
+  }
+  // after a click every face winks back
+  if (sinceClick > 0.3 && sinceClick < 1.1) {
+    const d = sinceClick - 0.3
+    const e = d < 0.08 ? d / 0.08 : d > 0.65 ? Math.max(0, 1 - (d - 0.65) / 0.15) : 1
+    wink = Math.max(wink, e * e * (3 - 2 * e))
+    blink = Math.min(blink, 1 - wink)
+  }
+  return [Math.max(0, 1 - blink - wink), blink, wink]
+}
+
+function flashAt(m: Motion) {
+  const dt = m.t - m.clickAt
+  if (m.clickAt < -1e8 || dt < 0) return 0
+  if (dt < 0.05) return dt / 0.05
+  if (dt < 0.2) return 1
+  const e = Math.max(0, 1 - (dt - 0.2) / 0.55)
+  return e * e * (3 - 2 * e)
+}
+
+// Model transform pieces for a badge at time t: [tx, ty, tz, rz, rx, ry]
+function floatOf(b: Badge, t: number): [number, number, number, number, number, number] {
+  const w = (TAU * t) / LOOP
+  const ph = b.phase
+  const k = b.index % 2 ? 2 : 1
+  const s = (a: number) => Math.sin(a) - Math.sin(ph)
+  return [
+    0,
+    2.2 * (Math.sin(k * w + ph) - Math.sin(ph)),
+    0,
+    0.012 * s(w + ph * 1.3) * (b.coin ? 1.6 : 1),
+    0.028 * (Math.sin(w + ph * 0.7) - Math.sin(ph * 0.7)) * (b.coin ? 1.4 : 1),
+    0.024 * (Math.sin(w * k + ph * 1.9) - Math.sin(ph * 1.9)),
+  ]
+}
+
+function pileOf(m: Motion): { rx: number; ry: number; rz: number; tx: number; ty: number } {
+  const w = (TAU * m.t) / LOOP
+  return {
+    rx: 0.045 * Math.sin(w) + m.tiltX,
+    ry: 0.05 * Math.sin(w) - 0.02 * Math.sin(2 * w) + m.tiltY,
+    rz: 0.012 * Math.sin(w),
+    tx: 3 * Math.sin(2 * w),
+    ty: 6 * Math.sin(w),
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Matrices (column major)                                              */
+/* ------------------------------------------------------------------ */
+
+type M4 = Float32Array
+function mIdent(): M4 {
+  const m = new Float32Array(16)
+  m[0] = m[5] = m[10] = m[15] = 1
+  return m
+}
+function mMul(a: M4, b: M4): M4 {
+  const o = new Float32Array(16)
+  for (let c = 0; c < 4; c++)
+    for (let r = 0; r < 4; r++) {
+      let s = 0
+      for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]
+      o[c * 4 + r] = s
+    }
+  return o
+}
+function mTrans(x: number, y: number, z: number): M4 {
+  const m = mIdent()
+  m[12] = x
+  m[13] = y
+  m[14] = z
+  return m
+}
+function mScale(s: number): M4 {
+  const m = mIdent()
+  m[0] = m[5] = m[10] = s
+  return m
+}
+function mRotX(a: number): M4 {
+  const m = mIdent()
+  const c = Math.cos(a)
+  const s = Math.sin(a)
+  m[5] = c
+  m[6] = s
+  m[9] = -s
+  m[10] = c
+  return m
+}
+function mRotY(a: number): M4 {
+  const m = mIdent()
+  const c = Math.cos(a)
+  const s = Math.sin(a)
+  m[0] = c
+  m[2] = -s
+  m[8] = s
+  m[10] = c
+  return m
+}
+function mRotZ(a: number): M4 {
+  const m = mIdent()
+  const c = Math.cos(a)
+  const s = Math.sin(a)
+  m[0] = c
+  m[1] = s
+  m[4] = -s
+  m[5] = c
+  return m
+}
+
+const PIVOT = { x: -8, y: 0, z: 100 }
+
+function modelOf(b: Badge, m: Motion): M4 {
+  const p = pileOf(m)
+  const f = floatOf(b, m.t)
+  let M = mTrans(PIVOT.x + p.tx, PIVOT.y + p.ty, PIVOT.z)
+  M = mMul(M, mRotY(p.ry))
+  M = mMul(M, mRotX(p.rx))
+  M = mMul(M, mRotZ(p.rz))
+  M = mMul(M, mTrans(-PIVOT.x, -PIVOT.y, -PIVOT.z))
+  M = mMul(M, mTrans(b.px + f[0], b.py + f[1], b.pz + f[2]))
+  M = mMul(M, mRotZ(b.rot + f[3]))
+  M = mMul(M, mRotX(f[4]))
+  M = mMul(M, mRotY(f[5]))
+  M = mMul(M, mScale(b.scale))
+  return M
+}
+
+// Off-axis camera: points on z = 0 land on the reference frame 1:1, the camera sits low left.
+function projOf(wpx: number, hpx: number): M4 {
+  const k = Math.min(wpx, hpx) / 720
+  const kx = k / (wpx / 2)
+  const ky = k / (hpx / 2)
+  const D = CAM.d
+  const zn = 700
+  const zf = -500
+  // depth: z_ndc = (A z + B) / (D - z), -1 at zn, +1 at zf
+  const A = (-(D - zn) - (D - zf)) / (zn - zf)
+  const B = D - zf - A * zf
+  const m = new Float32Array(16)
+  m[0] = kx * D
+  m[8] = -kx * CAM.x
+  m[5] = ky * D
+  m[9] = -ky * CAM.y
+  m[10] = A
+  m[14] = B
+  m[11] = -1
+  m[15] = D
+  return m
+}
+
+/* ------------------------------------------------------------------ */
+/* Geometry: rounded slab with a bevelled front edge                    */
+/* ------------------------------------------------------------------ */
+
+function outline(hw: number, hh: number, r: number, seg: number) {
+  const pts: [number, number, number, number][] = []
+  const cs: [number, number, number][] = [
+    [hw - r, hh - r, 0],
+    [-hw + r, hh - r, 0.5],
+    [-hw + r, -hh + r, 1],
+    [hw - r, -hh + r, 1.5],
+  ]
+  for (const [cx, cy, a0] of cs) {
+    for (let i = 0; i <= seg; i++) {
+      const a = (a0 + (i / seg) * 0.5) * Math.PI
+      pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r, Math.cos(a), Math.sin(a)])
+    }
+  }
+  return pts
+}
+
+function slabMesh(b: Badge) {
+  const seg = b.coin ? 24 : 12
+  const ol = outline(b.hw, b.hh, Math.min(b.corner, b.hw, b.hh), seg)
+  const n = ol.length
+  const prof: [number, number, number, number][] = [] // inset, z, nOut, nZ
+  prof.push([0, 0, 1, 0])
+  prof.push([0, b.depth - b.bevel, 1, 0])
+  const BS = 6
+  for (let j = 1; j <= BS; j++) {
+    const ph = (j / BS) * Math.PI * 0.5
+    prof.push([b.bevel * (1 - Math.cos(ph)), b.depth - b.bevel + b.bevel * Math.sin(ph), Math.cos(ph), Math.sin(ph)])
+  }
+  const v: number[] = []
+  const idx: number[] = []
+  for (let k = 0; k < prof.length; k++) {
+    const [ins, z, no, nz] = prof[k]
+    for (let i = 0; i < n; i++) {
+      const [x, y, nx, ny] = ol[i]
+      v.push(x - nx * ins, y - ny * ins, z, nx * no, ny * no, nz, 0)
+    }
+  }
+  for (let k = 0; k < prof.length - 1; k++) {
+    for (let i = 0; i < n; i++) {
+      const a = k * n + i
+      const b2 = k * n + ((i + 1) % n)
+      const c = (k + 1) * n + i
+      const d = (k + 1) * n + ((i + 1) % n)
+      idx.push(a, b2, d, a, d, c)
+    }
+  }
+  // front cap
+  const base = v.length / 7
+  v.push(0, 0, b.depth, 0, 0, 1, 1)
+  for (let i = 0; i < n; i++) {
+    const [x, y, nx, ny] = ol[i]
+    v.push(x - nx * b.bevel, y - ny * b.bevel, b.depth, 0, 0, 1, 1)
+  }
+  for (let i = 0; i < n; i++) idx.push(base, base + 1 + i, base + 1 + ((i + 1) % n))
+  return { v: new Float32Array(v), i: new Uint16Array(idx) }
+}
+
+/* ------------------------------------------------------------------ */
+/* Colour parsing                                                        */
+/* ------------------------------------------------------------------ */
+
+let colorCtx: CanvasRenderingContext2D | null = null
+function parseColor(c: string, fallback: [number, number, number]): [number, number, number] {
+  if (typeof document === "undefined") return fallback
+  if (!colorCtx) colorCtx = document.createElement("canvas").getContext("2d")
+  if (!colorCtx) return fallback
+  colorCtx.fillStyle = "#000000" // ls:keep
+  colorCtx.fillStyle = c
+  const s = String(colorCtx.fillStyle)
+  if (s[0] === "#") {
+    const n = parseInt(s.slice(1, 7), 16)
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
+  }
+  const m = s.match(/[\d.]+/g)
+  if (m && m.length >= 3) return [+m[0] / 255, +m[1] / 255, +m[2] / 255]
+  return fallback
+}
+function isTransparent(c: string) {
+  if (/^\s*transparent\s*$/i.test(c)) return true
+  if (typeof document === "undefined") return false
+  if (!colorCtx) colorCtx = document.createElement("canvas").getContext("2d")
+  if (!colorCtx) return false
+  colorCtx.fillStyle = "#000000" // ls:keep
+  colorCtx.fillStyle = c
+  const s = String(colorCtx.fillStyle)
+  const m = s.match(/rgba\([^)]*,\s*([\d.]+)\)/)
+  return !!m && parseFloat(m[1]) < 0.01
+}
+
+/* ------------------------------------------------------------------ */
+/* WebGL2 renderer                                                       */
+/* ------------------------------------------------------------------ */
+
+const VS = `#version 300 es
+in vec3 aPos;
+in vec3 aNrm;
+in float aCap;
+uniform mat4 uProj;
+uniform mat4 uModel;
+out vec3 vLocal;
+out vec3 vN;
+out vec3 vW;
+out float vCap;
+void main() {
+  vec4 w = uModel * vec4(aPos, 1.0);
+  vW = w.xyz;
+  vN = mat3(uModel) * aNrm;
+  vLocal = aPos;
+  vCap = aCap;
+  gl_Position = uProj * w;
+}`
+
+const FS = `#version 300 es
+precision highp float;
+precision highp int;
+in vec3 vLocal;
+in vec3 vN;
+in vec3 vW;
+in float vCap;
+uniform sampler2D uTex;
+uniform vec4 uWin;      // half w, half h, corner radius, coin
+uniform vec4 uGrid;     // pitch x, pitch y, cols, rows
+uniform float uLen;     // strip length (bars)
+uniform float uScroll;
+uniform float uHead;   // text columns before this are blank (re-scroll after a click)
+uniform float uInvert;
+uniform vec3 uFrameW;
+uniform float uFlash;
+uniform vec3 uLed;
+uniform vec3 uMetal;
+uniform vec3 uCam;
+uniform float uGlowPass;
+uniform float uBleed;
+uniform float uLean;    // oval tilt of the LEDs
+uniform float uSeed;    // per-badge seed for dead and dim dots
+uniform float uSelfZ;
+uniform vec4 uOccA[11]; // badges above: centre xy, cos, sin (world)
+uniform vec4 uOccB[11]; // half w, half h, corner radius, layer z
+out vec4 o;
+
+float sdRR(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+
+// brightness of dot c, or -1 where there is no dot
+float dotB(ivec2 c) {
+  if (c.x < 0 || c.y < 0 || float(c.x) >= uGrid.z || float(c.y) >= uGrid.w) return -1.0;
+  float b;
+  if (uWin.w < 0.5) {
+    float x = float(c.x) + uScroll;
+    float i0 = floor(x);
+    float f = x - i0;
+    int a = int(mod(i0, uLen));
+    int a2 = int(mod(i0 + 1.0, uLen));
+    float t0 = i0 < uHead ? 0.0 : texelFetch(uTex, ivec2(a, c.y), 0).r;
+    float t1 = i0 + 1.0 < uHead ? 0.0 : texelFetch(uTex, ivec2(a2, c.y), 0).r;
+    b = mix(t0, t1, smoothstep(0.0, 1.0, f));
+  } else {
+    vec4 t = texelFetch(uTex, c, 0);
+    if (t.a < 0.5) return -1.0;
+    b = dot(t.rgb, uFrameW);
+  }
+  b = mix(b, 1.0 - b, uInvert);
+  b = max(b, uFlash);
+  // ragged face: a few dead and dim LEDs and a slight unevenness, fixed to the grid so nothing flickers
+  vec2 cc = vec2(c) + uSeed * 17.0;
+  float h = hash(cc);
+  float k = h < 0.022 ? 0.05 : h < 0.06 ? 0.45 : 1.0;
+  k *= 0.9 + 0.1 * sin(float(c.x) * 0.31 + uSeed * 5.0) * sin(float(c.y) * 0.83 + uSeed * 2.3);
+  return b * k;
+}
+
+vec2 gridPos(vec2 p) {
+  return vec2((p.x + uGrid.z * uGrid.x * 0.5) / uGrid.x, (uGrid.w * uGrid.y * 0.5 - p.y) / uGrid.y);
+}
+
+float smoothB(vec2 g) {
+  vec2 gg = g - 0.5;
+  ivec2 c0 = ivec2(floor(gg));
+  vec2 f = gg - floor(gg);
+  float b00 = max(dotB(c0), 0.0);
+  float b10 = max(dotB(c0 + ivec2(1, 0)), 0.0);
+  float b01 = max(dotB(c0 + ivec2(0, 1)), 0.0);
+  float b11 = max(dotB(c0 + ivec2(1, 1)), 0.0);
+  return mix(mix(b00, b10, f.x), mix(b01, b11, f.x), f.y);
+}
+
+vec3 metal(vec3 N, vec3 V, float lip) {
+  vec3 L1 = normalize(vec3(-0.62, -0.6, 0.5));
+  vec3 L2 = normalize(vec3(0.55, 0.7, 0.45));
+  float d1 = max(dot(N, L1), 0.0);
+  float d2 = max(dot(N, L2), 0.0);
+  vec3 H1 = normalize(L1 + V);
+  float s1 = pow(max(dot(N, H1), 0.0), 30.0);
+  float nv = max(dot(N, V), 0.0);
+  float fr = pow(1.0 - nv, 2.2);
+  vec2 sd = N.xy / max(length(N.xy), 1e-4);
+  float side = clamp(dot(sd, normalize(vec2(-0.75, -0.66))) * 0.5 + 0.5, 0.0, 1.0);
+  side = side * side * side;
+  vec3 col = uMetal * (0.35 + 0.75 * d1 + 0.25 * d2);
+  col += vec3(0.75) * s1 * 0.25 * lip;
+  col += vec3(0.62, 0.63, 0.66) * fr * side * lip; // ls:keep
+  col += vec3(0.62, 0.63, 0.66) * fr * 0.05; // ls:keep
+  // the rounded front edge catches a thin line of light all the way round
+  float rim = smoothstep(0.12, 0.45, N.z) * (1.0 - smoothstep(0.8, 0.97, N.z));
+  col += vec3(0.55, 0.56, 0.6) * rim * (0.25 + 0.75 * side) * 0.55; // ls:keep
+  return col;
+}
+
+void main() {
+  vec3 N = normalize(vN);
+  vec3 V = normalize(uCam - vW);
+  vec2 p = vLocal.xy;
+  float sdw = sdRR(p, uWin.xy, uWin.z);
+  float aaW = fwidth(sdw) * 0.75 + 1e-4;
+  float inWin = vCap > 0.5 ? 1.0 - smoothstep(-aaW, aaW, sdw) : 0.0;
+
+  vec2 g = gridPos(p);
+  float bs = 0.0;
+  if (vCap > 0.5 && sdw < 6.0) bs = smoothB(g);
+
+  if (uGlowPass > 0.5) {
+    o = vec4(uLed * bs * 0.5 * inWin, 1.0);
+    return;
+  }
+
+  // bezel
+  vec3 bez = metal(N, V, uWin.w > 0.5 ? 0.28 : 0.75);
+  // soft contact shadow from the badges stacked above this one
+  float occ = 0.0;
+  for (int j = 0; j < 11; j++) {
+    vec4 A = uOccA[j];
+    vec4 B = uOccB[j];
+    if (B.w <= uSelfZ + 0.5) continue;
+    vec2 d = vW.xy - A.xy - vec2(4.0, 5.0);
+    vec2 lp = vec2(d.x * A.z + d.y * A.w, -d.x * A.w + d.y * A.z);
+    float sdo = sdRR(lp, B.xy, B.z);
+    occ = max(occ, 1.0 - smoothstep(-3.0, 15.0, sdo));
+  }
+  float shade = 1.0 - 0.6 * occ;
+  bez *= shade;
+  if (vCap > 0.5) {
+    // light from the nearest dots spills onto the border, a dark seam rings the window
+    vec2 gc = clamp(g, vec2(0.5), uGrid.zw - 0.5);
+    float edgeB = smoothB(gc);
+    float d = max(sdw, 0.0);
+    bez += uLed * edgeB * uBleed * (0.30 * exp(-d / 2.2) + 0.10 * exp(-d / 7.0));
+    bez *= mix(0.45, 1.0, smoothstep(0.0, 1.4, sdw));
+  } else {
+    bez += uLed * uBleed * 0.03 * smoothstep(0.0, 1.0, N.z);
+  }
+
+  vec3 col = bez;
+  if (inWin > 0.0) {
+    ivec2 c = ivec2(floor(g));
+    vec2 f = fract(g) - 0.5;
+    vec2 dp = f * uGrid.xy;
+    // oval LED, leaning like the lenses in the render
+    vec2 er = vec2(0.53, 0.35) * min(uGrid.x, uGrid.y);
+    float cl = cos(uLean);
+    float sl = sin(uLean);
+    vec2 rp = mat2(cl, -sl, sl, cl) * dp;
+    float k = length(rp / er);
+    float sd = (k - 1.0) * k / max(length(rp / (er * er)), 1e-3);
+    vec2 dh = er;
+    float aa = fwidth(sd) * 0.7 + 1e-4;
+    float cov = 1.0 - smoothstep(-aa, aa, sd);
+    float b = dotB(c);
+    if (b < 0.0) cov = 0.0;
+    b = max(b, 0.0);
+    float jit = 0.88 + 0.24 * hash(vec2(c));
+    float core = 1.0 - clamp(k, 0.0, 1.0);
+    vec3 lit = mix(uLed, vec3(1.0), 0.3 * core * core + 0.02) * jit * (1.0 + 0.5 * uFlash);
+    vec3 unlit = uLed * 0.06 + vec3(0.008);
+    vec3 dotc = mix(unlit, lit, b);
+    vec3 back = vec3(0.010, 0.010, 0.012) + uLed * (0.04 * bs + 0.010); // ls:keep
+    vec3 led = mix(back, dotc, cov);
+    led *= mix(1.0, shade, 0.35);
+    col = mix(bez, led, inWin);
+  }
+  o = vec4(col, 1.0);
+}`
+
+const QUAD_VS = `#version 300 es
+in vec2 aPos;
+out vec2 vUv;
+void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`
+
+const DOWN_FS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uSrc;
+uniform vec2 uHalf;
+out vec4 o;
+void main() {
+  vec4 s = texture(uSrc, vUv) * 4.0;
+  s += texture(uSrc, vUv + vec2(-uHalf.x, -uHalf.y));
+  s += texture(uSrc, vUv + vec2(uHalf.x, -uHalf.y));
+  s += texture(uSrc, vUv + vec2(-uHalf.x, uHalf.y));
+  s += texture(uSrc, vUv + vec2(uHalf.x, uHalf.y));
+  o = s / 8.0;
+}`
+
+const UP_FS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uSrc;
+uniform sampler2D uAdd;
+uniform vec2 uHalf;
+uniform float uW;
+out vec4 o;
+void main() {
+  vec2 h = uHalf;
+  vec4 s = texture(uSrc, vUv + vec2(-h.x * 2.0, 0.0));
+  s += texture(uSrc, vUv + vec2(-h.x, h.y)) * 2.0;
+  s += texture(uSrc, vUv + vec2(0.0, h.y * 2.0));
+  s += texture(uSrc, vUv + vec2(h.x, h.y)) * 2.0;
+  s += texture(uSrc, vUv + vec2(h.x * 2.0, 0.0));
+  s += texture(uSrc, vUv + vec2(h.x, -h.y)) * 2.0;
+  s += texture(uSrc, vUv + vec2(0.0, -h.y * 2.0));
+  s += texture(uSrc, vUv + vec2(-h.x, -h.y)) * 2.0;
+  o = s / 12.0 + texture(uAdd, vUv) * uW;
+}`
+
+const COMP_FS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uBloom;
+uniform sampler2D uTight;
+uniform float uGlow;
+out vec4 o;
+void main() {
+  vec3 c = texture(uBloom, vUv).rgb * 0.3 + texture(uTight, vUv).rgb * 0.3;
+  c *= uGlow;
+  c = 1.0 - exp(-c * 1.15);
+  o = vec4(c, max(c.r, max(c.g, c.b)));
+}`
+
+type GL = WebGL2RenderingContext
+
+function compile(gl: GL, vs: string, fs: string) {
+  const mk = (type: number, src: string) => {
+    const s = gl.createShader(type)!
+    gl.shaderSource(s, src)
+    gl.compileShader(s)
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || "shader")
+    return s
+  }
+  const p = gl.createProgram()!
+  gl.attachShader(p, mk(gl.VERTEX_SHADER, vs))
+  gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs))
+  gl.linkProgram(p)
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || "link")
+  const u: Record<string, WebGLUniformLocation | null> = {}
+  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS)
+  for (let i = 0; i < n; i++) {
+    const info = gl.getActiveUniform(p, i)
+    if (info) u[info.name] = gl.getUniformLocation(p, info.name)
+  }
+  return { p, u }
+}
+
+const LEVELS = 7 // bloom blur levels; the deepest ones carry the wide coloured haze
+
+type Target = { fb: WebGLFramebuffer; tex: WebGLTexture; w: number; h: number; depth?: WebGLRenderbuffer }
+
+type Settings = {
+  bg: [number, number, number]
+  bgAlpha: number
+  metal: [number, number, number]
+  glow: number
+}
+
+function createGL(canvas: HTMLCanvasElement, scene: Badge[]) {
+  const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: false }) as GL | null
+  if (!gl) return null
+  const halfFloat = !!gl.getExtension("EXT_color_buffer_float")
+  gl.getExtension("OES_texture_float_linear")
+  const main = compile(gl, VS, FS)
+  const down = compile(gl, QUAD_VS, DOWN_FS)
+  const up = compile(gl, QUAD_VS, UP_FS)
+  const comp = compile(gl, QUAD_VS, COMP_FS)
+
+  const quad = gl.createBuffer()
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad)
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
+  const quadVao = gl.createVertexArray()!
+  gl.bindVertexArray(quadVao)
+  for (const pr of [down, up, comp]) {
+    const loc = gl.getAttribLocation(pr.p, "aPos")
+    if (loc >= 0) {
+      gl.enableVertexAttribArray(loc)
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
+    }
+  }
+
+  const aPos = gl.getAttribLocation(main.p, "aPos")
+  const aNrm = gl.getAttribLocation(main.p, "aNrm")
+  const aCap = gl.getAttribLocation(main.p, "aCap")
+  const meshes = scene.map((b) => {
+    const m = slabMesh(b)
+    const vao = gl.createVertexArray()!
+    gl.bindVertexArray(vao)
+    const vb = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, vb)
+    gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(aPos)
+    gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 28, 0)
+    gl.enableVertexAttribArray(aNrm)
+    gl.vertexAttribPointer(aNrm, 3, gl.FLOAT, false, 28, 12)
+    gl.enableVertexAttribArray(aCap)
+    gl.vertexAttribPointer(aCap, 1, gl.FLOAT, false, 28, 24)
+    const ib = gl.createBuffer()
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib)
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.i, gl.STATIC_DRAW)
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
+    const tex = gl.createTexture()!
+    gl.bindTexture(gl.TEXTURE_2D, tex)
+    if (b.strip) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, b.strip.len, ROWS, 0, gl.RED, gl.UNSIGNED_BYTE, b.strip.data)
+    } else {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, b.cols, b.rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, b.iconData!)
+    }
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    return { vao, count: m.i.length, tex, bufs: [vb, ib] }
+  })
+  gl.bindVertexArray(null)
+
+  let targets: Target[] = []
+  let glowT: Target | null = null
+  const mkTarget = (w: number, h: number, depth: boolean): Target => {
+    const tex = gl.createTexture()!
+    gl.bindTexture(gl.TEXTURE_2D, tex)
+    if (halfFloat) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null)
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    const fb = gl.createFramebuffer()!
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0)
+    let rb: WebGLRenderbuffer | undefined
+    if (depth) {
+      rb = gl.createRenderbuffer()!
+      gl.bindRenderbuffer(gl.RENDERBUFFER, rb)
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h)
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb)
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    return { fb, tex, w, h, depth: rb }
+  }
+  const freeTargets = () => {
+    for (const t of [...targets, ...(glowT ? [glowT] : [])]) {
+      gl.deleteFramebuffer(t.fb)
+      gl.deleteTexture(t.tex)
+      if (t.depth) gl.deleteRenderbuffer(t.depth)
+    }
+    targets = []
+    glowT = null
+  }
+  let sizeKey = ""
+  const ensureTargets = (w: number, h: number) => {
+    const key = w + "x" + h
+    if (key === sizeKey) return
+    sizeKey = key
+    freeTargets()
+    const gw = Math.max(2, Math.round(w / 2))
+    const gh = Math.max(2, Math.round(h / 2))
+    glowT = mkTarget(gw, gh, true)
+    let cw = gw
+    let ch = gh
+    for (let i = 0; i < LEVELS; i++) {
+      cw = Math.max(2, Math.round(cw / 2))
+      ch = Math.max(2, Math.round(ch / 2))
+      targets.push(mkTarget(cw, ch, false))
+    }
+    // upsample targets mirror the down chain (one per level above the smallest)
+    for (let i = 0; i < LEVELS - 1; i++) targets.push(mkTarget(targets[i].w, targets[i].h, false))
+  }
+
+  const drawScene = (proj: M4, m: Motion, s: Settings, glowPass: boolean) => {
+    gl.useProgram(main.p)
+    const u = main.u
+    gl.uniformMatrix4fv(u.uProj, false, proj)
+    gl.uniform3f(u.uMetal, s.metal[0], s.metal[1], s.metal[2])
+    gl.uniform3f(u.uCam, CAM.x, CAM.y, CAM.d)
+    gl.uniform1f(u.uGlowPass, glowPass ? 1 : 0)
+    gl.uniform1f(u.uBleed, Math.min(1.5, s.glow))
+    gl.uniform1f(u.uFlash, m.flash)
+    gl.uniform1i(u.uTex, 0)
+    gl.activeTexture(gl.TEXTURE0)
+    const models = scene.map((b) => modelOf(b, m))
+    const occA = new Float32Array(44)
+    const occB = new Float32Array(44)
+    scene.forEach((b, j) => {
+      const M = models[j]
+      const sc = Math.hypot(M[0], M[1])
+      const c = apply(M, 0, 0, b.depth)
+      occA.set([c[0], c[1], M[0] / sc, M[1] / sc], j * 4)
+      occB.set([b.hw * sc, b.hh * sc, Math.min(b.corner, b.hw, b.hh) * sc, b.pz], j * 4)
+    })
+    gl.uniform4fv(u["uOccA[0]"], occA)
+    gl.uniform4fv(u["uOccB[0]"], occB)
+    scene.forEach((b, i) => {
+      const me = meshes[i]
+      gl.uniformMatrix4fv(u.uModel, false, models[i])
+      gl.uniform1f(u.uSelfZ, b.pz)
+      gl.uniform1f(u.uLean, b.lean)
+      gl.uniform1f(u.uSeed, b.index * 0.731 + 0.13)
+      gl.uniform4f(u.uWin, b.win[0], b.win[1], b.win[2], b.coin ? 1 : 0)
+      gl.uniform4f(u.uGrid, b.pc, b.pr, b.cols, b.rows)
+      gl.uniform1f(u.uLen, b.strip ? b.strip.len : 1)
+      gl.uniform1f(u.uScroll, b.strip ? scrollOf(b, m) : 0)
+      gl.uniform1f(u.uHead, m.heads[b.index] ?? -1e9)
+      gl.uniform1f(u.uInvert, b.inv)
+      const fw = b.coin ? frameWeights(b.index - 7, m.t, m.t - m.clickAt) : [1, 0, 0]
+      gl.uniform3f(u.uFrameW, fw[0], fw[1], fw[2])
+      gl.uniform3f(u.uLed, b.color[0], b.color[1], b.color[2])
+      gl.bindTexture(gl.TEXTURE_2D, me.tex)
+      gl.bindVertexArray(me.vao)
+      gl.drawElements(gl.TRIANGLES, me.count, gl.UNSIGNED_SHORT, 0)
+    })
+    gl.bindVertexArray(null)
+  }
+
+  const quadPass = (prog: ReturnType<typeof compile>, target: Target | null, w: number, h: number) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.fb : null)
+    gl.viewport(0, 0, w, h)
+    gl.useProgram(prog.p)
+    gl.bindVertexArray(quadVao)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+  }
+
+  const render = (m: Motion, s: Settings) => {
+    const w = canvas.width
+    const h = canvas.height
+    const proj = projOf(w, h)
+    gl.enable(gl.DEPTH_TEST)
+    gl.depthFunc(gl.LEQUAL)
+    gl.disable(gl.BLEND)
+    gl.enable(gl.CULL_FACE)
+    gl.cullFace(gl.BACK)
+    const doGlow = s.glow > 0.001
+    if (doGlow) {
+      ensureTargets(w, h)
+      const gt = glowT!
+      gl.bindFramebuffer(gl.FRAMEBUFFER, gt.fb)
+      gl.viewport(0, 0, gt.w, gt.h)
+      gl.clearColor(0, 0, 0, 1)
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+      drawScene(proj, m, s, true)
+      gl.disable(gl.DEPTH_TEST)
+      gl.disable(gl.CULL_FACE)
+      // down chain
+      let src = gt
+      for (let i = 0; i < LEVELS; i++) {
+        const t = targets[i]
+        gl.useProgram(down.p)
+        gl.activeTexture(gl.TEXTURE0)
+        gl.bindTexture(gl.TEXTURE_2D, src.tex)
+        gl.uniform1i(down.u.uSrc, 0)
+        gl.uniform2f(down.u.uHalf, 0.5 / src.w, 0.5 / src.h)
+        quadPass(down, t, t.w, t.h)
+        src = t
+      }
+      // up chain: level 5 -> 4 ... -> 0, adding each level
+      const weights = [0.7, 0.9, 1.15, 1.5, 2.0, 2.6]
+      for (let i = LEVELS - 2; i >= 0; i--) {
+        const dst = targets[LEVELS + i]
+        gl.useProgram(up.p)
+        gl.activeTexture(gl.TEXTURE0)
+        gl.bindTexture(gl.TEXTURE_2D, src.tex)
+        gl.uniform1i(up.u.uSrc, 0)
+        gl.activeTexture(gl.TEXTURE1)
+        gl.bindTexture(gl.TEXTURE_2D, targets[i].tex)
+        gl.uniform1i(up.u.uAdd, 1)
+        gl.uniform2f(up.u.uHalf, 0.5 / src.w, 0.5 / src.h)
+        gl.uniform1f(up.u.uW, weights[i])
+        quadPass(up, dst, dst.w, dst.h)
+        src = dst
+      }
+      gl.activeTexture(gl.TEXTURE0)
+    }
+    // main pass
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    gl.viewport(0, 0, w, h)
+    gl.clearColor(s.bg[0] * s.bgAlpha, s.bg[1] * s.bgAlpha, s.bg[2] * s.bgAlpha, s.bgAlpha)
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    gl.enable(gl.DEPTH_TEST)
+    gl.enable(gl.CULL_FACE)
+    drawScene(proj, m, s, false)
+    if (doGlow) {
+      gl.disable(gl.DEPTH_TEST)
+      gl.disable(gl.CULL_FACE)
+      gl.enable(gl.BLEND)
+      gl.blendFunc(gl.ONE, gl.ONE)
+      gl.useProgram(comp.p)
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, targets[LEVELS].tex)
+      gl.uniform1i(comp.u.uBloom, 0)
+      gl.activeTexture(gl.TEXTURE1)
+      gl.bindTexture(gl.TEXTURE_2D, targets[0].tex)
+      gl.uniform1i(comp.u.uTight, 1)
+      gl.uniform1f(comp.u.uGlow, s.glow)
+      quadPass(comp, null, w, h)
+      gl.disable(gl.BLEND)
+      gl.activeTexture(gl.TEXTURE0)
+    }
+  }
+
+  const dispose = () => {
+    freeTargets()
+    for (const me of meshes) {
+      gl.deleteVertexArray(me.vao)
+      gl.deleteTexture(me.tex)
+      for (const b of me.bufs) gl.deleteBuffer(b)
+    }
+    gl.deleteVertexArray(quadVao)
+    gl.deleteBuffer(quad)
+    for (const pr of [main, down, up, comp]) gl.deleteProgram(pr.p)
+  }
+  return { render, dispose, gl }
+}
+
+/* ------------------------------------------------------------------ */
+/* Canvas 2D fallback                                                    */
+/* ------------------------------------------------------------------ */
+
+function rgbStr(c: [number, number, number], k = 1, a = 1) {
+  const f = (v: number) => Math.max(0, Math.min(255, Math.round(v * k * 255)))
+  return `rgba(${f(c[0])}, ${f(c[1])}, ${f(c[2])}, ${a})`
+}
+
+function apply(M: M4, x: number, y: number, z: number) {
+  return [M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14], M[3] * x + M[7] * y + M[11] * z + M[15]]
+}
+
+function create2D(canvas: HTMLCanvasElement, scene: Badge[]) {
+  const ctx = canvas.getContext("2d")
+  if (!ctx) return null
+  const glowC = document.createElement("canvas")
+  const gctx = glowC.getContext("2d")
+  const render = (m: Motion, s: Settings) => {
+    const w = canvas.width
+    const h = canvas.height
+    const proj = projOf(w, h)
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.clearRect(0, 0, w, h)
+    if (s.bgAlpha > 0) {
+      ctx.fillStyle = rgbStr(s.bg, 1, s.bgAlpha)
+      ctx.fillRect(0, 0, w, h)
+    }
+    const gs = 6
+    glowC.width = Math.ceil(w / gs)
+    glowC.height = Math.ceil(h / gs)
+    if (gctx) gctx.clearRect(0, 0, glowC.width, glowC.height)
+    const toScreen = (P: M4, x: number, y: number, z: number) => {
+      const c = apply(P, x, y, z)
+      return [(c[0] / c[3] * 0.5 + 0.5) * w, (0.5 - (c[1] / c[3]) * 0.5) * h]
+    }
+    const order = scene.map((b, i) => i).sort((a, b) => scene[a].pz - scene[b].pz)
+    for (const i of order) {
+      const b = scene[i]
+      const MV = mMul(proj, modelOf(b, m))
+      const ol = outline(b.hw, b.hh, Math.min(b.corner, b.hw, b.hh), b.coin ? 16 : 6)
+      const path = (z: number, inset: number) => {
+        ctx.beginPath()
+        ol.forEach(([x, y, nx, ny], k) => {
+          const [sx, sy] = toScreen(MV, x - nx * inset, y - ny * inset, z)
+          if (k) ctx.lineTo(sx, sy)
+          else ctx.moveTo(sx, sy)
+        })
+        ctx.closePath()
+      }
+      // side wall: back outline then front, lit grey
+      for (let k = 0; k <= 4; k++) {
+        path((b.depth * k) / 4, 0)
+        ctx.fillStyle = rgbStr(s.metal, 1.4 + k * 0.35)
+        ctx.fill()
+      }
+      path(b.depth, b.bevel)
+      ctx.fillStyle = rgbStr(s.metal, 0.9)
+      ctx.fill()
+      // dots
+      const fw = b.coin ? frameWeights(b.index - 7, m.t, m.t - m.clickAt) : [1, 0, 0]
+      const scroll = b.strip ? scrollOf(b, m) : 0
+      const [ox, oy] = toScreen(MV, 0, 0, b.depth)
+      const [ax, ay] = toScreen(MV, b.pc, 0, b.depth)
+      const [bx, by] = toScreen(MV, 0, b.pr, b.depth)
+      const ux = [ax - ox, ay - oy]
+      const vy = [bx - ox, by - oy]
+      for (let r = 0; r < b.rows; r++) {
+        for (let c = 0; c < b.cols; c++) {
+          let v: number
+          if (b.strip) {
+            const x = c + scroll
+            const i0 = Math.floor(x)
+            const f = x - i0
+            const L = b.strip.len
+            const head = m.heads[b.index] ?? -1e9
+            const t0 = i0 < head ? 0 : b.strip.data[r * L + (((i0 % L) + L) % L)] / 255
+            const t1 = i0 + 1 < head ? 0 : b.strip.data[r * L + ((((i0 + 1) % L) + L) % L)] / 255
+            v = t0 + (t1 - t0) * f * f * (3 - 2 * f)
+          } else {
+            const o = (r * b.cols + c) * 4
+            if (!b.iconData![o + 3]) continue
+            v = (b.iconData![o] * fw[0] + b.iconData![o + 1] * fw[1] + b.iconData![o + 2] * fw[2]) / 255
+          }
+          if (b.inv) v = 1 - v
+          v = Math.max(v, m.flash)
+          const lx = (c + 0.5 - b.cols / 2) * b.pc
+          const ly = (b.rows / 2 - r - 0.5) * b.pr
+          const [sx, sy] = toScreen(MV, lx, ly, b.depth)
+          const k = 0.13 + 0.87 * v
+          ctx.setTransform(ux[0] * 0.66, ux[1] * 0.66, vy[0] * 0.74, vy[1] * 0.74, sx, sy)
+          ctx.fillStyle = rgbStr(b.color, k)
+          ctx.beginPath()
+          ctx.arc(0, 0, 0.5, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.setTransform(1, 0, 0, 1, 0, 0)
+          if (gctx && v > 0.3) {
+            gctx.fillStyle = rgbStr(b.color, 1, 0.5 * v)
+            gctx.fillRect(sx / gs - 0.6, sy / gs - 0.6, 1.2, 1.2)
+          }
+        }
+      }
+    }
+    if (gctx && s.glow > 0) {
+      ctx.save()
+      ctx.globalCompositeOperation = "lighter"
+      ctx.globalAlpha = Math.min(1, 0.9 * s.glow)
+      ctx.imageSmoothingEnabled = true
+      ctx.drawImage(glowC, 0, 0, w, h)
+      ctx.drawImage(glowC, -w * 0.01, -h * 0.01, w * 1.02, h * 1.02)
+      ctx.restore()
+    }
+  }
+  return { render, dispose: () => {} }
+}
+
+/* ------------------------------------------------------------------ */
+/* Component                                                             */
+/* ------------------------------------------------------------------ */
+
+export function LedBadges({
+  messages = MESSAGES,
+  colors = COLORS,
+  iconColors = ICON_COLORS,
+  background = BACKGROUND,
+  bezel = BEZEL,
+  font = FONT,
+  stretch = 0.85,
+  speed = 1,
+  glow = 1,
+  interactive = true,
+  className,
+  style,
+  ...rest
+}: LedBadgesProps) {
+  const wrapRef = React.useRef<HTMLDivElement>(null)
+  const canvasRef = React.useRef<HTMLCanvasElement>(null)
+  const live = React.useRef({ speed, glow, interactive, background, bezel })
+  live.current = { speed, glow, interactive, background, bezel }
+  const input = React.useRef({ tx: 0, ty: 0, click: false })
+
+  const msgKey = JSON.stringify(messages)
+  const colKey = JSON.stringify(colors) + JSON.stringify(iconColors)
+
+  React.useEffect(() => {
+    const canvas = canvasRef.current
+    const wrap = wrapRef.current
+    if (!canvas || !wrap) return
+    const msgs = MESSAGES.map((d, i) => (messages[i] !== undefined ? String(messages[i]) : d))
+    const cols = COLORS.map((d, i) => parseColor(colors[i] ?? d, parseColor(d, [1, 1, 1]))) // ls:keep
+    const icols = ICON_COLORS.map((d, i) => parseColor(iconColors[i] ?? d, parseColor(d, [1, 1, 1]))) // ls:keep
+    const scene = buildScene(msgs, font, stretch, cols, icols)
+
+    let renderer: { render: (m: Motion, s: Settings) => void; dispose: () => void } | null = null
+    try {
+      renderer = createGL(canvas, scene)
+    } catch {
+      renderer = null
+    }
+    if (!renderer) renderer = create2D(canvas, scene)
+    if (!renderer) return
+
+    const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    const motion: Motion = { t: 0, tiltX: 0, tiltY: 0, flash: 0, clickAt: -1e9, offsets: [], heads: [] }
+    let raf = 0
+    let last = -1
+    let visible = true
+    let onScreen = true
+    let pendingReset = -1
+
+    const resize = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1)
+      const r = wrap.getBoundingClientRect()
+      const w = Math.max(1, Math.round(r.width * dpr))
+      const h = Math.max(1, Math.round(r.height * dpr))
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w
+        canvas.height = h
+      }
+    }
+
+    const settings = (): Settings => {
+      const l = live.current
+      const transparent = isTransparent(l.background)
+      return {
+        bg: parseColor(l.background, [0, 0, 0]), // ls:keep
+        bgAlpha: transparent ? 0 : 1,
+        metal: parseColor(l.bezel, [0.17, 0.17, 0.19]), // ls:keep
+        glow: Math.max(0, l.glow),
+      }
+    }
+
+    const draw = () => renderer!.render(motion, settings())
+
+    const frame = (now: number) => {
+      raf = 0
+      const dt = last < 0 ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000))
+      last = now
+      const l = live.current
+      if (!reduced) motion.t += dt * Math.max(0, l.speed)
+      // pointer tilt, critically damped
+      const k = 1 - Math.exp(-dt * 6)
+      motion.tiltX += (input.current.ty - motion.tiltX) * k
+      motion.tiltY += (input.current.tx - motion.tiltY) * k
+      if (input.current.click) {
+        input.current.click = false
+        motion.clickAt = motion.t
+        pendingReset = motion.t + 0.12
+      }
+      if (pendingReset >= 0 && motion.t >= pendingReset) {
+        pendingReset = -1
+        // restart every marquee: the message re-enters from the right edge
+        scene.forEach((b) => {
+          if (!b.strip) return
+          const target = -b.cols
+          const cur = scrollOf(b, motion)
+          motion.offsets[b.index] = (motion.offsets[b.index] || 0) + (target - cur)
+          motion.heads[b.index] = 0
+        })
+      }
+      motion.flash = flashAt(motion)
+      resize()
+      draw()
+      const settling = Math.abs(motion.tiltX - input.current.ty) + Math.abs(motion.tiltY - input.current.tx) > 1e-4
+      const animating = (!reduced && l.speed > 0) || settling || motion.flash > 0 || pendingReset >= 0 || motion.t - motion.clickAt < 1
+      if (visible && onScreen && animating) raf = requestAnimationFrame(frame)
+      else last = -1
+    }
+    const kick = () => {
+      if (!raf && visible && onScreen) raf = requestAnimationFrame(frame)
+    }
+
+    const io = new IntersectionObserver((e) => {
+      onScreen = e.some((x) => x.isIntersecting)
+      if (onScreen) kick()
+    })
+    io.observe(wrap)
+    const onVis = () => {
+      visible = document.visibilityState !== "hidden"
+      if (visible) kick()
+    }
+    document.addEventListener("visibilitychange", onVis)
+    const ro = new ResizeObserver(() => {
+      resize()
+      if (!raf) draw()
+    })
+    ro.observe(wrap)
+
+    const onMove = (e: PointerEvent) => {
+      if (!live.current.interactive || reduced) return
+      const r = wrap.getBoundingClientRect()
+      const nx = ((e.clientX - r.left) / r.width) * 2 - 1
+      const ny = ((e.clientY - r.top) / r.height) * 2 - 1
+      input.current.tx = Math.max(-1, Math.min(1, nx)) * 0.17
+      input.current.ty = Math.max(-1, Math.min(1, ny)) * 0.12
+      kick()
+    }
+    const onLeave = () => {
+      input.current.tx = 0
+      input.current.ty = 0
+      kick()
+    }
+    const onDown = () => {
+      if (!live.current.interactive) return
+      input.current.click = true
+      kick()
+    }
+    wrap.addEventListener("pointermove", onMove)
+    wrap.addEventListener("pointerleave", onLeave)
+    wrap.addEventListener("pointerdown", onDown)
+
+    const onLost = (e: Event) => e.preventDefault()
+    canvas.addEventListener("webglcontextlost", onLost)
+
+    resize()
+    kick()
+    return () => {
+      if (raf) cancelAnimationFrame(raf)
+      io.disconnect()
+      ro.disconnect()
+      document.removeEventListener("visibilitychange", onVis)
+      wrap.removeEventListener("pointermove", onMove)
+      wrap.removeEventListener("pointerleave", onLeave)
+      wrap.removeEventListener("pointerdown", onDown)
+      canvas.removeEventListener("webglcontextlost", onLost)
+      renderer!.dispose()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [msgKey, colKey, font, stretch])
+
+  const label = MESSAGES.map((d, i) => (messages[i] !== undefined ? messages[i] : d)).join(", ")
+  return (
+    <div
+      ref={wrapRef}
+      role="img"
+      aria-label={`LED name badges: ${label}`}
+      className={className}
+      style={{ position: "relative", overflow: "hidden", background, cursor: interactive ? "pointer" : undefined, touchAction: "pan-y", ...style }}
+      {...rest}
+    >
+      <canvas ref={canvasRef} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block" }} />
+    </div>
+  )
+}
+
+export default LedBadges
+
+
+demo.tsx
+"use client"
+
+import * as React from "react"
+import { LedBadges } from "@/components/ui/led-badges"
+
+export default function LedBadgesDemo() {
+  return (
+    <div className="relative h-screen min-h-[560px] w-full bg-black">
+      <LedBadges className="absolute inset-0 h-full w-full" />
+    </div>
+  )
+}
+
+```
+
+
+You are given a task to integrate an existing React component in the codebase
+
+The codebase should support:
+- shadcn project structure  
+- Tailwind CSS
+- Typescript
+
+If it doesn't, provide instructions on how to setup project via shadcn CLI, install Tailwind or Typescript.
+
+Determine the default path for components and styles. 
+If default path for components is not /components/ui, provide instructions on why it's important to create this folder
+Copy-paste this component to /components/ui folder:
+```tsx
+cue-fisheye-chromatic-card-grid.tsx
+/**
+ * Cue Foundations · Fisheye Chromatic Card Grid
+ * ────────────────────────────────────────────
+ * An infinitely wrapping draggable 5×5 grid of image cards rendered in Three.js with a custom shader that bulges edges and splits RGB channels.
+ *
+ * The full AI prompt used to design this lives at:
+ *   lib/prompts/fisheye-chromatic-card-grid.md
+ *
+ * Awwwards-tier premium version → https://cuedesign.space/component/cue059
+ *
+ * Original Cue ID: cue059
+ * Category: 3D & WebGL
+ * ────────────────────────────────────────────
+ */
+
+/**
+ * Edge Distortion Gallery — Infinite WebGL Card Grid with Fisheye + Chromatic Aberration
+ * React + TypeScript + Three.js (npm i three @types/three)
+ *
+ * Usage:
+ *   import EdgeDistortionGallery from './EdgeDistortionGallery';
+ *   <EdgeDistortionGallery images={['/img1.jpg', '/img2.jpg', ...]} />
+ *
+ * Uses Three.js r128-compatible ESM imports. No addons scripts needed — imports
+ * `EffectComposer`, `RenderPass`, `ShaderPass` from `three/examples/jsm/`.
+ */
+
+import React, { useEffect, useRef } from 'react';
+import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass }     from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { ShaderPass }     from 'three/examples/jsm/postprocessing/ShaderPass.js';
+
+const DEFAULT_IMAGES = [
+  'https://cdn.21st.dev/assets/mirror/68/688dd03b4385cd288c96cbe9a06dbd128b1342317e69409f9879239fd8c7d805.jpg',
+  'https://cdn.21st.dev/assets/mirror/4a/4a984dfffca3026a011971c934d77392e71e0aa58286825fb0bd860a4d5b748d.jpg',
+  'https://cdn.21st.dev/assets/mirror/90/90ad130dfadb8daca893c8e27d8dc6f8e865dbfd4320ae4d5a3e1f2b97aa5e2b.jpg',
+  'https://cdn.21st.dev/assets/mirror/0d/0d7cc05a2dde53ad8363156976ed299b77e57e9e6adee12419e464979e5e9ce9.jpg',
+  'https://cdn.21st.dev/assets/mirror/66/663c1c59db42f1cee54bf2eca96240e917edaf86500ad035ace925c1735980f5.jpg',
+  'https://cdn.21st.dev/assets/mirror/fa/fab9f443bdec3d7918009226f7a91a2616e682034f9362183668c6209a97f6cb.jpg',
+];
+
+interface EdgeDistortionGalleryProps {
+  images?: string[];
+  /** wsrv.nl proxy prefix — needed for CORS-blocked hosts like Pinterest */
+  corsProxy?: string;
+  /** background CSS color for the canvas */
+  bg?: string;
+  /** grid rows/cols (default 5×5) */
+  gridSize?: number;
+  /** idle drift velocity (world units/frame) */
+  drift?: [number, number];
+}
+
+const EDGE_DISTORTION_SHADER = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    varying vec2 vUv;
+    void main() {
+      vec2 uv  = vUv;
+      vec2 pos = uv * 2.0 - 1.0;
+      float r  = max(abs(pos.x), abs(pos.y));
+      float edgeStrength = smoothstep(0.75, 1.05, r);
+      float k = 0.3 * edgeStrength;
+      vec2 distortedPos = pos / (1.0 + k * r * r);
+      vec2 warpUv = distortedPos * 0.5 + 0.5;
+      float offsetAmount = edgeStrength * 0.008;
+      vec2 offset = normalize(pos) * offsetAmount;
+      float red   = texture2D(tDiffuse, warpUv + offset).r;
+      float green = texture2D(tDiffuse, warpUv).g;
+      float blue  = texture2D(tDiffuse, warpUv - offset).b;
+      gl_FragColor = vec4(red, green, blue, 1.0);
+    }
+  `,
+};
+
+function createRoundedAlphaMask(w = 600, h = 750, radius = 40): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  if ((ctx as any).roundRect) (ctx as any).roundRect(0, 0, w, h, radius);
+  else ctx.rect(0, 0, w, h);
+  ctx.fill();
+  return new THREE.CanvasTexture(canvas);
+}
+
+export default function EdgeDistortionGallery({
+  images = DEFAULT_IMAGES,
+  corsProxy = 'https://wsrv.nl/?url=',
+  bg = '#ffffff',
+  gridSize = 5,
+  drift = [1.0, -0.5],
+}: EdgeDistortionGalleryProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const rafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const mount = containerRef.current;
+
+    // ── Scene / camera / renderer ──
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(bg);
+
+    const frustumSize = 2000;
+    const aspect = window.innerWidth / window.innerHeight;
+    const camera = new THREE.OrthographicCamera(
+      (frustumSize * aspect) / -2,
+      (frustumSize * aspect) /  2,
+      frustumSize / 2,
+      frustumSize / -2,
+      -1000, 1000
+    );
+    camera.position.z = 100;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: false });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    mount.appendChild(renderer.domElement);
+
+    // ── Alpha mask + grid ──
+    const alphaMap = createRoundedAlphaMask(600, 750, 40);
+    const loader = new THREE.TextureLoader();
+    loader.crossOrigin = 'Anonymous';
+    const cardGeometry = new THREE.PlaneGeometry(600, 750);
+    const cards: THREE.Mesh[] = [];
+
+    for (let i = 0; i < gridSize; i++) {
+      for (let j = 0; j < gridSize; j++) {
+        const idx = (i * gridSize + j) % images.length;
+        const proxied = corsProxy + encodeURIComponent(images[idx]);
+        const texture = loader.load(proxied);
+        const material = new THREE.MeshBasicMaterial({
+          map: texture,
+          alphaMap,
+          transparent: true,
+          alphaTest: 0.1,
+        });
+        const card = new THREE.Mesh(cardGeometry, material);
+        const c = (gridSize - 1) / 2;
+        card.position.x = (i - c) *  800;
+        card.position.y = (j - c) * -950;
+        scene.add(card);
+        cards.push(card);
+      }
+    }
+
+    // ── Post-processing ──
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const distortionPass = new ShaderPass(EDGE_DISTORTION_SHADER);
+    (distortionPass as any).renderToScreen = true;
+    composer.addPass(distortionPass);
+
+    // ── Interaction state ──
+    let isDragging = false;
+    let prev = { x: 0, y: 0 };
+    let driftX = drift[0], driftY = drift[1];
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      driftX = 0; driftY = 0;
+    }
+    const panSpeed = (frustumSize / window.innerHeight) * 1.5;
+
+    // ── Handlers ──
+    const onDown = (x: number, y: number) => { isDragging = true; prev = { x, y }; };
+    const onMove = (x: number, y: number) => {
+      if (!isDragging) return;
+      const dx = x - prev.x, dy = y - prev.y;
+      camera.position.x -= dx * panSpeed;
+      camera.position.y += dy * panSpeed;
+      prev = { x, y };
+    };
+    const onUp = () => { isDragging = false; };
+
+    const md = (e: MouseEvent) => onDown(e.offsetX, e.offsetY);
+    const mm = (e: MouseEvent) => onMove(e.offsetX, e.offsetY);
+    const mu = () => onUp();
+    const ml = () => onUp();
+
+    const ts = (e: TouchEvent) => onDown(e.touches[0].clientX, e.touches[0].clientY);
+    const tm = (e: TouchEvent) => onMove(e.touches[0].clientX, e.touches[0].clientY);
+    const te = () => onUp();
+
+    window.addEventListener('mousedown', md);
+    window.addEventListener('mousemove', mm);
+    window.addEventListener('mouseup', mu);
+    window.addEventListener('mouseleave', ml);
+    window.addEventListener('touchstart', ts);
+    window.addEventListener('touchmove', tm);
+    window.addEventListener('touchend', te);
+
+    // ── Animate + infinite wrap ──
+    const thresholdX = 800 * (gridSize / 2);
+    const thresholdY = 950 * (gridSize / 2);
+
+    const animate = () => {
+      rafRef.current = requestAnimationFrame(animate);
+      if (!isDragging) {
+        camera.position.x += driftX;
+        camera.position.y += driftY;
+      }
+      cards.forEach(card => {
+        if (card.position.x < camera.position.x - thresholdX) card.position.x += thresholdX * 2;
+        if (card.position.x > camera.position.x + thresholdX) card.position.x -= thresholdX * 2;
+        if (card.position.y < camera.position.y - thresholdY) card.position.y += thresholdY * 2;
+        if (card.position.y > camera.position.y + thresholdY) card.position.y -= thresholdY * 2;
+      });
+      composer.render();
+    };
+    animate();
+
+    // ── Resize ──
+    const onResize = () => {
+      const a = window.innerWidth / window.innerHeight;
+      camera.left   = (frustumSize * a) / -2;
+      camera.right  = (frustumSize * a) /  2;
+      camera.top    =  frustumSize / 2;
+      camera.bottom = -frustumSize / 2;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+    };
+    window.addEventListener('resize', onResize);
+
+    // ── Cleanup on unmount ──
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      window.removeEventListener('mousedown', md);
+      window.removeEventListener('mousemove', mm);
+      window.removeEventListener('mouseup', mu);
+      window.removeEventListener('mouseleave', ml);
+      window.removeEventListener('touchstart', ts);
+      window.removeEventListener('touchmove', tm);
+      window.removeEventListener('touchend', te);
+      window.removeEventListener('resize', onResize);
+      cards.forEach(c => {
+        (c.material as THREE.MeshBasicMaterial).dispose();
+        (c.material as THREE.MeshBasicMaterial).map?.dispose();
+      });
+      cardGeometry.dispose();
+      alphaMap.dispose();
+      renderer.dispose();
+      if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
+    };
+  }, [images, corsProxy, bg, gridSize, drift[0], drift[1]]);
+
+  return (
+    <div
+      ref={containerRef}
+      style={{
+        position: 'fixed', inset: 0,
+        cursor: 'grab',
+        overflow: 'hidden',
+      }}
+      onMouseDown={(e) => { (e.currentTarget as HTMLDivElement).style.cursor = 'grabbing'; }}
+      onMouseUp={(e)   => { (e.currentTarget as HTMLDivElement).style.cursor = 'grab'; }}
+    />
+  );
+}
+
+
+demo.tsx
+"use client"
+
+import Component from "@/components/ui/cue-fisheye-chromatic-card-grid"
+
+export default function Demo() {
+  return <Component />
+}
+
+```
+
+Install NPM dependencies:
+```bash
+three
+```

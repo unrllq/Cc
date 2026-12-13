@@ -1,0 +1,8 @@
+{
+  "name": "unrl-gocrazy",
+  "description": "UNRL / Serhii — GOCRAZY video engine",
+  "owner": { "name": "Serhii (UNRL)" },
+  "plugins": [
+    { "name": "gocrazy", "source": "./", "description": "Long-form YouTube video engine with Seleba: voice, word timing, doctrine storyboard, 3D props, 1440p render" }
+  ]
+}
