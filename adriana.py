@@ -2,7 +2,7 @@
 """
 ADRIANA — сценарий → говорящая 3D-девушка (тело, танцы, мимика, липсинк) → готовый MP4.
 
-  python3 adriana.py setup                               # 1 раз на машину: голос Piper (ru)
+  python3 adriana.py setup                               # 1 раз на машину: голос Адрианы (OmniVoice, ~2 мин + модель 2.4 ГБ)
   python3 adriana.py make script.txt -o out.mp4          # полный рендер 1080x1920
   python3 adriana.py make script.txt -o out.mp4 --stills # 8 кадров-превью за ~30 с
   python3 adriana.py make script.txt --draft             # черновик 540p
@@ -21,6 +21,27 @@ CACHE = os.path.expanduser('~/.cache/adriana')
 VOICE_URL = 'https://github.com/rhasspy/piper/releases/download/v0.0.2/voice-ru-irinia-medium.tar.gz'
 VOICE_DIRS = [os.path.join(CACHE, 'voice'), os.path.expanduser('~/.cache/lizie/voice')]  # reuse Lizie's voice if present
 FPS = 30
+OV = os.path.expanduser('~/ov')                       # venv OmniVoice (голос Адрианы)
+OV_PY = os.path.join(OV, 'bin', 'python')
+VOICE_KIT = os.path.join(KIT, 'voice')                # voice/<имя>.wav + voices.json + clone.py
+
+
+def cloned_voices():
+    try:
+        return json.load(open(os.path.join(VOICE_KIT, 'voices.json'), encoding='utf-8'))
+    except OSError:
+        return {}
+
+
+def ensure_omnivoice():
+    if os.path.exists(OV_PY) and subprocess.run([OV_PY, '-c', 'import omnivoice'], capture_output=True).returncode == 0:
+        return
+    log('ставлю OmniVoice (голос Адрианы, ~2 мин; модель 2.4 ГБ скачается при первой озвучке)…')
+    if not os.path.exists(OV_PY):
+        subprocess.run([sys.executable, '-m', 'venv', OV], check=True)
+    pip = [OV_PY, '-m', 'pip', 'install', '-q']
+    subprocess.run(pip + ['torch', 'torchaudio', '--index-url', 'https://download.pytorch.org/whl/cpu'], check=True)
+    subprocess.run(pip + ['omnivoice==0.2.1', 'soundfile', 'librosa'], check=True)
 
 
 def log(*a):
@@ -36,8 +57,10 @@ def voice_path():
 
 
 # ───────────────────────── setup ─────────────────────────
-def setup(need_voice=True):
+def setup(need_voice=True, voice='adriana'):
     os.makedirs(CACHE, exist_ok=True)
+    if voice in cloned_voices():
+        ensure_omnivoice()
     if need_voice and not os.path.exists(voice_path()):
         log('скачиваю голос Piper (ru irina, ~58 МБ)…')
         tgz = os.path.join(CACHE, 'voice.tgz')
@@ -69,7 +92,7 @@ def setup(need_voice=True):
 DEFAULTS = {
     'format': '9:16', 'res': '1080', 'bg': 'purple', 'light': 'neon', 'music': 'beat', 'music_vol': '0.16',
     'bpm': '96', 'subs': 'on', 'accent': '#c6ff3d', 'subs_pos': '0.78', 'subs_words': '3', 'subs_case': 'upper',
-    'camera': 'dynamic', 'flash': 'on', 'shake': '1', 'speed': '1.0', 'voice': 'piper', 'ending': 'wink',
+    'camera': 'dynamic', 'flash': 'on', 'shake': '1', 'speed': '1.0', 'voice': 'adriana', 'lang': 'ru', 'ending': 'wink',
     'idle': 'idle', 'lips': 'text', 'gestures': 'off', 'talk_face': 'on', 'side': '-1', 'look': 'hq', 'ss': '1.5', 'jiggle': '1',
     'auto_emotions': 'on', 'seed': '7', 'grade': 'on', 'pause': '0.22', 'para_pause': '0.45', 'lead': '0.25', 'tail': '0.8',
 }
@@ -217,6 +240,8 @@ def synth_all(opts, sentences, workdir):
     speed = float(opts['speed'])
     pause = float(opts['pause'])
     para = float(opts['para_pause'])
+    if opts['voice'] in cloned_voices():
+        opts['voice'] = omnivoice_audio(opts, sentences)
     if opts['voice'] != 'piper':
         return own_audio(opts, sentences, workdir)
     tts = Piper(int(opts['seed']))
@@ -242,6 +267,35 @@ def synth_all(opts, sentences, workdir):
     path = os.path.join(workdir, 'voice.wav')
     write_wav(path, audio, sr)
     return path, audio, sr
+
+
+def omnivoice_audio(opts, sentences):
+    """Озвучка постоянным клон-голосом (voice/<имя>.wav) через OmniVoice. Кэш по тексту — перерендер не переозвучивает."""
+    import hashlib
+    lines = []
+    for s in sentences:
+        if s['text'].strip():
+            lines.append(s['text'])
+            if s['para_end']:
+                lines.append('')
+    text = '\n'.join(lines).strip()
+    speed = float(opts['speed'])
+    key = hashlib.sha1(json.dumps([text, opts['voice'], opts['lang'], speed, opts.get('voice_seed', '1234')]).encode()).hexdigest()[:16]
+    d = os.path.join(CACHE, 'tts'); os.makedirs(d, exist_ok=True)
+    out = os.path.join(d, f'{opts["voice"]}_{key}.wav')
+    if os.path.exists(out):
+        log(f'голос {opts["voice"]}: из кэша')
+        return out
+    ensure_omnivoice()
+    txt = os.path.join(d, f'{key}.txt')
+    open(txt, 'w', encoding='utf-8').write(text)
+    cmd = [OV_PY, '-I', os.path.join(VOICE_KIT, 'clone.py'), '--voice', opts['voice'], '--text-file', txt,
+           '--lang', opts['lang'], '--seed', str(opts.get('voice_seed', '1234')), '--pause', opts['pause'], '--out', out]
+    if abs(speed - 1.0) > 1e-3:
+        cmd += ['--speed', str(speed)]
+    log(f'озвучиваю голосом {opts["voice"]} (OmniVoice, ~8 с на 1 с речи)…')
+    subprocess.run(cmd, check=True, env={**os.environ, 'HF_HUB_DISABLE_XET': '1'})
+    return out
 
 
 def own_audio(opts, sentences, workdir):
@@ -1112,7 +1166,7 @@ def make(args):
     for kv in args.set or []:
         k, v = kv.split('=', 1)
         opts[k.strip().replace('-', '_')] = v.strip()
-    setup(need_voice=opts['voice'] == 'piper')
+    setup(need_voice=opts['voice'] == 'piper', voice=opts['voice'])
     if not sentences:
         sys.exit('пустой сценарий')
     out = os.path.abspath(args.out or 'adriana.mp4')
@@ -1163,7 +1217,7 @@ def main():
     mk.add_argument('--set', action='append', help='переопределить опцию, напр. --set bg=pink')
     a = ap.parse_args()
     if a.cmd == 'setup':
-        setup()
+        setup(need_voice=False, voice="adriana")
     elif a.cmd == 'list':
         print('ЭМОЦИИ  [имя] или [имя:сек]:', ' '.join(EMO))
         print('ДВИЖЕНИЯ [move:имя] (или просто [dance]):', ' '.join(k for k in MOVES if k.isascii()))

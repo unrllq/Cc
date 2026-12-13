@@ -10,7 +10,7 @@
 `base64 -w0 assets/adriana.glb > assets/adriana.glb.b64.txt`; в git этот файл не кладём.)
 
 ```bash
-python3 adriana.py setup                                   # 1 раз: голос Piper (ru, ~58 МБ с GitHub)
+python3 adriana.py setup                                   # 1 раз: голос Адрианы (OmniVoice, ~2 мин; модель 2.4 ГБ с huggingface.co)
 python3 adriana.py make script.txt -o out.mp4              # полный рендер 1080x1920
 python3 adriana.py make script.txt -o out.mp4 --stills     # 8 кадров-превью (~30 с) → out_stills.jpg
 python3 adriana.py make script.txt -o out.mp4 --shotcheck  # кадр из середины каждого плана
@@ -32,7 +32,8 @@ three.js r160 лежит в `vendor/` — ничего с CDN не качает�
 @format: 9:16          # 9:16 | 1:1 | 4:5 | 16:9        @res: 1080
 @subs: on              # on | off     @accent: #c6ff3d   @subs_words: 3   @subs_case: upper|lower|as-is   @subs_pos: 0.78
 @speed: 1.0            # скорость речи
-@voice: piper          # piper (встроенный русский) | /путь/озвучка.mp3 (своя озвучка, любой язык)
+@voice: adriana        # adriana (её постоянный голос, OmniVoice) | /путь/озвучка.mp3 (своя озвучка) | piper (старый быстрый черновой)
+@lang: ru              # язык озвучки голосом adriana: ru | de | en | uk | … (тот же тембр)
 @ending: wink          # wink | wink-r | kiss | none
 @idle: idle            # базовое движение под речь (idle — живой «разговорный» стенд; можно dance, guard…)
 @lips: text           # text — форма рта из букв слов + тайминг/громкость из звука (смыкания на м/б/п, ф/в); audio — только по звуку
@@ -73,4 +74,4 @@ adr.enhance({ envMap })                      // материалы как в в�
 // в цикле: adr.update(dt)   — или без состояния: adr.applyPose({...}) (так рендерит MP4)
 ```
 
-Модель «Adriana» — Jungle Jim (Sketchfab), CC-BY-4.0: в публикациях указывать автора. Голос: Piper ru-irina (MIT). Движения — Mixamo.
+Модель «Adriana» — Jungle Jim (Sketchfab), CC-BY-4.0: в публикациях указывать автора. Голос: OmniVoice (k2-fsa), клон-образец voice/adriana.wav. Движения — Mixamo.
