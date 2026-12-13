@@ -1,0 +1,3626 @@
+You are given a task to integrate an existing React component in the codebase
+
+The codebase should support:
+- shadcn project structure  
+- Tailwind CSS
+- Typescript
+
+If it doesn't, provide instructions on how to setup project via shadcn CLI, install Tailwind or Typescript.
+
+Determine the default path for components and styles. 
+If default path for components is not /components/ui, provide instructions on why it's important to create this folder
+Copy-paste this component to /components/ui folder:
+```tsx
+projec-t-workflow-tree.tsx
+"use client";
+
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import { motion, useReducedMotion, AnimatePresence } from "framer-motion";
+import { Check, RotateCcw, Sparkles } from "lucide-react";
+
+function cn(...classes: Array<string | false | null | undefined>) {
+  return classes.filter(Boolean).join(" ");
+}
+
+export type WorkflowTheme = "auto" | "light" | "dark";
+export type TechToolId =
+  | "pulse-chat"
+  | "relay-mail"
+  | "vector-studio"
+  | "motion-canvas"
+  | "sprint-up"
+  | "orbit-tasks";
+
+export type WorkflowNodeId =
+  | "client"
+  | "task"
+  | "notes"
+  | "subtasks"
+  | "subtask1"
+  | "rolesPill"
+  | "pm"
+  | "ux";
+
+export interface ProjectWorkflowTreeProps {
+  clientName?: string;
+  onboardedDate?: string;
+  taskTitle?: string;
+  notesUpdated?: string;
+  notesPreview?: string;
+  subtaskTitle?: string;
+  animateFlow?: boolean;
+  interactive?: boolean;
+  showGrid?: boolean;
+  theme?: WorkflowTheme;
+  onNodeSelect?: (nodeId: WorkflowNodeId | null) => void;
+  className?: string;
+}
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+interface NodeSize {
+  w: number;
+  h: number;
+}
+
+const DESIGN_W = 780;
+const DESIGN_H = 600;
+
+const NODE_SIZES: Record<WorkflowNodeId, NodeSize> = {
+  client: { w: 296, h: 56 },
+  task: { w: 254, h: 122 },
+  notes: { w: 258, h: 56 },
+  subtasks: { w: 256, h: 86 },
+  subtask1: { w: 250, h: 114 },
+  rolesPill: { w: 124, h: 32 },
+  pm: { w: 252, h: 112 },
+  ux: { w: 252, h: 112 },
+};
+
+const INITIAL_OFFSETS: Record<WorkflowNodeId, Point> = {
+  client: { x: 212, y: 18 },
+  task: { x: 233, y: 108 },
+  notes: { x: 518, y: 141 },
+  subtasks: { x: 32, y: 306 },
+  subtask1: { x: 46, y: 374 },
+  rolesPill: { x: 506, y: 292 },
+  pm: { x: 442, y: 344 },
+  ux: { x: 442, y: 476 },
+};
+
+const INITIAL_Z: Record<WorkflowNodeId, number> = {
+  client: 12,
+  task: 14,
+  notes: 13,
+  subtasks: 16,
+  subtask1: 18,
+  rolesPill: 11,
+  pm: 15,
+  ux: 14,
+};
+
+const TOOL_META: Record<TechToolId, { label: string; bg: string }> = {
+  "pulse-chat": { label: "Pulse Chat", bg: "#3F0E40" },
+  "relay-mail": { label: "Relay Mail", bg: "#FFFFFF" },
+  "vector-studio": { label: "Vector Studio", bg: "#18181B" },
+  "motion-canvas": { label: "Motion Canvas", bg: "#0088FF" },
+  "sprint-up": { label: "Sprint Board", bg: "#FFFFFF" },
+  "orbit-tasks": { label: "Orbit Tasks", bg: "#F46B6B" },
+};
+
+function clamp(val: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, val));
+}
+
+function buildVerticalCurve(x1: number, y1: number, x2: number, y2: number) {
+  const dy = Math.max(24, Math.abs(y2 - y1) * 0.55);
+  return `M ${x1} ${y1} C ${x1} ${y1 + dy}, ${x2} ${y2 - dy}, ${x2} ${y2}`;
+}
+
+function buildHorizontalCurve(x1: number, y1: number, x2: number, y2: number) {
+  const dx = Math.max(24, Math.abs(x2 - x1) * 0.5);
+  return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+}
+
+function buildElbowPath(x1: number, y1: number, x2: number, y2: number) {
+  const midY = y1 + clamp((y2 - y1) * 0.48, 18, 56);
+  const dx = x2 - x1;
+  if (Math.abs(dx) < 6) {
+    return `M ${x1} ${y1} L ${x2} ${y2}`;
+  }
+  const r = clamp(
+    Math.min(Math.abs(dx) / 2, Math.abs(midY - y1), Math.abs(y2 - midY)),
+    4,
+    14
+  );
+  const dir = dx > 0 ? 1 : -1;
+  const down1 = midY >= y1 ? 1 : -1;
+  const down2 = y2 >= midY ? 1 : -1;
+  return [
+    `M ${x1} ${y1}`,
+    `L ${x1} ${midY - r * down1}`,
+    `Q ${x1} ${midY} ${x1 + r * dir} ${midY}`,
+    `L ${x2 - r * dir} ${midY}`,
+    `Q ${x2} ${midY} ${x2} ${midY + r * down2}`,
+    `L ${x2} ${y2}`,
+  ].join(" ");
+}
+
+function buildDashedBranch(x1: number, y1: number, x2: number, y2: number) {
+  const c1x = x1 - (x1 - x2) * 0.14;
+  const c1y = y1 + Math.max(36, (y2 - y1) * 0.55);
+  const c2x = x2 + (x1 - x2) * 0.08;
+  const c2y = y2 - Math.max(46, (y2 - y1) * 0.62);
+  const angle = Math.atan2(y2 - c2y, x2 - c2x);
+  const arrowLen = 6.5;
+  const leftX = x2 - arrowLen * Math.cos(angle - Math.PI / 5.5);
+  const leftY = y2 - arrowLen * Math.sin(angle - Math.PI / 5.5);
+  const rightX = x2 - arrowLen * Math.cos(angle + Math.PI / 5.5);
+  const rightY = y2 - arrowLen * Math.sin(angle + Math.PI / 5.5);
+  return {
+    path: `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`,
+    arrow: `M ${leftX.toFixed(1)} ${leftY.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} L ${rightX.toFixed(1)} ${rightY.toFixed(1)}`,
+  };
+}
+
+function TechIcon({
+  tool,
+  interactive,
+  isDark,
+  isLight,
+}: {
+  tool: TechToolId;
+  interactive: boolean;
+  isDark: boolean;
+  isLight: boolean;
+}) {
+  const [hovered, setHovered] = useState(false);
+  const meta = TOOL_META[tool];
+
+  return (
+    <div
+      className="relative inline-flex"
+      onMouseEnter={() => interactive && setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <div
+        role="img"
+        aria-label={meta.label}
+        tabIndex={interactive ? 0 : -1}
+        onFocus={() => interactive && setHovered(true)}
+        onBlur={() => setHovered(false)}
+        className={cn(
+          "relative flex h-[25px] w-[25px] shrink-0 items-center justify-center rounded-[7px] transition-transform duration-150",
+          interactive &&
+            "cursor-pointer hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400",
+          tool === "relay-mail" || tool === "sprint-up"
+            ? isDark
+              ? "bg-zinc-800 ring-1 ring-white/10 shadow-sm"
+              : isLight
+                ? "bg-white ring-1 ring-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
+                : "bg-white dark:bg-zinc-800 ring-1 ring-slate-200/90 dark:ring-white/10 shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
+            : "shadow-[0_1px_3px_rgba(15,23,42,0.16)]"
+        )}
+        style={
+          tool !== "relay-mail" && tool !== "sprint-up"
+            ? { backgroundColor: meta.bg }
+            : undefined
+        }
+      >
+        {tool === "pulse-chat" && (
+          <svg viewBox="0 0 24 24" className="h-[15px] w-[15px]" fill="none" aria-hidden="true">
+            <rect x="4" y="9.5" width="6.5" height="3" rx="1.5" fill="#36C5F0" />
+            <circle cx="9" cy="6.2" r="1.7" fill="#36C5F0" />
+            <rect x="11.5" y="4" width="3" height="6.5" rx="1.5" fill="#2EB67D" />
+            <circle cx="17.8" cy="9" r="1.7" fill="#2EB67D" />
+            <rect x="13.5" y="11.5" width="6.5" height="3" rx="1.5" fill="#ECB22E" />
+            <circle cx="15" cy="17.8" r="1.7" fill="#ECB22E" />
+            <rect x="9.5" y="13.5" width="3" height="6.5" rx="1.5" fill="#E01E5A" />
+            <circle cx="6.2" cy="15" r="1.7" fill="#E01E5A" />
+          </svg>
+        )}
+        {tool === "relay-mail" && (
+          <svg viewBox="0 0 24 24" className="h-[15px] w-[15px]" fill="none" aria-hidden="true">
+            <path
+              d="M4 7.5V17a1.5 1.5 0 0 0 1.5 1.5H7V11l5 3.6 5-3.6v7.5h1.5A1.5 1.5 0 0 0 20 17V7.5"
+              stroke="#EA4335"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M4 7.5a1.5 1.5 0 0 1 2.4-1.2L12 10.5l5.6-4.2A1.5 1.5 0 0 1 20 7.5"
+              stroke="#4285F4"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path d="M4 11v6a1.5 1.5 0 0 0 1.5 1.5H7V11H4Z" fill="#34A853" />
+            <path d="M20 11v6a1.5 1.5 0 0 1-1.5 1.5H17V11h3Z" fill="#FBBC05" />
+          </svg>
+        )}
+        {tool === "vector-studio" && (
+          <svg viewBox="0 0 24 24" className="h-[14px] w-[14px]" fill="none" aria-hidden="true">
+            <rect x="6" y="4" width="6" height="5.3" rx="2.65" fill="#F24E1E" />
+            <rect x="12" y="4" width="6" height="5.3" rx="2.65" fill="#FF7262" />
+            <rect x="6" y="9.35" width="6" height="5.3" rx="2.65" fill="#A259FF" />
+            <circle cx="15" cy="12" r="2.65" fill="#1ABCFE" />
+            <path
+              d="M6 17.35A2.65 2.65 0 0 1 8.65 14.7H12v2.65a2.65 2.65 0 0 1-6 0Z"
+              fill="#0ACF83"
+            />
+          </svg>
+        )}
+        {tool === "motion-canvas" && (
+          <svg viewBox="0 0 24 24" className="h-[14px] w-[14px]" fill="none" aria-hidden="true">
+            <path d="M6.5 5h11v4.6h-5.5L6.5 5Z" fill="#FFFFFF" />
+            <path d="M6.5 9.6h5.5l5.5 4.7h-11V9.6Z" fill="#CFE8FF" />
+            <path d="M6.5 14.3H12V19l-5.5-4.7Z" fill="#93C5FD" />
+          </svg>
+        )}
+        {tool === "sprint-up" && (
+          <svg viewBox="0 0 24 24" className="h-[15px] w-[15px]" fill="none" aria-hidden="true">
+            <path
+              d="M6.5 11.2 12 6.5l5.5 4.7"
+              stroke="#F43F5E"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M6.5 15.8c1.6 1.7 3.5 2.5 5.5 2.5s3.9-.8 5.5-2.5"
+              stroke="#6366F1"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            />
+          </svg>
+        )}
+        {tool === "orbit-tasks" && (
+          <svg viewBox="0 0 24 24" className="h-[14px] w-[14px]" fill="none" aria-hidden="true">
+            <circle cx="12" cy="7.5" r="2.7" fill="#FFFFFF" />
+            <circle cx="7.4" cy="15.5" r="2.7" fill="#FFFFFF" fillOpacity="0.92" />
+            <circle cx="16.6" cy="15.5" r="2.7" fill="#FFFFFF" fillOpacity="0.92" />
+          </svg>
+        )}
+      </div>
+
+      <span className="pointer-events-none absolute -top-7 left-1/2 z-50 -translate-x-1/2">
+        <AnimatePresence>
+          {hovered && (
+            <motion.span
+              initial={{ opacity: 0, y: 4, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 3, scale: 0.94 }}
+              transition={{ duration: 0.14 }}
+              className="block whitespace-nowrap rounded-md bg-zinc-900 px-2 py-0.5 text-[10px] font-medium tracking-[-0.01em] text-white shadow-md dark:bg-zinc-100 dark:text-zinc-900"
+            >
+              {meta.label}
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </span>
+    </div>
+  );
+}
+
+function IllustratedAvatar({
+  variant,
+  size = "sm",
+}: {
+  variant: "pm" | "ux" | "dev";
+  size?: "sm" | "lg";
+}) {
+  const dim = size === "lg" ? "h-[42px] w-[42px]" : "h-[21px] w-[21px]";
+
+  if (variant === "pm") {
+    return (
+      <div
+        className={cn(
+          dim,
+          "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#FBF0DA] ring-1 ring-amber-200/70 dark:bg-amber-950/60 dark:ring-amber-700/40"
+        )}
+        aria-hidden="true"
+      >
+        <svg viewBox="0 0 40 40" className="h-full w-full" fill="none">
+          <circle cx="20" cy="17.5" r="7.2" fill="#F2C29B" />
+          <path
+            d="M13.2 18.2c0 4.6 3 7.6 6.8 7.6s6.8-3 6.8-7.6c-1.4 1.8-3.8 2.4-6.8 2.4s-5.4-.6-6.8-2.4Z"
+            fill="#3B2314"
+          />
+          <path
+            d="M16.5 16.2h1.6M21.9 16.2h1.6"
+            stroke="#2D1A10"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+          <path
+            d="M18.6 19.8c.8.6 2 .6 2.8 0"
+            stroke="#F8D9C0"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+          />
+          <path d="M10 37c1.6-6 5.2-9 10-9s8.4 3 10 9" fill="#5B4636" />
+        </svg>
+      </div>
+    );
+  }
+
+  if (variant === "ux") {
+    return (
+      <div
+        className={cn(
+          dim,
+          "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EEE9FB] ring-1 ring-violet-200/70 dark:bg-violet-950/60 dark:ring-violet-700/40"
+        )}
+        aria-hidden="true"
+      >
+        <svg viewBox="0 0 40 40" className="h-full w-full" fill="none">
+          <path
+            d="M12.5 16.5c0-5 3.3-8.5 7.5-8.5s7.5 3.5 7.5 8.5v2.5h-15v-2.5Z"
+            fill="#3F3D56"
+          />
+          <circle cx="20" cy="18.2" r="6.8" fill="#F3C9A8" />
+          <path
+            d="M13 15.6c2.2-2.6 5.4-3.8 10.2-3.4 2 .2 3.2 1.2 4 2.8-2.6-.7-5.6-1-8.2-.8-2.2.2-4.2.7-6 1.4Z"
+            fill="#2C2A3E"
+          />
+          <circle cx="17.5" cy="18.2" r="1.5" stroke="#2C2A3E" strokeWidth="1.1" />
+          <circle cx="22.5" cy="18.2" r="1.5" stroke="#2C2A3E" strokeWidth="1.1" />
+          <path d="M19 18.2h2" stroke="#2C2A3E" strokeWidth="1.1" />
+          <path d="M10.5 37c1.5-5.8 4.8-8.8 9.5-8.8s8 3 9.5 8.8" fill="#8B7EC8" />
+        </svg>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        dim,
+        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#FBE9E7] ring-1 ring-rose-200/70 dark:bg-rose-950/60 dark:ring-rose-700/40"
+      )}
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 40 40" className="h-full w-full" fill="none">
+        <circle cx="20" cy="18" r="6.8" fill="#E8B490" />
+        <path
+          d="M13 15c1-4.2 3.5-6.5 7-6.5s6 2.3 7 6.5c-2.5-1.5-4.8-2-7-2s-4.5.5-7 2Z"
+          fill="#1F2937"
+        />
+        <path
+          d="M17.2 17.5h1.4M21.4 17.5h1.4"
+          stroke="#1F2937"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
+        <path d="M10.5 37c1.5-5.8 4.8-8.6 9.5-8.6s8 2.8 9.5 8.6" fill="#374151" />
+      </svg>
+    </div>
+  );
+}
+
+function TechStackBadge({
+  isDark,
+  isLight,
+}: {
+  isDark: boolean;
+  isLight: boolean;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex h-[25px] shrink-0 items-center rounded-[7px] px-2.5 text-[10.5px] font-semibold tracking-[-0.01em]",
+        isDark
+          ? "bg-amber-500/12 text-amber-300 ring-1 ring-amber-400/20"
+          : isLight
+            ? "bg-[#FEF7DF] text-[#C4921E] ring-1 ring-amber-200/50"
+            : "bg-[#FEF7DF] text-[#C4921E] ring-1 ring-amber-200/50 dark:bg-amber-500/12 dark:text-amber-300 dark:ring-amber-400/20"
+      )}
+    >
+      Tech-Stack
+    </span>
+  );
+}
+
+const ProjectWorkflowTree = React.forwardRef<HTMLDivElement, ProjectWorkflowTreeProps>(
+  (
+    {
+      clientName = "Nuvora",
+      onboardedDate = "25 Jun",
+      taskTitle = "Web Design",
+      notesUpdated = "Today",
+      notesPreview = "Prioritize minimal hero hierarchy & mobile checkout flow.",
+      subtaskTitle = "Create Wireframe",
+      animateFlow = true,
+      interactive = true,
+      showGrid = true,
+      theme = "auto",
+      onNodeSelect,
+      className,
+    },
+    ref
+  ) => {
+    const rawId = useId();
+    const uid = rawId.replace(/:/g, "");
+    const shouldReduceMotion = useReducedMotion();
+    const motionEnabled = animateFlow && !shouldReduceMotion;
+
+    const canvasRef = useRef<HTMLDivElement | null>(null);
+    const [canvasSize, setCanvasSize] = useState<{ w: number; h: number }>({
+      w: DESIGN_W,
+      h: DESIGN_H,
+    });
+
+    const [nodeDeltas, setNodeDeltas] = useState<Record<WorkflowNodeId, Point>>({
+      client: { x: 0, y: 0 },
+      task: { x: 0, y: 0 },
+      notes: { x: 0, y: 0 },
+      subtasks: { x: 0, y: 0 },
+      subtask1: { x: 0, y: 0 },
+      rolesPill: { x: 0, y: 0 },
+      pm: { x: 0, y: 0 },
+      ux: { x: 0, y: 0 },
+    });
+    const [panOffset, setPanOffset] = useState<Point>({ x: 0, y: 0 });
+    const [zOrders, setZOrders] = useState<Record<WorkflowNodeId, number>>(INITIAL_Z);
+    const [draggingId, setDraggingId] = useState<WorkflowNodeId | null>(null);
+    const [isPanning, setIsPanning] = useState(false);
+    const [activeNode, setActiveNode] = useState<WorkflowNodeId | null>(null);
+    const [wireframeDone, setWireframeDone] = useState(false);
+    const [hasMoved, setHasMoved] = useState(false);
+
+    const topZRef = useRef(24);
+    const dragMetaRef = useRef<{
+      id: WorkflowNodeId;
+      startX: number;
+      startY: number;
+      originDx: number;
+      originDy: number;
+      moved: boolean;
+    } | null>(null);
+    const panMetaRef = useRef<{
+      startX: number;
+      startY: number;
+      originPanX: number;
+      originPanY: number;
+      moved: boolean;
+    } | null>(null);
+
+    useEffect(() => {
+      const el = canvasRef.current;
+      if (!el) return;
+      const updateSize = () => {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          setCanvasSize({ w: rect.width, h: rect.height });
+        }
+      };
+      updateSize();
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(updateSize);
+        ro.observe(el);
+        return () => ro.disconnect();
+      }
+      window.addEventListener("resize", updateSize);
+      return () => window.removeEventListener("resize", updateSize);
+    }, []);
+
+    const isDark = theme === "dark";
+    const isLight = theme === "light";
+
+    const originX = Math.max(12, Math.round((canvasSize.w - DESIGN_W) / 2)) + panOffset.x;
+    const originY = Math.max(16, Math.round((canvasSize.h - DESIGN_H) / 2)) + panOffset.y;
+
+    const getPos = (id: WorkflowNodeId): Point => ({
+      x: originX + INITIAL_OFFSETS[id].x + nodeDeltas[id].x,
+      y: originY + INITIAL_OFFSETS[id].y + nodeDeltas[id].y,
+    });
+
+    const positions: Record<WorkflowNodeId, Point> = {
+      client: getPos("client"),
+      task: getPos("task"),
+      notes: getPos("notes"),
+      subtasks: getPos("subtasks"),
+      subtask1: getPos("subtask1"),
+      rolesPill: getPos("rolesPill"),
+      pm: getPos("pm"),
+      ux: getPos("ux"),
+    };
+
+    const bringToFront = useCallback((nodeId: WorkflowNodeId) => {
+      topZRef.current += 1;
+      const nextZ = topZRef.current;
+      setZOrders((prev) => ({ ...prev, [nodeId]: nextZ }));
+    }, []);
+
+    const toggleSelect = useCallback(
+      (nodeId: WorkflowNodeId) => {
+        if (!interactive) return;
+        bringToFront(nodeId);
+        setActiveNode((prev) => {
+          const next = prev === nodeId ? null : nodeId;
+          onNodeSelect?.(next);
+          return next;
+        });
+      },
+      [interactive, bringToFront, onNodeSelect]
+    );
+
+    const handleNodePointerDown = useCallback(
+      (nodeId: WorkflowNodeId, e: React.PointerEvent<HTMLDivElement>) => {
+        if (!interactive) return;
+        if ((e.target as HTMLElement).closest("button[data-no-drag='true']")) {
+          return;
+        }
+        e.stopPropagation();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        bringToFront(nodeId);
+        setDraggingId(nodeId);
+        dragMetaRef.current = {
+          id: nodeId,
+          startX: e.clientX,
+          startY: e.clientY,
+          originDx: nodeDeltas[nodeId].x,
+          originDy: nodeDeltas[nodeId].y,
+          moved: false,
+        };
+      },
+      [interactive, bringToFront, nodeDeltas]
+    );
+
+    const handleNodePointerMove = useCallback(
+      (nodeId: WorkflowNodeId, e: React.PointerEvent<HTMLDivElement>) => {
+        const meta = dragMetaRef.current;
+        if (!meta || meta.id !== nodeId) return;
+        const dx = e.clientX - meta.startX;
+        const dy = e.clientY - meta.startY;
+        if (!meta.moved && Math.hypot(dx, dy) > 4) {
+          meta.moved = true;
+          setHasMoved(true);
+        }
+        if (meta.moved) {
+          const size = NODE_SIZES[nodeId];
+          const baseX = originX + INITIAL_OFFSETS[nodeId].x;
+          const baseY = originY + INITIAL_OFFSETS[nodeId].y;
+          const nextAbsX = clamp(
+            baseX + meta.originDx + dx,
+            8,
+            Math.max(8, canvasSize.w - size.w - 8)
+          );
+          const nextAbsY = clamp(
+            baseY + meta.originDy + dy,
+            8,
+            Math.max(8, canvasSize.h - size.h - 8)
+          );
+          setNodeDeltas((prev) => ({
+            ...prev,
+            [nodeId]: {
+              x: nextAbsX - baseX,
+              y: nextAbsY - baseY,
+            },
+          }));
+        }
+      },
+      [originX, originY, canvasSize.w, canvasSize.h]
+    );
+
+    const handleNodePointerUp = useCallback(
+      (nodeId: WorkflowNodeId, e: React.PointerEvent<HTMLDivElement>) => {
+        const meta = dragMetaRef.current;
+        if (!meta || meta.id !== nodeId) return;
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+        const wasDragged = meta.moved;
+        dragMetaRef.current = null;
+        setDraggingId(null);
+        if (!wasDragged) {
+          toggleSelect(nodeId);
+        }
+      },
+      [toggleSelect]
+    );
+
+    const handleCanvasPointerDown = useCallback(
+      (e: React.PointerEvent<HTMLDivElement>) => {
+        if (!interactive) return;
+        if (e.target !== e.currentTarget) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        setIsPanning(true);
+        panMetaRef.current = {
+          startX: e.clientX,
+          startY: e.clientY,
+          originPanX: panOffset.x,
+          originPanY: panOffset.y,
+          moved: false,
+        };
+      },
+      [interactive, panOffset]
+    );
+
+    const handleCanvasPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+      const meta = panMetaRef.current;
+      if (!meta) return;
+      const dx = e.clientX - meta.startX;
+      const dy = e.clientY - meta.startY;
+      if (!meta.moved && Math.hypot(dx, dy) > 4) {
+        meta.moved = true;
+        setHasMoved(true);
+      }
+      if (meta.moved) {
+        setPanOffset({
+          x: clamp(meta.originPanX + dx, -360, 360),
+          y: clamp(meta.originPanY + dy, -220, 220),
+        });
+      }
+    }, []);
+
+    const handleCanvasPointerUp = useCallback(
+      (e: React.PointerEvent<HTMLDivElement>) => {
+        const meta = panMetaRef.current;
+        if (!meta) return;
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+        const wasPanned = meta.moved;
+        panMetaRef.current = null;
+        setIsPanning(false);
+        if (!wasPanned && activeNode !== null) {
+          setActiveNode(null);
+          onNodeSelect?.(null);
+        }
+      },
+      [activeNode, onNodeSelect]
+    );
+
+    const handleResetLayout = useCallback(() => {
+      setNodeDeltas({
+        client: { x: 0, y: 0 },
+        task: { x: 0, y: 0 },
+        notes: { x: 0, y: 0 },
+        subtasks: { x: 0, y: 0 },
+        subtask1: { x: 0, y: 0 },
+        rolesPill: { x: 0, y: 0 },
+        pm: { x: 0, y: 0 },
+        ux: { x: 0, y: 0 },
+      });
+      setPanOffset({ x: 0, y: 0 });
+      setZOrders(INITIAL_Z);
+      setHasMoved(false);
+      setActiveNode(null);
+      onNodeSelect?.(null);
+    }, [onNodeSelect]);
+
+    const surfaceClass = isDark
+      ? "bg-zinc-900/95 border-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.4),0_12px_28px_-6px_rgba(0,0,0,0.55)]"
+      : isLight
+        ? "bg-white border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_12px_28px_-6px_rgba(15,23,42,0.08)]"
+        : "bg-white dark:bg-zinc-900/95 border-slate-200/80 dark:border-white/[0.08] shadow-[0_1px_2px_rgba(15,23,42,0.03),0_12px_28px_-6px_rgba(15,23,42,0.08)] dark:shadow-[0_12px_28px_-6px_rgba(0,0,0,0.55)]";
+
+    const draggingClass = isDark
+      ? "shadow-[0_20px_44px_-8px_rgba(0,0,0,0.75)] ring-2 ring-sky-400/70"
+      : isLight
+        ? "shadow-[0_20px_44px_-8px_rgba(15,23,42,0.16)] ring-2 ring-sky-400/60"
+        : "shadow-[0_20px_44px_-8px_rgba(15,23,42,0.16)] dark:shadow-[0_20px_44px_-8px_rgba(0,0,0,0.75)] ring-2 ring-sky-400/60";
+
+    const titleClass = isDark
+      ? "text-zinc-50"
+      : isLight
+        ? "text-zinc-900"
+        : "text-zinc-900 dark:text-zinc-50";
+
+    const mutedClass = isDark
+      ? "text-zinc-400"
+      : isLight
+        ? "text-slate-400"
+        : "text-slate-400 dark:text-zinc-400";
+
+    const subtleMutedClass = isDark
+      ? "text-zinc-500"
+      : isLight
+        ? "text-slate-400/85"
+        : "text-slate-400/85 dark:text-zinc-500";
+
+    const activeRingClass = isDark
+      ? "ring-2 ring-sky-400/75 border-sky-400/50"
+      : isLight
+        ? "ring-2 ring-sky-400/65 border-sky-300"
+        : "ring-2 ring-sky-400/65 border-sky-300 dark:border-sky-400/50";
+
+    const portFillClass = isDark
+      ? "fill-zinc-900"
+      : isLight
+        ? "fill-white"
+        : "fill-white dark:fill-zinc-900";
+
+    const springTransition = shouldReduceMotion
+      ? { duration: 0.01 }
+      : { type: "spring" as const, stiffness: 380, damping: 30, mass: 0.85 };
+
+    const isPathActive = (targets: WorkflowNodeId[]) =>
+      (activeNode !== null && targets.includes(activeNode)) ||
+      (draggingId !== null && targets.includes(draggingId));
+
+    const clientPort = {
+      x: positions.client.x + NODE_SIZES.client.w / 2,
+      y: positions.client.y + NODE_SIZES.client.h,
+    };
+    const taskTop = {
+      x: positions.task.x + NODE_SIZES.task.w / 2,
+      y: positions.task.y,
+    };
+    const taskRight = {
+      x: positions.task.x + NODE_SIZES.task.w,
+      y: positions.task.y + NODE_SIZES.task.h / 2,
+    };
+    const notesLeft = {
+      x: positions.notes.x,
+      y: positions.notes.y + NODE_SIZES.notes.h / 2,
+    };
+    const taskBottom = {
+      x: positions.task.x + NODE_SIZES.task.w / 2,
+      y: positions.task.y + NODE_SIZES.task.h,
+    };
+    const subtasksTop = {
+      x: positions.subtasks.x + NODE_SIZES.subtasks.w * 0.54,
+      y: positions.subtasks.y + 4,
+    };
+    const subtasksBottom = {
+      x: positions.subtasks.x + NODE_SIZES.subtasks.w / 2,
+      y: positions.subtasks.y + NODE_SIZES.subtasks.h,
+    };
+    const subtask1Top = {
+      x: positions.subtask1.x + NODE_SIZES.subtask1.w / 2,
+      y: positions.subtask1.y,
+    };
+    const rolesPillTop = {
+      x: positions.rolesPill.x + NODE_SIZES.rolesPill.w / 2,
+      y: positions.rolesPill.y,
+    };
+    const rolesPillBottom = {
+      x: positions.rolesPill.x + NODE_SIZES.rolesPill.w / 2,
+      y: positions.rolesPill.y + NODE_SIZES.rolesPill.h,
+    };
+    const pmTop = {
+      x: positions.pm.x + NODE_SIZES.pm.w / 2,
+      y: positions.pm.y,
+    };
+    const pmBottom = {
+      x: positions.pm.x + NODE_SIZES.pm.w / 2,
+      y: positions.pm.y + NODE_SIZES.pm.h,
+    };
+    const uxTop = {
+      x: positions.ux.x + NODE_SIZES.ux.w / 2,
+      y: positions.ux.y,
+    };
+
+    const clientToTaskPath = buildVerticalCurve(clientPort.x, clientPort.y, taskTop.x, taskTop.y);
+    const taskToNotesPath = buildHorizontalCurve(taskRight.x, taskRight.y, notesLeft.x, notesLeft.y);
+    const dashedBranch = buildDashedBranch(taskBottom.x, taskBottom.y + 3, subtasksTop.x, subtasksTop.y - 6);
+    const subtasksToSubtask1Path = buildVerticalCurve(
+      subtasksBottom.x,
+      subtasksBottom.y,
+      subtask1Top.x,
+      subtask1Top.y
+    );
+    const taskToRolesPath = buildElbowPath(taskBottom.x, taskBottom.y + 3, rolesPillTop.x, rolesPillTop.y);
+    const rolesToPmPath = buildVerticalCurve(rolesPillBottom.x, rolesPillBottom.y, pmTop.x, pmTop.y);
+    const pmToUxPath = buildVerticalCurve(pmBottom.x, pmBottom.y, uxTop.x, uxTop.y);
+
+    const subtaskMoved = Math.hypot(nodeDeltas.subtasks.x, nodeDeltas.subtasks.y) > 10;
+    const subtask1Moved = Math.hypot(nodeDeltas.subtask1.x, nodeDeltas.subtask1.y) > 10;
+    const subtasksSeparated =
+      subtask1Top.y > subtasksBottom.y - 6 ||
+      Math.abs(subtask1Top.x - subtasksBottom.x) > 36 ||
+      subtaskMoved ||
+      subtask1Moved;
+
+    return (
+      <div
+        ref={ref}
+        role="region"
+        aria-label={`Interactive project workflow canvas for ${clientName} ${taskTitle}`}
+        className={cn(
+          "relative h-full min-h-[640px] w-full select-none overflow-hidden antialiased",
+          className
+        )}
+        style={{
+          fontFamily:
+            "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+        }}
+      >
+        {showGrid && (
+          <div
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute inset-0",
+              isDark
+                ? "opacity-35"
+                : isLight
+                  ? "opacity-75"
+                  : "opacity-75 dark:opacity-35"
+            )}
+            style={{
+              backgroundImage:
+                "radial-gradient(circle, rgba(148, 163, 184, 0.30) 1.25px, transparent 1.25px)",
+              backgroundSize: "20px 20px",
+              backgroundPosition: `${panOffset.x % 20}px ${panOffset.y % 20}px`,
+            }}
+          />
+        )}
+
+        {/* FULL-VIEWPORT INTERACTIVE DRAG & PAN CANVAS */}
+        <div
+          ref={canvasRef}
+          onPointerDown={handleCanvasPointerDown}
+          onPointerMove={handleCanvasPointerMove}
+          onPointerUp={handleCanvasPointerUp}
+          onPointerCancel={handleCanvasPointerUp}
+          className={cn(
+            "relative hidden h-full min-h-[640px] w-full overflow-hidden md:block",
+            interactive && (isPanning ? "cursor-grabbing" : "cursor-grab")
+          )}
+          style={{ touchAction: "none" }}
+        >
+          <svg
+            className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+            fill="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id={`${uid}-flow`} x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#38BDF8" stopOpacity="0" />
+                <stop offset="50%" stopColor="#38BDF8" stopOpacity="0.95" />
+                <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+
+            {/* 1. Client -> Task */}
+            <path
+              d={clientToTaskPath}
+              stroke={isPathActive(["client", "task"]) ? "#38BDF8" : "#8CC2F8"}
+              strokeWidth={isPathActive(["client", "task"]) ? "2" : "1.6"}
+              strokeLinecap="round"
+            />
+            <circle
+              cx={clientPort.x}
+              cy={clientPort.y}
+              r="3.8"
+              className={portFillClass}
+              stroke={isPathActive(["client", "task"]) ? "#38BDF8" : "#8CC2F8"}
+              strokeWidth="1.75"
+            />
+
+            {/* 2. Task -> Client Notes */}
+            <path
+              d={taskToNotesPath}
+              stroke={isPathActive(["notes", "task"]) ? "#38BDF8" : "#8CC2F8"}
+              strokeWidth={isPathActive(["notes", "task"]) ? "2" : "1.6"}
+              strokeLinecap="round"
+            />
+            <circle
+              cx={taskRight.x}
+              cy={taskRight.y}
+              r="3.8"
+              className={portFillClass}
+              stroke={isPathActive(["notes", "task"]) ? "#38BDF8" : "#8CC2F8"}
+              strokeWidth="1.75"
+            />
+
+            {/* 3. Task -> Subtasks dashed curved S-arrow */}
+            <motion.path
+              d={dashedBranch.path}
+              stroke={isPathActive(["subtasks", "subtask1", "task"]) ? "#38BDF8" : "#8CC2F8"}
+              strokeWidth={isPathActive(["subtasks", "subtask1", "task"]) ? "2" : "1.6"}
+              strokeDasharray="4.5 4.5"
+              strokeLinecap="round"
+              animate={motionEnabled ? { strokeDashoffset: [0, -18] } : undefined}
+              transition={
+                motionEnabled
+                  ? { duration: 1.8, repeat: Infinity, ease: "linear" }
+                  : undefined
+              }
+            />
+            <path
+              d={dashedBranch.arrow}
+              stroke={isPathActive(["subtasks", "subtask1", "task"]) ? "#38BDF8" : "#8CC2F8"}
+              strokeWidth={isPathActive(["subtasks", "subtask1", "task"]) ? "2" : "1.6"}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+
+            {/* 3B. Subtasks -> Subtask 1 live connector */}
+            {subtasksSeparated && (
+              <>
+                <path
+                  d={subtasksToSubtask1Path}
+                  stroke={isPathActive(["subtasks", "subtask1"]) ? "#38BDF8" : "#8CC2F8"}
+                  strokeWidth={isPathActive(["subtasks", "subtask1"]) ? "2" : "1.6"}
+                  strokeLinecap="round"
+                />
+                <circle
+                  cx={subtasksBottom.x}
+                  cy={subtasksBottom.y}
+                  r="3.8"
+                  className={portFillClass}
+                  stroke={isPathActive(["subtasks", "subtask1"]) ? "#38BDF8" : "#8CC2F8"}
+                  strokeWidth="1.75"
+                />
+              </>
+            )}
+
+            {/* 4. Task -> Assigned Roles orthogonal branch */}
+            <path
+              d={taskToRolesPath}
+              stroke={isPathActive(["rolesPill", "pm", "ux", "task"]) ? "#38BDF8" : "#8CC2F8"}
+              strokeWidth={isPathActive(["rolesPill", "pm", "ux", "task"]) ? "2" : "1.6"}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {motionEnabled && (
+              <motion.path
+                d={taskToRolesPath}
+                stroke="#38BDF8"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeDasharray="24 260"
+                animate={{ strokeDashoffset: [284, 0] }}
+                transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+                opacity={0.72}
+              />
+            )}
+
+            <circle
+              cx={taskBottom.x}
+              cy={taskBottom.y}
+              r="3.8"
+              className={portFillClass}
+              stroke={
+                isPathActive(["subtasks", "subtask1", "rolesPill", "pm", "ux", "task"])
+                  ? "#38BDF8"
+                  : "#8CC2F8"
+              }
+              strokeWidth="1.75"
+            />
+
+            {/* 5. Assigned Roles -> Project Manager */}
+            <path
+              d={rolesToPmPath}
+              stroke={isPathActive(["rolesPill", "pm", "ux"]) ? "#38BDF8" : "#8CC2F8"}
+              strokeWidth={isPathActive(["rolesPill", "pm", "ux"]) ? "2" : "1.6"}
+              strokeLinecap="round"
+            />
+
+            {/* 6. Project Manager -> UX Designer */}
+            <path
+              d={pmToUxPath}
+              stroke={isPathActive(["pm", "ux"]) ? "#38BDF8" : "#8CC2F8"}
+              strokeWidth={isPathActive(["pm", "ux"]) ? "2" : "1.6"}
+              strokeLinecap="round"
+            />
+            <circle
+              cx={pmBottom.x}
+              cy={pmBottom.y}
+              r="3.8"
+              className={portFillClass}
+              stroke={isPathActive(["pm", "ux"]) ? "#38BDF8" : "#8CC2F8"}
+              strokeWidth="1.75"
+            />
+          </svg>
+
+          {/* NODE 1: CLIENT PILL */}
+          <div
+            role={interactive ? "button" : undefined}
+            tabIndex={interactive ? 0 : undefined}
+            aria-label={`Client ${clientName}, onboarded ${onboardedDate}`}
+            aria-pressed={interactive ? activeNode === "client" : undefined}
+            onPointerDown={(e) => handleNodePointerDown("client", e)}
+            onPointerMove={(e) => handleNodePointerMove("client", e)}
+            onPointerUp={(e) => handleNodePointerUp("client", e)}
+            onPointerCancel={(e) => handleNodePointerUp("client", e)}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (interactive && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                toggleSelect("client");
+              }
+            }}
+            style={{
+              left: positions.client.x,
+              top: positions.client.y,
+              width: NODE_SIZES.client.w,
+              height: NODE_SIZES.client.h,
+              zIndex: zOrders.client,
+              touchAction: "none",
+            }}
+            className={cn(
+              "absolute flex items-center justify-between rounded-[16px] border px-4 text-left transition-shadow duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400",
+              surfaceClass,
+              activeNode === "client" && activeRingClass,
+              draggingId === "client" && draggingClass,
+              interactive ? "cursor-grab active:cursor-grabbing" : "cursor-default"
+            )}
+          >
+            <div className="flex items-center gap-2">
+              <span className={cn("text-[13px] font-medium tracking-[-0.01em]", mutedClass)}>
+                Client:
+              </span>
+              <span
+                className="flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded-[7px] bg-gradient-to-br from-[#6D73F5] to-[#4F46E5] shadow-[0_2px_8px_rgba(79,70,229,0.34)]"
+                aria-hidden="true"
+              >
+                <svg viewBox="0 0 24 24" className="h-[13px] w-[13px]" fill="none">
+                  <path
+                    d="M13.2 3.5 6.8 13h4.5l-.6 7.5 6.5-9.5h-4.5l.5-7.5Z"
+                    fill="#FFFFFF"
+                  />
+                </svg>
+              </span>
+              <span className={cn("text-[14.5px] font-semibold tracking-[-0.025em]", titleClass)}>
+                {clientName}
+              </span>
+            </div>
+            <span className={cn("tabular-nums whitespace-nowrap text-[11px] font-medium tracking-[-0.01em]", subtleMutedClass)}>
+              Onboarded: {onboardedDate}
+            </span>
+          </div>
+
+          {/* NODE 2: MAIN TASK CARD */}
+          <div
+            role={interactive ? "button" : undefined}
+            tabIndex={interactive ? 0 : undefined}
+            aria-label={`Task: ${taskTitle}`}
+            aria-pressed={interactive ? activeNode === "task" : undefined}
+            onPointerDown={(e) => handleNodePointerDown("task", e)}
+            onPointerMove={(e) => handleNodePointerMove("task", e)}
+            onPointerUp={(e) => handleNodePointerUp("task", e)}
+            onPointerCancel={(e) => handleNodePointerUp("task", e)}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (interactive && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                toggleSelect("task");
+              }
+            }}
+            style={{
+              left: positions.task.x,
+              top: positions.task.y,
+              width: NODE_SIZES.task.w,
+              height: NODE_SIZES.task.h,
+              zIndex: zOrders.task,
+              touchAction: "none",
+            }}
+            className={cn(
+              "absolute flex flex-col justify-between rounded-[18px] border px-[18px] py-[15px] text-left transition-shadow duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400",
+              surfaceClass,
+              activeNode === "task" && activeRingClass,
+              draggingId === "task" && draggingClass,
+              interactive ? "cursor-grab active:cursor-grabbing" : "cursor-default"
+            )}
+          >
+            <div>
+              <h3 className={cn("text-[15px] font-semibold leading-snug tracking-[-0.025em]", titleClass)}>
+                Task: {taskTitle}
+              </h3>
+              <div className="mt-1.5 flex items-center gap-2">
+                <span className={cn("text-[11.5px] font-medium tracking-[-0.01em]", mutedClass)}>
+                  Assigned to
+                </span>
+                <div className="flex items-center gap-1">
+                  <IllustratedAvatar variant="pm" size="sm" />
+                  <IllustratedAvatar variant="ux" size="sm" />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <TechStackBadge isDark={isDark} isLight={isLight} />
+              <div className="flex items-center gap-1">
+                <TechIcon tool="pulse-chat" interactive={interactive} isDark={isDark} isLight={isLight} />
+                <TechIcon tool="relay-mail" interactive={interactive} isDark={isDark} isLight={isLight} />
+                <TechIcon tool="vector-studio" interactive={interactive} isDark={isDark} isLight={isLight} />
+                <TechIcon tool="motion-canvas" interactive={interactive} isDark={isDark} isLight={isLight} />
+                <TechIcon tool="sprint-up" interactive={interactive} isDark={isDark} isLight={isLight} />
+              </div>
+            </div>
+          </div>
+
+          {/* NODE 3: CLIENT NOTES PILL */}
+          <div
+            role={interactive ? "button" : undefined}
+            tabIndex={interactive ? 0 : undefined}
+            aria-label={`Client Notes, updated ${notesUpdated}`}
+            aria-pressed={interactive ? activeNode === "notes" : undefined}
+            onPointerDown={(e) => handleNodePointerDown("notes", e)}
+            onPointerMove={(e) => handleNodePointerMove("notes", e)}
+            onPointerUp={(e) => handleNodePointerUp("notes", e)}
+            onPointerCancel={(e) => handleNodePointerUp("notes", e)}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (interactive && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                toggleSelect("notes");
+              }
+            }}
+            style={{
+              left: positions.notes.x,
+              top: positions.notes.y,
+              width: NODE_SIZES.notes.w,
+              height: NODE_SIZES.notes.h,
+              zIndex: activeNode === "notes" ? 45 : zOrders.notes,
+              touchAction: "none",
+            }}
+            className={cn(
+              "absolute flex items-center gap-2.5 rounded-[16px] border px-3.5 text-left transition-shadow duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400",
+              surfaceClass,
+              activeNode === "notes" && activeRingClass,
+              draggingId === "notes" && draggingClass,
+              interactive ? "cursor-grab active:cursor-grabbing" : "cursor-default"
+            )}
+          >
+            <span
+              className={cn(
+                "flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded-[6.5px]",
+                isDark
+                  ? "bg-zinc-700"
+                  : isLight
+                    ? "bg-[#C7CCD6]"
+                    : "bg-[#C7CCD6] dark:bg-zinc-700"
+              )}
+              aria-hidden="true"
+            >
+              <span className="h-[10px] w-[10px] rounded-full border-[2px] border-white" />
+            </span>
+            <span className={cn("whitespace-nowrap text-[13.5px] font-semibold tracking-[-0.02em]", titleClass)}>
+              Client Notes
+            </span>
+            <span
+              className={cn(
+                "h-4 w-px shrink-0",
+                isDark ? "bg-zinc-800" : isLight ? "bg-slate-200/80" : "bg-slate-200/80 dark:bg-zinc-800"
+              )}
+              aria-hidden="true"
+            />
+            <span className={cn("whitespace-nowrap text-[11px] font-medium tracking-[-0.01em]", subtleMutedClass)}>
+              Updated: {notesUpdated}
+            </span>
+
+            <AnimatePresence>
+              {activeNode === "notes" && interactive && draggingId !== "notes" && (
+                <motion.div
+                  initial={{ opacity: 0, y: -4, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -4, scale: 0.97 }}
+                  transition={springTransition}
+                  className={cn(
+                    "pointer-events-none absolute left-0 top-[64px] w-[258px] rounded-xl border p-3 text-[11.5px] leading-relaxed",
+                    surfaceClass,
+                    mutedClass
+                  )}
+                >
+                  <div className={cn("mb-1 flex items-center gap-1.5 text-[11px] font-semibold tracking-[-0.01em]", titleClass)}>
+                    <Sparkles className="h-3 w-3 text-sky-500" />
+                    Latest Brief Note
+                  </div>
+                  {notesPreview}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* NODE 4A: SUBTASKS LIST CARD */}
+          <div
+            role={interactive ? "button" : undefined}
+            tabIndex={interactive ? 0 : undefined}
+            aria-label="Subtasks: List Below"
+            aria-pressed={interactive ? activeNode === "subtasks" : undefined}
+            onPointerDown={(e) => handleNodePointerDown("subtasks", e)}
+            onPointerMove={(e) => handleNodePointerMove("subtasks", e)}
+            onPointerUp={(e) => handleNodePointerUp("subtasks", e)}
+            onPointerCancel={(e) => handleNodePointerUp("subtasks", e)}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (interactive && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                toggleSelect("subtasks");
+              }
+            }}
+            style={{
+              left: positions.subtasks.x,
+              top: positions.subtasks.y,
+              width: NODE_SIZES.subtasks.w,
+              height: NODE_SIZES.subtasks.h,
+              zIndex: zOrders.subtasks,
+              touchAction: "none",
+              transform: `rotate(${draggingId === "subtasks" ? 1.5 : subtaskMoved ? 0 : 5.2}deg)`,
+            }}
+            className={cn(
+              "absolute flex flex-col justify-center rounded-[18px] border px-[18px] py-[14px] text-left transition-transform duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400",
+              surfaceClass,
+              activeNode === "subtasks" && activeRingClass,
+              draggingId === "subtasks" && draggingClass,
+              interactive ? "cursor-grab active:cursor-grabbing" : "cursor-default"
+            )}
+          >
+            {interactive && !hasMoved && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-3.5 right-6 flex h-7 w-7 items-center justify-center drop-shadow-sm"
+              >
+                <svg viewBox="0 0 28 28" className="h-[23px] w-[23px]" fill="none">
+                  <path
+                    d="M9.5 14.5v-5a1.6 1.6 0 0 1 3.2 0v3.2m0-4.4a1.6 1.6 0 0 1 3.2 0v4.4m0-3.5a1.6 1.6 0 0 1 3.2 0v4.2m0-2.4a1.6 1.6 0 0 1 3.1.5v4.3c0 4-2.8 6.8-6.8 6.8h-1.6c-2.8 0-4.6-1.4-6-3.7l-1.9-3.1a1.5 1.5 0 0 1 2.4-1.8l1.2 1.3v-3.2Z"
+                    fill="#FFFFFF"
+                    stroke="#111827"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+            )}
+
+            <h4 className={cn("text-[14.5px] font-semibold tracking-[-0.025em]", titleClass)}>
+              Subtasks: List Below
+            </h4>
+            <div className="mt-1.5 flex items-center gap-2">
+              <span className={cn("text-[11.5px] font-medium tracking-[-0.01em]", mutedClass)}>
+                Assigned to
+              </span>
+              <div className="flex items-center gap-1">
+                <IllustratedAvatar variant="pm" size="sm" />
+                <IllustratedAvatar variant="ux" size="sm" />
+                <IllustratedAvatar variant="dev" size="sm" />
+              </div>
+            </div>
+          </div>
+
+          {/* NODE 4B: SUBTASK 1 CARD */}
+          <div
+            role={interactive ? "button" : undefined}
+            tabIndex={interactive ? 0 : undefined}
+            aria-label={`Subtask 1: ${subtaskTitle}`}
+            aria-pressed={interactive ? activeNode === "subtask1" : undefined}
+            onPointerDown={(e) => handleNodePointerDown("subtask1", e)}
+            onPointerMove={(e) => handleNodePointerMove("subtask1", e)}
+            onPointerUp={(e) => handleNodePointerUp("subtask1", e)}
+            onPointerCancel={(e) => handleNodePointerUp("subtask1", e)}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (interactive && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                toggleSelect("subtask1");
+              }
+            }}
+            style={{
+              left: positions.subtask1.x,
+              top: positions.subtask1.y,
+              width: NODE_SIZES.subtask1.w,
+              height: NODE_SIZES.subtask1.h,
+              zIndex: zOrders.subtask1,
+              touchAction: "none",
+              transform: `rotate(${draggingId === "subtask1" ? 1.5 : subtask1Moved ? 0 : 6.0}deg)`,
+            }}
+            className={cn(
+              "absolute flex flex-col justify-between rounded-[18px] border px-[17px] py-[14px] text-left transition-transform duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400",
+              surfaceClass,
+              activeNode === "subtask1" && activeRingClass,
+              draggingId === "subtask1" && draggingClass,
+              interactive ? "cursor-grab active:cursor-grabbing" : "cursor-default"
+            )}
+          >
+            <div>
+              <div className="flex items-start justify-between gap-2">
+                <h4
+                  className={cn(
+                    "tabular-nums text-[14px] font-semibold leading-snug tracking-[-0.025em]",
+                    titleClass,
+                    wireframeDone && "line-through opacity-55"
+                  )}
+                >
+                  Subtask 1: {subtaskTitle}
+                </h4>
+                {interactive && (
+                  <button
+                    type="button"
+                    data-no-drag="true"
+                    aria-label={wireframeDone ? "Mark subtask incomplete" : "Mark subtask complete"}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setWireframeDone((prev) => !prev);
+                    }}
+                    className={cn(
+                      "mt-0.5 flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-full border transition-colors",
+                      wireframeDone
+                        ? "border-emerald-500 bg-emerald-500 text-white"
+                        : isDark
+                          ? "border-zinc-700 hover:border-sky-400"
+                          : isLight
+                            ? "border-slate-300 hover:border-sky-400"
+                            : "border-slate-300 dark:border-zinc-700 hover:border-sky-400"
+                    )}
+                  >
+                    {wireframeDone && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
+                  </button>
+                )}
+              </div>
+
+              <div className="mt-1.5 flex items-center gap-2">
+                <span className={cn("text-[11px] font-medium tracking-[-0.01em]", mutedClass)}>
+                  Assigned to
+                </span>
+                <IllustratedAvatar variant="ux" size="sm" />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <TechStackBadge isDark={isDark} isLight={isLight} />
+              <div className="flex items-center gap-1">
+                <TechIcon tool="pulse-chat" interactive={interactive} isDark={isDark} isLight={isLight} />
+                <TechIcon tool="relay-mail" interactive={interactive} isDark={isDark} isLight={isLight} />
+                <TechIcon tool="vector-studio" interactive={interactive} isDark={isDark} isLight={isLight} />
+                <TechIcon tool="motion-canvas" interactive={interactive} isDark={isDark} isLight={isLight} />
+              </div>
+            </div>
+          </div>
+
+          {/* NODE 5: ASSIGNED ROLES PILL */}
+          <div
+            role={interactive ? "button" : undefined}
+            tabIndex={interactive ? 0 : undefined}
+            aria-label="Assigned Roles"
+            onPointerDown={(e) => handleNodePointerDown("rolesPill", e)}
+            onPointerMove={(e) => handleNodePointerMove("rolesPill", e)}
+            onPointerUp={(e) => handleNodePointerUp("rolesPill", e)}
+            onPointerCancel={(e) => handleNodePointerUp("rolesPill", e)}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (interactive && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                toggleSelect("rolesPill");
+              }
+            }}
+            style={{
+              left: positions.rolesPill.x,
+              top: positions.rolesPill.y,
+              width: NODE_SIZES.rolesPill.w,
+              height: NODE_SIZES.rolesPill.h,
+              zIndex: zOrders.rolesPill,
+              touchAction: "none",
+            }}
+            className={cn(
+              "absolute flex items-center justify-center rounded-[10px] border px-3 text-[11px] font-medium tracking-[-0.01em] transition-shadow duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400",
+              surfaceClass,
+              mutedClass,
+              activeNode === "rolesPill" && activeRingClass,
+              draggingId === "rolesPill" && draggingClass,
+              interactive ? "cursor-grab active:cursor-grabbing" : "cursor-default"
+            )}
+          >
+            Assigned Roles
+          </div>
+
+          {/* NODE 6: PROJECT MANAGER ROLE CARD */}
+          <div
+            role={interactive ? "button" : undefined}
+            tabIndex={interactive ? 0 : undefined}
+            aria-label="Project Manager role card"
+            aria-pressed={interactive ? activeNode === "pm" : undefined}
+            onPointerDown={(e) => handleNodePointerDown("pm", e)}
+            onPointerMove={(e) => handleNodePointerMove("pm", e)}
+            onPointerUp={(e) => handleNodePointerUp("pm", e)}
+            onPointerCancel={(e) => handleNodePointerUp("pm", e)}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (interactive && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                toggleSelect("pm");
+              }
+            }}
+            style={{
+              left: positions.pm.x,
+              top: positions.pm.y,
+              width: NODE_SIZES.pm.w,
+              height: NODE_SIZES.pm.h,
+              zIndex: zOrders.pm,
+              touchAction: "none",
+            }}
+            className={cn(
+              "absolute flex flex-col justify-between rounded-[18px] border px-[17px] py-[14px] text-left transition-shadow duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400",
+              surfaceClass,
+              activeNode === "pm" && activeRingClass,
+              draggingId === "pm" && draggingClass,
+              interactive ? "cursor-grab active:cursor-grabbing" : "cursor-default"
+            )}
+          >
+            <div className="flex items-center gap-3">
+              <IllustratedAvatar variant="pm" size="lg" />
+              <div className="min-w-0">
+                <h4 className={cn("truncate text-[14.5px] font-semibold leading-tight tracking-[-0.025em]", titleClass)}>
+                  Project Manager
+                </h4>
+                <p className={cn("mt-0.5 truncate text-[11.5px] font-medium tracking-[-0.01em]", mutedClass)}>
+                  Managing Project Progress
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <TechStackBadge isDark={isDark} isLight={isLight} />
+              <div className="flex items-center gap-1">
+                <TechIcon tool="pulse-chat" interactive={interactive} isDark={isDark} isLight={isLight} />
+                <TechIcon tool="relay-mail" interactive={interactive} isDark={isDark} isLight={isLight} />
+                <TechIcon tool="orbit-tasks" interactive={interactive} isDark={isDark} isLight={isLight} />
+              </div>
+            </div>
+          </div>
+
+          {/* NODE 7: UX DESIGNER ROLE CARD */}
+          <div
+            role={interactive ? "button" : undefined}
+            tabIndex={interactive ? 0 : undefined}
+            aria-label="UX Designer role card"
+            aria-pressed={interactive ? activeNode === "ux" : undefined}
+            onPointerDown={(e) => handleNodePointerDown("ux", e)}
+            onPointerMove={(e) => handleNodePointerMove("ux", e)}
+            onPointerUp={(e) => handleNodePointerUp("ux", e)}
+            onPointerCancel={(e) => handleNodePointerUp("ux", e)}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (interactive && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                toggleSelect("ux");
+              }
+            }}
+            style={{
+              left: positions.ux.x,
+              top: positions.ux.y,
+              width: NODE_SIZES.ux.w,
+              height: NODE_SIZES.ux.h,
+              zIndex: zOrders.ux,
+              touchAction: "none",
+            }}
+            className={cn(
+              "absolute flex flex-col justify-between rounded-[18px] border px-[17px] py-[14px] text-left transition-opacity duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400",
+              surfaceClass,
+              activeNode === "ux" || draggingId === "ux"
+                ? activeRingClass
+                : "opacity-92 hover:opacity-100",
+              draggingId === "ux" && draggingClass,
+              interactive ? "cursor-grab active:cursor-grabbing" : "cursor-default"
+            )}
+          >
+            <div className="flex items-center gap-3">
+              <IllustratedAvatar variant="ux" size="lg" />
+              <div className="min-w-0">
+                <h4 className={cn("truncate text-[14.5px] font-semibold leading-tight tracking-[-0.025em]", titleClass)}>
+                  UX Designer
+                </h4>
+                <p className={cn("mt-0.5 truncate text-[11.5px] font-medium tracking-[-0.01em]", mutedClass)}>
+                  Designing UX Elements
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <TechStackBadge isDark={isDark} isLight={isLight} />
+              <div className="flex items-center gap-1">
+                <TechIcon tool="pulse-chat" interactive={interactive} isDark={isDark} isLight={isLight} />
+                <TechIcon tool="vector-studio" interactive={interactive} isDark={isDark} isLight={isLight} />
+                <TechIcon tool="motion-canvas" interactive={interactive} isDark={isDark} isLight={isLight} />
+              </div>
+            </div>
+          </div>
+
+          {/* Subtle Reset Canvas Button */}
+          <AnimatePresence>
+            {interactive && hasMoved && (
+              <motion.button
+                type="button"
+                initial={{ opacity: 0, y: 6, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 6, scale: 0.95 }}
+                transition={{ duration: 0.16 }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleResetLayout();
+                }}
+                aria-label="Reset canvas layout"
+                className={cn(
+                  "absolute bottom-4 left-4 z-50 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium tracking-[-0.01em] backdrop-blur-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400",
+                  surfaceClass,
+                  mutedClass,
+                  isDark
+                    ? "hover:text-zinc-100"
+                    : isLight
+                      ? "hover:text-zinc-900"
+                      : "hover:text-zinc-900 dark:hover:text-zinc-100"
+                )}
+              >
+                <RotateCcw className="h-3 w-3" />
+                Reset Canvas
+              </motion.button>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* MOBILE / COMPACT STACKED TREE (< 768px) */}
+        <div className="relative flex w-full flex-col items-center gap-3 px-4 py-6 md:hidden">
+          <div className={cn("flex w-full max-w-[320px] items-center justify-between rounded-2xl border px-4 py-3", surfaceClass)}>
+            <div className="flex items-center gap-2">
+              <span className={cn("text-xs font-medium", mutedClass)}>Client:</span>
+              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-[#6D73F5] to-[#4F46E5]">
+                <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none">
+                  <path d="M13.2 3.5 6.8 13h4.5l-.6 7.5 6.5-9.5h-4.5l.5-7.5Z" fill="#FFFFFF" />
+                </svg>
+              </span>
+              <span className={cn("text-sm font-semibold tracking-[-0.02em]", titleClass)}>{clientName}</span>
+            </div>
+            <span className={cn("tabular-nums text-[11px] font-medium", mutedClass)}>
+              Onboarded: {onboardedDate}
+            </span>
+          </div>
+
+          <div className="h-5 w-0.5 bg-sky-300/80" aria-hidden="true" />
+
+          <div className={cn("w-full max-w-[320px] rounded-2xl border p-4", surfaceClass)}>
+            <h3 className={cn("text-[15px] font-semibold tracking-[-0.02em]", titleClass)}>Task: {taskTitle}</h3>
+            <div className="mt-1.5 flex items-center gap-2">
+              <span className={cn("text-xs font-medium", mutedClass)}>Assigned to</span>
+              <IllustratedAvatar variant="pm" size="sm" />
+              <IllustratedAvatar variant="ux" size="sm" />
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              <TechStackBadge isDark={isDark} isLight={isLight} />
+              <TechIcon tool="pulse-chat" interactive={interactive} isDark={isDark} isLight={isLight} />
+              <TechIcon tool="relay-mail" interactive={interactive} isDark={isDark} isLight={isLight} />
+              <TechIcon tool="vector-studio" interactive={interactive} isDark={isDark} isLight={isLight} />
+              <TechIcon tool="motion-canvas" interactive={interactive} isDark={isDark} isLight={isLight} />
+              <TechIcon tool="sprint-up" interactive={interactive} isDark={isDark} isLight={isLight} />
+            </div>
+          </div>
+
+          <div className={cn("flex w-full max-w-[320px] items-center justify-between rounded-2xl border px-4 py-3", surfaceClass)}>
+            <div className="flex items-center gap-2">
+              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-slate-300 dark:bg-zinc-700">
+                <span className="h-2.5 w-2.5 rounded-full border-2 border-white" />
+              </span>
+              <span className={cn("text-sm font-semibold tracking-[-0.02em]", titleClass)}>Client Notes</span>
+            </div>
+            <span className={cn("text-[11px] font-medium", mutedClass)}>Updated: {notesUpdated}</span>
+          </div>
+
+          <div className="h-5 w-0.5 border-l-2 border-dashed border-sky-300/80" aria-hidden="true" />
+
+          <div className={cn("w-full max-w-[320px] rounded-2xl border p-4", surfaceClass)}>
+            <h4 className={cn("tabular-nums text-sm font-semibold tracking-[-0.02em]", titleClass)}>
+              Subtask 1: {subtaskTitle}
+            </h4>
+            <div className="mt-1.5 flex items-center gap-2">
+              <span className={cn("text-xs font-medium", mutedClass)}>Assigned to</span>
+              <IllustratedAvatar variant="ux" size="sm" />
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              <TechStackBadge isDark={isDark} isLight={isLight} />
+              <TechIcon tool="pulse-chat" interactive={interactive} isDark={isDark} isLight={isLight} />
+              <TechIcon tool="relay-mail" interactive={interactive} isDark={isDark} isLight={isLight} />
+              <TechIcon tool="vector-studio" interactive={interactive} isDark={isDark} isLight={isLight} />
+              <TechIcon tool="motion-canvas" interactive={interactive} isDark={isDark} isLight={isLight} />
+            </div>
+          </div>
+
+          <div className={cn("rounded-lg border px-3 py-1 text-[11px] font-medium", surfaceClass, mutedClass)}>
+            Assigned Roles
+          </div>
+
+          <div className="grid w-full max-w-[320px] grid-cols-1 gap-3">
+            <div className={cn("rounded-2xl border p-4", surfaceClass)}>
+              <div className="flex items-center gap-3">
+                <IllustratedAvatar variant="pm" size="lg" />
+                <div>
+                  <h4 className={cn("text-sm font-semibold tracking-[-0.02em]", titleClass)}>Project Manager</h4>
+                  <p className={cn("text-xs font-medium", mutedClass)}>Managing Project Progress</p>
+                </div>
+              </div>
+              <div className="mt-3 flex items-center gap-1.5">
+                <TechStackBadge isDark={isDark} isLight={isLight} />
+                <TechIcon tool="pulse-chat" interactive={interactive} isDark={isDark} isLight={isLight} />
+                <TechIcon tool="relay-mail" interactive={interactive} isDark={isDark} isLight={isLight} />
+                <TechIcon tool="orbit-tasks" interactive={interactive} isDark={isDark} isLight={isLight} />
+              </div>
+            </div>
+
+            <div className={cn("rounded-2xl border p-4", surfaceClass)}>
+              <div className="flex items-center gap-3">
+                <IllustratedAvatar variant="ux" size="lg" />
+                <div>
+                  <h4 className={cn("text-sm font-semibold tracking-[-0.02em]", titleClass)}>UX Designer</h4>
+                  <p className={cn("text-xs font-medium", mutedClass)}>Designing UX Elements</p>
+                </div>
+              </div>
+              <div className="mt-3 flex items-center gap-1.5">
+                <TechStackBadge isDark={isDark} isLight={isLight} />
+                <TechIcon tool="pulse-chat" interactive={interactive} isDark={isDark} isLight={isLight} />
+                <TechIcon tool="vector-studio" interactive={interactive} isDark={isDark} isLight={isLight} />
+                <TechIcon tool="motion-canvas" interactive={interactive} isDark={isDark} isLight={isLight} />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+);
+
+ProjectWorkflowTree.displayName = "ProjectWorkflowTree";
+
+export {
+  ProjectWorkflowTree,
+  ProjectWorkflowTree as component,
+  ProjectWorkflowTree as Component,
+};
+export default ProjectWorkflowTree;
+
+
+demo.tsx
+"use client";
+
+import React from "react";
+import { ProjectWorkflowTree, type WorkflowTheme } from "@/components/ui/projec-t-workflow-tree";
+
+const settings = {
+  clientName: "Nuvora",
+  taskTitle: "Web Design",
+  animateFlow: true,
+  interactive: true,
+  showGrid: true,
+  theme: "auto",
+};
+
+const VALID_THEMES: WorkflowTheme[] = ["auto", "light", "dark"];
+
+export default function ProjectWorkflowTreeDemo(
+  props: Partial<typeof settings>
+) {
+  const config = { ...settings, ...props };
+
+  const theme: WorkflowTheme = VALID_THEMES.includes(config.theme as WorkflowTheme)
+    ? (config.theme as WorkflowTheme)
+    : "auto";
+
+  return (
+    <div className="h-screen min-h-[660px] w-full">
+      <ProjectWorkflowTree
+        clientName={config.clientName}
+        taskTitle={config.taskTitle}
+        animateFlow={Boolean(config.animateFlow)}
+        interactive={Boolean(config.interactive)}
+        showGrid={Boolean(config.showGrid)}
+        theme={theme}
+      />
+    </div>
+  );
+}
+
+export { ProjectWorkflowTreeDemo as Demo, ProjectWorkflowTreeDemo as demo };
+
+```
+
+Install NPM dependencies:
+```bash
+lucide-react, framer-motion
+```
+
+
+You are given a task to integrate an existing React component in the codebase
+
+The codebase should support:
+- shadcn project structure  
+- Tailwind CSS
+- Typescript
+
+If it doesn't, provide instructions on how to setup project via shadcn CLI, install Tailwind or Typescript.
+
+Determine the default path for components and styles. 
+If default path for components is not /components/ui, provide instructions on why it's important to create this folder
+Copy-paste this component to /components/ui folder:
+```tsx
+cloth-works-gallery.tsx
+"use client"
+
+import * as React from "react"
+import * as THREE from "three"
+
+/**
+ * ClothWorksGallery — a portfolio "works" section. A row of project posters
+ * hangs across the page as cloth: drag or scroll the row and every poster
+ * bends and flaps like a flag, run the cursor over one and it ripples, let
+ * go and it settles flat again. The big title follows whichever poster is in
+ * the middle. A pill at the bottom swaps to an Index view: a grid of the same
+ * work, with the title following the tile under the cursor.
+ *
+ * "height" must be a definite length (default 100svh). autoPlay (off by
+ * default) nudges the row along on its own for an unattended preview; the
+ * first drag, wheel or key hands control back.
+ */
+
+export type ClothWork = {
+  /** Poster or project shot, roughly 9:10 portrait. */
+  src: string
+  title: string
+  description?: string
+  /** Shown small and uppercase under the description. */
+  tags?: string[]
+}
+
+export interface ClothWorksGalleryProps {
+  /** Section height. Must be a definite length. */
+  height?: string
+  works?: ClothWork[]
+  /** Pills in the top-left corner. */
+  links?: { label: string; href: string; active?: boolean }[]
+  /** The dark pill in the top-right corner, or null for none. */
+  cta?: { label: string; href: string } | null
+  /** Starts in the Index grid instead of the cloth row. */
+  defaultView?: "gallery" | "index"
+  autoPlay?: boolean
+  /** Google Fonts stylesheet, or null to bring your own Outfit and Inter. */
+  fontHref?: string | null
+  className?: string
+}
+
+const FONT_HREF = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Outfit:wght@800&display=swap"
+const IMG = "https://kedhar-components.pages.dev/cloth-works-gallery/"
+
+const ABOUT = "Kedhareswer builds identities and packaging with loud colour, playful characters and sharp type."
+
+const DEFAULT_WORKS: ClothWork[] = [
+  { src: IMG + "project-01.webp", title: "Project 01", description: ABOUT, tags: ["Brand identity", "Lettering"] },
+  { src: IMG + "project-02.webp", title: "Project 02", description: ABOUT, tags: ["Packaging", "Brand identity"] },
+  { src: IMG + "project-03.webp", title: "Project 03", description: ABOUT, tags: ["Packaging", "Illustration"] },
+  { src: IMG + "project-04.webp", title: "Project 04", description: ABOUT, tags: ["Poster", "Illustration"] },
+  { src: IMG + "project-05.webp", title: "Project 05", description: ABOUT, tags: ["Packaging", "Character design"] },
+  { src: IMG + "project-06.webp", title: "Project 06", description: ABOUT, tags: ["Merchandise", "Brand identity"] },
+  { src: IMG + "project-07.webp", title: "Project 07", description: ABOUT, tags: ["Packaging", "Art direction"] },
+  { src: IMG + "project-08.webp", title: "Project 08", description: ABOUT, tags: ["Poster", "Lettering"] },
+]
+
+const DEFAULT_LINKS = [
+  { label: "Home", href: "#" },
+  { label: "Works", href: "#", active: true },
+  { label: "Contact", href: "mailto:hello@example.com" },
+  { label: "Blog", href: "#" },
+]
+
+// #region layout
+/** Poster width over height. */
+export const CARD_ASPECT = 0.9
+/** Each poster's resting tilt (degrees, clockwise) and drop (fraction of its height). */
+export const REST_TILT = [-3, 4, -2.5, 5.5, -4, 3, -5, 2.5]
+export const REST_DROP = [0.05, -0.05, 0.09, -0.07, 0.03, 0.08, -0.06, 0.02]
+
+/** Card width and spacing for a section of width w whose card row is bandH tall. */
+export function cardMetrics(w: number, bandH: number) {
+  const wide = w < 640 ? w * 0.52 : w * 0.18
+  const fit = bandH * 0.74 * CARD_ASPECT
+  const cw = Math.max(110, Math.min(wide, fit, 360))
+  return { cw, ch: cw / CARD_ASPECT, pitch: cw * 1.1 }
+}
+
+/** Left edge of card i once the row has scrolled by "scroll", wrapping so the row never ends. */
+export function cardLeft(i: number, scroll: number, pitch: number, count: number, gutter: number) {
+  // a card wraps two pitches left of the gutter, where it (tilt and folds included) is off screen
+  const span = pitch * count
+  const raw = i * pitch - scroll + pitch * 2
+  return gutter + (((raw % span) + span) % span) - pitch * 2
+}
+
+/** Which card's centre is nearest x = centre. */
+export function activeCard(scroll: number, pitch: number, count: number, gutter: number, cw: number, centre: number) {
+  let best = 0
+  let bestD = Infinity
+  for (let i = 0; i < count; i++) {
+    const d = Math.abs(cardLeft(i, scroll, pitch, count, gutter) + cw / 2 - centre)
+    if (d < bestD) {
+      bestD = d
+      best = i
+    }
+  }
+  return best
+}
+
+/** How many copies of the list keep the wrapping row wider than the screen plus the hidden cards at both ends. */
+export function copiesFor(count: number, pitch: number, w: number) {
+  if (count < 1) return 1
+  return Math.max(1, Math.ceil((w + pitch * 4) / (pitch * count)))
+}
+
+/** One step of a critically damped spring pulling pos towards target. */
+export function springStep(pos: number, vel: number, target: number, omega: number, dt: number) {
+  const a = omega * omega * (target - pos) - 2 * omega * vel
+  const v = vel + a * dt
+  return { pos: pos + v * dt, vel: v }
+}
+
+/** How free a point of the cloth is: 0 at the poster's middle, 1 at its corners. */
+export function edgeWeight(u: number, v: number) {
+  const x = Math.abs(u - 0.5) * 2
+  const y = Math.abs(v - 0.5) * 2
+  return Math.min(1, 0.78 * Math.pow(x, 1.4) + 0.32 * y * y)
+}
+// #endregion
+
+// --- cloth ------------------------------------------------------------------
+
+const SEG_X = 16
+const SEG_Y = 18
+
+/**
+ * A poster as a stretched membrane: every vertex is pulled back to its flat
+ * rest position (hard in the middle, soft at the edges), coupled to its
+ * neighbours so a push travels across as a wave, and damped so it settles in
+ * about a second. Motion of the row drags the free edges behind and makes
+ * them flutter; the cursor pushes the surface where it passes.
+ */
+class Cloth {
+  n = (SEG_X + 1) * (SEG_Y + 1)
+  off = new Float32Array(this.n * 3)
+  vel = new Float32Array(this.n * 3)
+  k = new Float32Array(this.n)
+  e = new Float32Array(this.n)
+  u = new Float32Array(this.n)
+  v = new Float32Array(this.n)
+  lap = new Float32Array(this.n * 3)
+  awake = 1
+
+  constructor() {
+    for (let j = 0; j <= SEG_Y; j++) {
+      for (let i = 0; i <= SEG_X; i++) {
+        const p = j * (SEG_X + 1) + i
+        const u = i / SEG_X
+        const v = j / SEG_Y
+        const e = edgeWeight(u, v)
+        this.u[p] = u
+        this.v[p] = v
+        this.e[p] = e
+        this.k[p] = 150 * (1 - 0.88 * e)
+      }
+    }
+  }
+
+  step(dt: number, s: { w: number; h: number; vx: number; ax: number; t: number; seed: number; hx: number; hy: number; hf: number; hvx: number; hvy: number }) {
+    const { off, vel, lap, k, e, u, v } = this
+    const W = SEG_X + 1
+    const C = 560
+    const D = 4.4
+    const scale = s.w / 260
+    const speed = Math.min(Math.abs(s.vx), 4200)
+    const dir = s.vx < 0 ? -1 : 1
+    for (let j = 0; j <= SEG_Y; j++) {
+      for (let i = 0; i <= SEG_X; i++) {
+        const p = j * W + i
+        for (let c = 0; c < 3; c++) {
+          const o = off[p * 3 + c]
+          let sum = 0
+          let deg = 0
+          if (i > 0) { sum += off[(p - 1) * 3 + c]; deg++ }
+          if (i < SEG_X) { sum += off[(p + 1) * 3 + c]; deg++ }
+          if (j > 0) { sum += off[(p - W) * 3 + c]; deg++ }
+          if (j < SEG_Y) { sum += off[(p + W) * 3 + c]; deg++ }
+          lap[p * 3 + c] = sum - deg * o
+        }
+      }
+    }
+    let energy = 0
+    const hr2 = (s.w * 0.32) * (s.w * 0.32)
+    for (let p = 0; p < this.n; p++) {
+      const ep = e[p]
+      const x3 = p * 3
+      let axx = -k[p] * off[x3] + C * lap[x3] - D * vel[x3]
+      let ayy = -k[p] * off[x3 + 1] + C * lap[x3 + 1] - D * vel[x3 + 1]
+      let azz = -k[p] * off[x3 + 2] + C * lap[x3 + 2] - D * vel[x3 + 2]
+      // the row's motion: free edges trail behind and the cloth yaws into it
+      axx += (-1.3 * s.vx - 0.12 * s.ax) * ep
+      ayy += 0.35 * speed * ep * Math.sin(u[p] * 5.2 + s.t * 7 + s.seed)
+      azz += 6.5 * speed * ep * Math.sin(5.4 * u[p] * dir + 2.2 * v[p] - s.t * 9.5 + s.seed) * scale
+      azz += 1.1 * s.vx * (u[p] - 0.5) * 2
+      // the cursor pushes the surface where it passes
+      if (s.hf > 0) {
+        const dx = (u[p] - 0.5) * s.w - s.hx
+        const dy = (0.5 - v[p]) * s.h - s.hy
+        const d2 = (dx * dx + dy * dy) / hr2
+        if (d2 < 6) {
+          // brushed along with the cursor, and rippled outwards from it
+          const g = Math.exp(-d2) * (0.35 + ep)
+          axx += s.hvx * 7.5 * g
+          ayy += s.hvy * 7.5 * g
+          azz += s.hf * g * Math.sin(Math.sqrt(d2) * 5 - s.t * 13)
+        }
+      }
+      vel[x3] += axx * dt
+      vel[x3 + 1] += ayy * dt
+      vel[x3 + 2] += azz * dt
+      energy += vel[x3] * vel[x3] + vel[x3 + 1] * vel[x3 + 1] + vel[x3 + 2] * vel[x3 + 2]
+    }
+    const lim = s.w * 0.42
+    for (let q = 0; q < this.n * 3; q++) {
+      let o = off[q] + vel[q] * dt
+      if (o > lim) { o = lim; vel[q] *= 0.5 }
+      else if (o < -lim) { o = -lim; vel[q] *= 0.5 }
+      off[q] = o
+      energy += o * o * 0.5
+    }
+    this.awake = energy / this.n
+  }
+
+  settle() {
+    this.off.fill(0)
+    this.vel.fill(0)
+    this.awake = 0
+  }
+}
+
+/**
+ * Unlit, so a flat poster shows its picture's exact colours, then darkened
+ * or lifted by how far each fold turns away from a light up and to the
+ * right. Flat cloth gets a factor of exactly 1.
+ */
+function foldShade(shader: { vertexShader: string; fragmentShader: string }) {
+  shader.vertexShader = "varying vec3 vFoldN;
+" + shader.vertexShader.replace(
+    "#include <begin_vertex>",
+    "#include <begin_vertex>
+vFoldN = normalize(normalMatrix * normal);",
+  )
+  shader.fragmentShader = "varying vec3 vFoldN;
+" + shader.fragmentShader.replace(
+    "#include <map_fragment>",
+    [
+      "#include <map_fragment>",
+      "vec3 fn = normalize(vFoldN) * (gl_FrontFacing ? 1.0 : -1.0);",
+      "vec3 fl = normalize(vec3(0.35, 0.55, 1.0));",
+      "float fs = clamp(0.3 + 0.7 * dot(fn, fl) / fl.z, 0.38, 1.12);",
+      "diffuseColor.rgb *= gl_FrontFacing ? fs : fs * 0.78;",
+    ].join("
+"),
+  )
+}
+
+// --- engine -----------------------------------------------------------------
+
+type Card = {
+  mesh: THREE.Mesh
+  geo: THREE.PlaneGeometry
+  mat: THREE.MeshBasicMaterial
+  cloth: Cloth
+  tex: THREE.Texture | null
+  work: number
+  tilt: number
+  drop: number
+  opacity: number
+  appear: number
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+type EngineState = {
+  view: "gallery" | "index"
+  reduced: boolean
+}
+
+type Engine = {
+  resize(w: number, h: number, band: DOMRect | null, root: DOMRect): void
+  setView(v: "gallery" | "index"): void
+  setReduced(r: boolean): void
+  pointer(x: number, y: number, inside: boolean): void
+  drag(dx: number): void
+  release(vx: number): void
+  nudge(px: number): void
+  goTo(work: number): void
+  step(cards: number): void
+  dispose(): void
+}
+
+function createEngine(
+  canvas: HTMLCanvasElement,
+  works: ClothWork[],
+  onActive: (i: number) => void,
+  state: EngineState,
+): Engine | null {
+  let gl: THREE.WebGLRenderer
+  try {
+    gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" })
+  } catch {
+    return null
+  }
+  gl.setClearColor(0x000000, 0)
+  gl.outputColorSpace = THREE.SRGBColorSpace
+  const scene = new THREE.Scene()
+  const camera = new THREE.PerspectiveCamera(45, 1, 10, 10000)
+
+  const loader = new THREE.TextureLoader()
+  loader.setCrossOrigin("anonymous")
+  const textures = works.map((w) => {
+    const t = loader.load(w.src)
+    t.colorSpace = THREE.SRGBColorSpace
+    t.anisotropy = 4
+    return t
+  })
+
+  let cards: Card[] = []
+  let W = 1
+  let H = 1
+  let gutter = 24
+  let cw = 200
+  let ch = 222
+  let pitch = 220
+  let bandMid = 0
+  let scroll = 0
+  let scrollV = 0
+  let target = 0
+  let dragging = false
+  let vxSmooth = 0
+  let axSmooth = 0
+  let hover = { x: 0, y: 0, inside: false, speed: 0, vx: 0, vy: 0, lastX: 0, lastY: 0, lastT: 0 }
+  let active = -1
+  let viewMix = state.view === "gallery" ? 1 : 0
+  let enterAt = 0
+  let t = 0
+  let last = performance.now()
+
+  function build(count: number) {
+    for (const c of cards) {
+      scene.remove(c.mesh)
+      c.geo.dispose()
+      c.mat.dispose()
+    }
+    cards = []
+    for (let i = 0; i < count; i++) {
+      const work = i % works.length
+      const geo = new THREE.PlaneGeometry(1, 1, SEG_X, SEG_Y)
+      const mat = new THREE.MeshBasicMaterial({ map: textures[work], side: THREE.DoubleSide, transparent: true })
+      mat.onBeforeCompile = foldShade
+      const mesh = new THREE.Mesh(geo, mat)
+      scene.add(mesh)
+      cards.push({
+        mesh, geo, mat, cloth: new Cloth(), tex: textures[work], work,
+        tilt: REST_TILT[i % REST_TILT.length], drop: REST_DROP[i % REST_DROP.length],
+        opacity: viewMix, appear: viewMix, x: 0, y: 0, w: 1, h: 1,
+      })
+    }
+  }
+
+  function layout() {
+    for (let i = 0; i < cards.length; i++) {
+      const c = cards[i]
+      c.w = cw
+      c.h = ch
+      c.x = cardLeft(i, scroll, pitch, cards.length, gutter) + cw / 2
+      c.y = bandMid + c.drop * ch
+    }
+  }
+
+  function writeGeometry(c: Card) {
+    const pos = c.geo.attributes.position as THREE.BufferAttribute
+    const arr = pos.array as Float32Array
+    const o = c.cloth.off
+    for (let p = 0; p < c.cloth.n; p++) {
+      arr[p * 3] = (c.cloth.u[p] - 0.5) * c.w + o[p * 3]
+      arr[p * 3 + 1] = (0.5 - c.cloth.v[p]) * c.h + o[p * 3 + 1]
+      arr[p * 3 + 2] = o[p * 3 + 2]
+    }
+    pos.needsUpdate = true
+    c.geo.computeVertexNormals()
+  }
+
+  // Screen boxes of the cards as drawn (folds included), for layout checks.
+  ;(canvas as unknown as { cwgRects?: () => number[][] }).cwgRects = () => {
+    const d = camera.position.z
+    const out: number[][] = []
+    for (const c of cards) {
+      if (!c.mesh.visible) continue
+      const th = c.mesh.rotation.z
+      const arr = c.geo.attributes.position.array as Float32Array
+      let l = Infinity, r = -Infinity, tp = Infinity, b = -Infinity
+      for (let p = 0; p < arr.length; p += 3) {
+        const X = arr[p] * Math.cos(th) - arr[p + 1] * Math.sin(th) + c.mesh.position.x
+        const Y = arr[p] * Math.sin(th) + arr[p + 1] * Math.cos(th) + c.mesh.position.y
+        const k = d / (d - arr[p + 2])
+        const sx = W / 2 + X * k
+        const sy = H / 2 - Y * k
+        l = Math.min(l, sx); r = Math.max(r, sx); tp = Math.min(tp, sy); b = Math.max(b, sy)
+      }
+      let fold = 0
+      for (let p = 2; p < c.cloth.off.length; p += 3) fold = Math.max(fold, Math.abs(c.cloth.off[p]))
+      out.push([l, tp, r, b, c.opacity, fold])
+    }
+    return out
+  }
+
+  const engine: Engine = {
+    resize(w, h, band, root) {
+      W = Math.max(1, w)
+      H = Math.max(1, h)
+      gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+      gl.setSize(W, H, false)
+      camera.aspect = W / H
+      camera.position.set(0, 0, H / 2 / Math.tan((22.5 * Math.PI) / 180))
+      camera.far = camera.position.z * 4
+      camera.updateProjectionMatrix()
+      const bandTop = band ? band.top - root.top : H * 0.3
+      const bandH = band ? band.height : H * 0.5
+      bandMid = bandTop + bandH / 2
+      gutter = parseFloat(getComputedStyle(canvas.parentElement as Element).getPropertyValue("--cwg-gutter")) || 24
+      const m = cardMetrics(W, bandH)
+      cw = m.cw
+      ch = m.ch
+      pitch = m.pitch
+      const need = works.length * copiesFor(works.length, pitch, W)
+      if (need !== cards.length) build(need)
+      layout()
+      for (const c of cards) writeGeometry(c)
+    },
+    setView(v) {
+      if (v === state.view) return
+      state.view = v
+      // the outgoing layer clears first: tiles take ~0.2 s to leave before cards come back
+      enterAt = v === "gallery" ? t + (state.reduced ? 0 : 0.24) : Infinity
+    },
+    setReduced(r) {
+      state.reduced = r
+      if (r) for (const c of cards) c.cloth.settle()
+    },
+    pointer(x, y, inside) {
+      const now = performance.now()
+      const dt = Math.max(8, now - hover.lastT) / 1000
+      if (hover.inside && inside) {
+        const sp = Math.hypot(x - hover.lastX, y - hover.lastY) / dt
+        hover.speed = Math.max(hover.speed, Math.min(sp, 2600))
+        const k = sp > 2600 ? 2600 / sp : 1
+        hover.vx = ((x - hover.lastX) / dt) * k
+        hover.vy = ((y - hover.lastY) / dt) * k
+      }
+      hover.x = x
+      hover.y = y
+      hover.inside = inside
+      hover.lastX = x
+      hover.lastY = y
+      hover.lastT = now
+    },
+    drag(dx) {
+      dragging = true
+      target -= dx
+    },
+    release(vx) {
+      dragging = false
+      target -= vx * 0.32
+    },
+    nudge(px) {
+      target += px
+    },
+    goTo(work) {
+      let best = Infinity
+      for (let i = 0; i < cards.length; i++) {
+        if (cards[i].work !== work) continue
+        const d = cardLeft(i, scroll, pitch, cards.length, gutter) + cw / 2 - W / 2
+        if (Math.abs(d) < Math.abs(best)) best = d
+      }
+      if (!isFinite(best)) return
+      target = scroll + best
+      scroll = target
+      scrollV = 0
+      for (const c of cards) c.cloth.settle()
+    },
+    step() {
+      const now = performance.now()
+      const frame = Math.min(0.05, (now - last) / 1000)
+      last = now
+      t += frame
+      const reduced = state.reduced
+      // the row follows its target on a spring: snappy under a finger, soft otherwise
+      const omega = reduced ? 40 : dragging ? 26 : 6.5
+      const sub = Math.max(1, Math.ceil(frame / (1 / 120)))
+      const dt = frame / sub
+      const prevV = scrollV
+      for (let s = 0; s < sub; s++) {
+        const r = springStep(scroll, scrollV, target, omega, dt)
+        scroll = r.pos
+        scrollV = r.vel
+      }
+      const vx = -scrollV
+      vxSmooth += (vx - vxSmooth) * Math.min(1, frame * 14)
+      const ax = frame > 0 ? -(scrollV - prevV) / frame : 0
+      axSmooth += (ax - axSmooth) * Math.min(1, frame * 10)
+      hover.speed *= Math.exp(-frame * 7)
+      hover.vx *= Math.exp(-frame * 7)
+      hover.vy *= Math.exp(-frame * 7)
+      layout()
+
+      // leaving is quick (gone in ~0.15 s, before the tiles start), arriving is slower
+      const want = state.view === "gallery" && t >= enterAt ? 1 : 0
+      if (want === 0) viewMix = Math.max(0, viewMix - frame / (reduced ? 0.01 : 0.15))
+      else viewMix = Math.min(1, viewMix + frame / (reduced ? 0.01 : 0.6))
+
+      const a = activeCard(scroll, pitch, cards.length, gutter, cw, W / 2)
+      const aw = cards.length ? cards[a].work : 0
+      if (aw !== active) {
+        active = aw
+        onActive(aw)
+      }
+
+      for (let i = 0; i < cards.length; i++) {
+        const c = cards[i]
+        const visible = c.x + cw > -cw && c.x - cw < W + cw
+        // cards leave together and come back one after another, falling into place
+        const order = Math.max(0, Math.min(1, (c.x - gutter) / Math.max(1, W)))
+        const goal = want
+        const lag = goal === 1 ? Math.max(0, Math.min(1, viewMix * 1.6 - order * 0.6)) : Math.min(c.appear, viewMix)
+        c.appear = reduced ? goal : lag
+        const ease = 1 - Math.pow(1 - c.appear, 3)
+        c.opacity = ease
+        if (!reduced && visible && c.appear > 0.01) {
+          let hf = 0
+          let hx = 0
+          let hy = 0
+          let hvx = 0
+          let hvy = 0
+          if (hover.inside && hover.speed > 20 && state.view === "gallery") {
+            const dx = hover.x - c.x
+            const dy = hover.y - c.y
+            const th = (c.tilt * Math.PI) / 180
+            const wx = dx
+            const wy = -dy
+            hx = wx * Math.cos(th) - wy * Math.sin(th)
+            hy = wx * Math.sin(th) + wy * Math.cos(th)
+            if (Math.abs(hx) < c.w * 0.75 && Math.abs(hy) < c.h * 0.75) {
+              hf = hover.speed * 26
+              hvx = hover.vx * Math.cos(th) + hover.vy * Math.sin(th)
+              hvy = hover.vx * Math.sin(th) - hover.vy * Math.cos(th)
+            }
+          }
+          const moving = Math.abs(vxSmooth) > 4 || Math.abs(axSmooth) > 40 || hf > 0
+          if (moving || c.cloth.awake > 0.02) {
+            for (let s = 0; s < sub; s++) {
+              c.cloth.step(dt, { w: c.w, h: c.h, vx: vxSmooth, ax: axSmooth, t, seed: i * 1.7, hx, hy, hf, hvx, hvy })
+            }
+          } else if (c.cloth.awake > 0) {
+            c.cloth.settle()
+          }
+        }
+        writeGeometry(c)
+        c.mesh.position.set(c.x - W / 2, H / 2 - c.y + (1 - ease) * c.h * 0.12, 0)
+        c.mesh.rotation.z = (-c.tilt * Math.PI) / 180
+        c.mat.opacity = c.opacity
+        c.mesh.visible = visible && c.opacity > 0.003
+      }
+      gl.render(scene, camera)
+    },
+    dispose() {
+      for (const c of cards) {
+        c.geo.dispose()
+        c.mat.dispose()
+      }
+      for (const tx of textures) tx.dispose()
+      gl.dispose()
+    },
+  }
+  return engine
+}
+
+// --- component ----------------------------------------------------------------
+
+const CSS = [
+  ".cwg-root{position:relative;width:100%;overflow:hidden;background:var(--color-background);color:var(--color-foreground);font-family:Inter,ui-sans-serif,system-ui,sans-serif;--cwg-gutter:clamp(16px,3.3cqw,48px);container-type:inline-size;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;isolation:isolate}",
+  ".cwg-root img{max-width:none}",
+  ".cwg-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none}",
+  ".cwg-head{grid-row:1;position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px var(--cwg-gutter) 0}",
+  ".cwg-links{display:flex;flex-wrap:wrap;gap:6px}",
+  ".cwg-pill{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 14px;border-radius:999px;font-size:12px;font-weight:500;line-height:1;text-decoration:none;color:var(--color-foreground);background:color-mix(in oklab,var(--color-foreground) 7%,transparent);border:1px solid color-mix(in oklab,var(--color-foreground) 8%,transparent);transition:background .2s}",
+  ".cwg-pill:hover{background:color-mix(in oklab,var(--color-foreground) 13%,transparent)}",
+  ".cwg-pill[data-active='true']{background:color-mix(in oklab,var(--color-foreground) 16%,transparent)}",
+  ".cwg-dark{background:var(--color-foreground);color:var(--color-background);border-color:var(--color-foreground)}",
+  ".cwg-dark:hover{background:color-mix(in oklab,var(--color-foreground) 82%,var(--color-background))}",
+  ".cwg-title{grid-row:2;grid-column:1;align-self:start;position:relative;z-index:2;margin:0;padding:clamp(20px,4.5cqw,56px) var(--cwg-gutter) 0;font-family:Outfit,Inter,ui-sans-serif,system-ui,sans-serif;font-weight:800;text-transform:uppercase;font-size:clamp(34px,4.6cqw,84px);line-height:.95;letter-spacing:-.01em;max-width:min(11ch,100%);box-sizing:content-box;transition:opacity .25s}",
+  ".cwg-band{grid-row:3;grid-column:1;position:relative;z-index:1;min-height:0;touch-action:pan-y;cursor:grab;outline:none}",
+  ".cwg-band[data-drag='true']{cursor:grabbing}",
+  ".cwg-band:focus-visible{box-shadow:inset 0 0 0 2px var(--color-foreground)}",
+  ".cwg-index{grid-row:2/4;grid-column:1;container-type:size;position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,66fr) minmax(0,34fr);gap:clamp(16px,3cqw,48px);padding:clamp(12px,2cqw,28px) var(--cwg-gutter) 0;min-height:0;align-items:end}",
+  ".cwg-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,.8cqw,12px);align-self:start;width:min(100%,calc(180cqh - 48px))}",
+  ".cwg-tile{all:unset;box-sizing:border-box;cursor:pointer;display:block;position:relative;aspect-ratio:9/10;overflow:hidden;background:color-mix(in oklab,var(--color-foreground) 6%,transparent);opacity:0;transform:translateY(14px);transition:opacity .18s ease,transform .2s ease}",
+  ".cwg-tile img{display:block;width:100%;height:100%;object-fit:cover;max-width:none;transition:filter .3s}",
+  ".cwg-tile:focus-visible{outline:2px solid var(--color-foreground);outline-offset:2px}",
+  ".cwg-info{align-self:end;padding-bottom:4px;opacity:0;transition:opacity .35s ease}",
+  ".cwg-info-title{margin:0 0 14px;font-family:Outfit,Inter,ui-sans-serif,system-ui,sans-serif;font-weight:800;text-transform:uppercase;font-size:clamp(30px,3.6cqw,64px);line-height:.95;letter-spacing:-.01em}",
+  ".cwg-desc{margin:0;font-size:12px;line-height:1.5;color:var(--color-muted-foreground);max-width:34ch}",
+  ".cwg-tags{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-muted-foreground)}",
+  ".cwg-foot{grid-row:4;position:relative;z-index:2;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:16px;padding:12px var(--cwg-gutter) 18px}",
+  ".cwg-about{grid-column:3;justify-self:end;width:min(100%,300px);transition:opacity .3s}",
+  ".cwg-toggle{grid-column:2;grid-row:1;height:32px;padding:0 18px;font:inherit;font-size:12px;font-weight:500;cursor:pointer}",
+  ".cwg-root[data-view='index'] .cwg-tile{opacity:1;transform:none;transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1)}",
+  ".cwg-root[data-view='index'] .cwg-info{opacity:1;transition-delay:.16s}",
+  ".cwg-root[data-view='index'] .cwg-about,.cwg-root[data-view='index'] .cwg-title{opacity:0}",
+  ".cwg-root[data-view='index'] .cwg-band{visibility:hidden}",
+  ".cwg-root[data-view='gallery'] .cwg-index{visibility:hidden;transition:visibility 0s .22s}",
+  ".cwg-root[data-view='gallery'] .cwg-tile{transition-delay:0s !important}",
+  ".cwg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}",
+  "@container (max-width:639px){.cwg-index{grid-template-columns:1fr;grid-template-rows:auto auto;align-items:start;align-content:center;row-gap:16px}.cwg-grid{align-self:start;width:min(100%,calc(180cqh - 430px))}.cwg-info-title{font-size:clamp(26px,8cqw,40px);margin-bottom:8px}.cwg-foot{grid-template-columns:1fr;justify-items:center}.cwg-about{grid-column:1;grid-row:1;justify-self:stretch;width:auto}.cwg-toggle{grid-column:1;grid-row:2}.cwg-links .cwg-pill:nth-child(n+3){display:none}}",
+  "@media (prefers-reduced-motion:reduce){.cwg-tile,.cwg-info,.cwg-about,.cwg-title{transition:none !important}}",
+].join("")
+
+export default function ClothWorksGallery({
+  height = "100svh",
+  works = DEFAULT_WORKS,
+  links = DEFAULT_LINKS,
+  cta = { label: "Resume", href: "mailto:hello@example.com" },
+  defaultView = "gallery",
+  autoPlay = false,
+  fontHref = FONT_HREF,
+  className,
+}: ClothWorksGalleryProps) {
+  const rootRef = React.useRef<HTMLElement | null>(null)
+  const canvasRef = React.useRef<HTMLCanvasElement | null>(null)
+  const bandRef = React.useRef<HTMLDivElement | null>(null)
+  const engineRef = React.useRef<Engine | null>(null)
+  const [view, setView] = React.useState<"gallery" | "index">(defaultView)
+  const [active, setActive] = React.useState(0)
+  const [picked, setPicked] = React.useState<number | null>(null)
+  const [dragOn, setDragOn] = React.useState(false)
+  const [webgl, setWebgl] = React.useState(true)
+  const userRef = React.useRef(false)
+  const hoverRef = React.useRef(false)
+  const viewRef = React.useRef(view)
+  viewRef.current = view
+
+  const list = works.length ? works : DEFAULT_WORKS
+  const shown = view === "index" && picked !== null ? picked : active
+  const work = list[shown % list.length]
+
+  React.useEffect(() => {
+    const canvas = canvasRef.current
+    const root = rootRef.current
+    if (!canvas || !root) return
+    const reducedQ = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const state: EngineState = { view: viewRef.current, reduced: reducedQ.matches }
+    const engine = createEngine(canvas, list, setActive, state)
+    if (!engine) {
+      setWebgl(false)
+      return
+    }
+    engineRef.current = engine
+    const measure = () => {
+      const r = root.getBoundingClientRect()
+      const b = bandRef.current ? bandRef.current.getBoundingClientRect() : null
+      engine.resize(r.width, r.height, b, r)
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(root)
+    const onReduce = () => engine.setReduced(reducedQ.matches)
+    reducedQ.addEventListener("change", onReduce)
+    let raf = 0
+    let visible = true
+    const io = new IntersectionObserver((e) => {
+      visible = e[0] ? e[0].isIntersecting : true
+    })
+    io.observe(root)
+    const loop = () => {
+      raf = requestAnimationFrame(loop)
+      if (visible) engine.step(0)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => {
+      cancelAnimationFrame(raf)
+      ro.disconnect()
+      io.disconnect()
+      reducedQ.removeEventListener("change", onReduce)
+      engine.dispose()
+      engineRef.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list])
+
+  React.useEffect(() => {
+    engineRef.current?.setView(view)
+  }, [view])
+
+  // autoPlay: nudge the row along a card or two at a time until someone touches it
+  React.useEffect(() => {
+    if (!autoPlay) return
+    let n = 0
+    const id = window.setInterval(() => {
+      const e = engineRef.current
+      const band = bandRef.current
+      if (!e || !band || userRef.current || hoverRef.current || viewRef.current !== "gallery") return
+      const step = band.getBoundingClientRect().width < 640 ? 0.52 : 0.18
+      n++
+      e.nudge(band.getBoundingClientRect().width * step * 1.1 * (n % 3 === 0 ? 2 : 1))
+    }, 2600)
+    return () => window.clearInterval(id)
+  }, [autoPlay])
+
+  const touched = () => {
+    userRef.current = true
+  }
+
+  // dragging the row
+  const drag = React.useRef({ on: false, id: -1, x: 0, t: 0, vx: 0 })
+  const local = (e: { clientX: number; clientY: number }) => {
+    const r = rootRef.current ? rootRef.current.getBoundingClientRect() : { left: 0, top: 0 }
+    return { x: e.clientX - r.left, y: e.clientY - r.top }
+  }
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return
+    touched()
+    drag.current = { on: true, id: e.pointerId, x: e.clientX, t: performance.now(), vx: 0 }
+    e.currentTarget.setPointerCapture(e.pointerId)
+    setDragOn(true)
+  }
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse") hoverRef.current = true
+    const p = local(e)
+    engineRef.current?.pointer(p.x, p.y, true)
+    const d = drag.current
+    if (!d.on || d.id !== e.pointerId) return
+    const now = performance.now()
+    const dx = e.clientX - d.x
+    const dt = Math.max(1, now - d.t) / 1000
+    d.vx = d.vx * 0.6 + (dx / dt) * 0.4
+    d.x = e.clientX
+    d.t = now
+    engineRef.current?.drag(dx)
+  }
+  const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current
+    if (!d.on || d.id !== e.pointerId) return
+    d.on = false
+    const stale = performance.now() - d.t > 90
+    engineRef.current?.release(stale ? 0 : Math.max(-3000, Math.min(3000, d.vx)))
+    setDragOn(false)
+  }
+  const onPointerLeave = (e: React.PointerEvent<HTMLDivElement>) => {
+    hoverRef.current = false
+    const p = local(e)
+    engineRef.current?.pointer(p.x, p.y, false)
+  }
+  React.useEffect(() => {
+    const band = bandRef.current
+    if (!band) return
+    const onWheel = (e: WheelEvent) => {
+      const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
+      if (!dx || viewRef.current !== "gallery") return
+      e.preventDefault()
+      touched()
+      engineRef.current?.nudge(dx * (e.deltaMode === 1 ? 32 : 1) * 1.2)
+    }
+    band.addEventListener("wheel", onWheel, { passive: false })
+    return () => band.removeEventListener("wheel", onWheel)
+  }, [])
+  const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return
+    e.preventDefault()
+    touched()
+    const w = bandRef.current ? bandRef.current.getBoundingClientRect().width : 1000
+    const pitch = cardMetrics(w, bandRef.current ? bandRef.current.getBoundingClientRect().height : 500).pitch
+    engineRef.current?.nudge(e.key === "ArrowRight" ? pitch : -pitch)
+  }
+
+  const toggle = () => {
+    touched()
+    setPicked(null)
+    setView((v) => (v === "gallery" ? "index" : "gallery"))
+  }
+  const openFromIndex = (i: number) => {
+    touched()
+    setPicked(null)
+    engineRef.current?.goTo(i)
+    setView("gallery")
+  }
+
+  return (
+    <section
+      ref={rootRef}
+      className={"cwg-root" + (className ? " " + className : "")}
+      style={{ height, width: "100%" }}
+      data-view={view}
+      aria-label="Selected work"
+    >
+      {fontHref ? <link rel="stylesheet" href={fontHref} /> : null}
+      <style>{CSS}</style>
+      <canvas ref={canvasRef} className="cwg-canvas" aria-hidden="true" />
+
+      <header className="cwg-head">
+        <nav className="cwg-links" aria-label="Site">
+          {links.map((l) => (
+            <a key={l.label} className="cwg-pill" href={l.href} data-active={l.active ? "true" : "false"}>
+              {l.label}
+            </a>
+          ))}
+        </nav>
+        {cta ? (
+          <a className="cwg-pill cwg-dark" href={cta.href}>
+            {cta.label}
+          </a>
+        ) : null}
+      </header>
+
+      <h2 className="cwg-title" aria-live="polite">
+        {work.title}
+      </h2>
+
+        <div
+          ref={bandRef}
+          className="cwg-band"
+          data-drag={dragOn ? "true" : "false"}
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Projects. Drag, scroll or use the arrow keys."
+          tabIndex={0}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onPointerLeave={onPointerLeave}
+          onKeyDown={onKey}
+        >
+          <ul className="cwg-sr">
+            {list.map((w, i) => (
+              <li key={i}>{w.title}</li>
+            ))}
+          </ul>
+          {!webgl ? (
+            <div style={{ display: "flex", gap: 16, height: "100%", alignItems: "center", padding: "0 var(--cwg-gutter)", overflow: "hidden" }}>
+              {list.map((w, i) => (
+                <img key={i} src={w.src} alt="" width={540} height={600} style={{ height: "70%", width: "auto", maxWidth: "none", transform: "rotate(" + REST_TILT[i % REST_TILT.length] + "deg)" }} />
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="cwg-index" aria-hidden={view !== "index"}>
+          <div className="cwg-grid">
+            {list.map((w, i) => (
+              <button
+                key={i}
+                type="button"
+                className="cwg-tile"
+                data-on={picked === i ? "true" : "false"}
+                tabIndex={view === "index" ? 0 : -1}
+                style={{ transitionDelay: view === "index" ? 180 + i * 45 + "ms" : "0ms" }}
+                onPointerEnter={() => setPicked(i)}
+                onFocus={() => setPicked(i)}
+                onClick={() => openFromIndex(i)}
+                aria-label={"Open " + w.title}
+              >
+                <img src={w.src} alt="" width={540} height={600} loading="lazy" style={{ maxWidth: "none" }} />
+              </button>
+            ))}
+          </div>
+          <div className="cwg-info">
+            <p className="cwg-info-title">{work.title}</p>
+            {work.description ? <p className="cwg-desc">{work.description}</p> : null}
+            {work.tags && work.tags.length ? (
+              <ul className="cwg-tags">
+                {work.tags.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        </div>
+
+      <footer className="cwg-foot">
+        <div className="cwg-about">
+          {work.description ? <p className="cwg-desc">{work.description}</p> : null}
+          {work.tags && work.tags.length ? (
+            <ul className="cwg-tags">
+              {work.tags.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+        <button type="button" className="cwg-pill cwg-dark cwg-toggle" onClick={toggle} aria-pressed={view === "index"}>
+          {view === "gallery" ? "Index" : "Gallery"}
+        </button>
+      </footer>
+    </section>
+  )
+}
+
+
+demo.tsx
+"use client"
+
+import ClothWorksGallery from "@/components/ui/cloth-works-gallery"
+
+export default function Demo() {
+  return (
+    // width: 100% is load-bearing. 21st centres every demo in a flex wrapper,
+    // and a flex item left at width: auto shrinks a full-bleed section to a strip.
+    <main style={{ width: "100%" }}>
+      {/* autoPlay is for this unattended preview: the row drifts on its own until you drag it. */}
+      <ClothWorksGallery autoPlay />
+    </main>
+  )
+}
+
+```
+
+Install NPM dependencies:
+```bash
+three
+```
+
+
+You are given a task to integrate an existing React component in the codebase
+
+The codebase should support:
+- shadcn project structure  
+- Tailwind CSS
+- Typescript
+
+If it doesn't, provide instructions on how to setup project via shadcn CLI, install Tailwind or Typescript.
+
+Determine the default path for components and styles. 
+If default path for components is not /components/ui, provide instructions on why it's important to create this folder
+Copy-paste this component to /components/ui folder:
+```tsx
+folding-card-reel.tsx
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import type { CSSProperties, ReactNode } from "react"
+
+// #region reel
+export const UP = 20 // the top card of the waiting stack leans back this far (deg)
+export const DOWN = -156 // the top card of the fallen stack lies this far over (deg)
+export const SPREAD = 1.5 // each card deeper in a stack fans this much further (deg): hairline edges, like real card stock
+export const DEPTH = 5 // cards drawn in each stack
+
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
+
+/** Gravity-like fall: slow to tip over the top, fast through the middle, a soft landing bounce. */
+export function fallEase(q: number) {
+  q = clamp01(q)
+  if (q < 0.86) {
+    const k = q / 0.86
+    return k * k * (2.2 - 1.2 * k) * 1.035
+  }
+  const k = (q - 0.86) / 0.14
+  return 1.035 - 0.035 * Math.sin(k * Math.PI * 0.5)
+}
+
+/** Pose of a card `d` places from the flip front (d ≥ 0 waiting, d ≤ -1 fallen, between = falling). */
+export function pose(d: number) {
+  if (d >= 0) {
+    return { angle: UP + d * SPREAD, curl: 0, opacity: clamp01(DEPTH - d), falling: 0 }
+  }
+  if (d <= -1) {
+    const k = -1 - d
+    return { angle: DOWN - k * SPREAD, curl: 0, opacity: clamp01(DEPTH - k), falling: 1 }
+  }
+  const q = -d
+  const e = fallEase(q)
+  // the card bends only in mid-air: flat as it leaves the stack and flat again before it lands,
+  // so it never dips into either stack
+  const bend = q < 0.08 || q > 0.78 ? 0 : Math.sin((Math.PI * (q - 0.08)) / 0.7)
+  return { angle: UP + (DOWN - UP) * Math.min(1, e), curl: bend * 50, opacity: 1, falling: q }
+}
+
+/** How far to slide the stack (in card widths) so a card tipped by `lift` stays centred on screen.
+ * Measured: a hovered lean (0.3) needs more correction on big cards, a full tip about 0.124. */
+export function leanShift(lift: number, size: number) {
+  const hover = 0.013 + Math.max(0, size - 209) * 0.000176
+  if (lift <= 0.3) return (lift / 0.3) * hover
+  return hover + (0.124 - hover) * ((lift - 0.3) / 0.7)
+}
+
+/** Where the reel is at time t (ms): whole flips done plus the progress of the current one. */
+export function reelAt(t: number, interval: number, flip: number) {
+  const n = Math.floor(t / interval)
+  const local = t - n * interval
+  return n + clamp01(local / flip)
+}
+// #endregion
+
+export type ReelImage = { src: string; alt?: string }
+
+export type FoldingCardReelProps = {
+  images?: ReelImage[]
+  /** Card edge in px (cards are square). */
+  cardSize?: number
+  /** ms between flips. */
+  interval?: number
+  /** ms one flip takes. */
+  flipDuration?: number
+  /** Keep flipping on its own. */
+  autoPlay?: boolean
+  height?: string
+  className?: string
+  style?: CSSProperties
+}
+
+const IMG = "https://kedhar-components.pages.dev/folding-card-reel/"
+const DEFAULT_IMAGES: ReelImage[] = [
+  { src: IMG + "card-01.webp", alt: "Knotted cobalt ribbon sculpture on blue" },
+  { src: IMG + "card-02.webp", alt: "A bold black letter K on grey paper" },
+  { src: IMG + "card-03.webp", alt: "Sand ceramic ring vase on beige" },
+  { src: IMG + "card-04.webp", alt: "Portrait with cobalt visor sunglasses" },
+  { src: IMG + "card-05.webp", alt: "Red poster with the word fold" },
+  { src: IMG + "card-06.webp", alt: "Black and white portrait with cropped hair" },
+  { src: IMG + "card-07.webp", alt: "Red poster with a leaping dancer" },
+  { src: IMG + "card-08.webp", alt: "Blue and white concentric rings" },
+  { src: IMG + "card-09.webp", alt: "Chrome liquid metal on ultramarine" },
+]
+
+const STRIPS = 6
+const POOL = DEPTH * 2 + 2
+
+const CSS =
+  ".fcr-root{position:relative;display:grid;place-items:center;width:100%;overflow:hidden;perspective:1500px;cursor:zoom-in;-webkit-tap-highlight-color:transparent}" +
+  ".fcr-root[data-open=true]{cursor:zoom-out}" +
+  ".fcr-stage{position:relative;width:var(--s);height:0;transform-style:preserve-3d;transform:translate(calc(var(--s) * (.014 + var(--lx, 0))),calc(var(--s) * .08)) rotateX(16deg) rotateY(-24deg) rotateZ(-5deg)}" +
+  ".fcr-shadow{position:absolute;left:-10%;right:-10%;top:calc(var(--s) * .55);height:calc(var(--s) * .7);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.28),transparent);transform:rotateX(90deg);filter:blur(6px);pointer-events:none}" +
+  ".fcr-card{position:absolute;left:0;top:calc(-1 * var(--s));width:100%;height:var(--s);transform-origin:50% 100%;transform-style:preserve-3d;pointer-events:none}" +
+  ".fcr-strip{position:absolute;left:0;bottom:0;width:100%;height:calc(var(--s) / 6);transform-origin:50% 100%;transform-style:preserve-3d}" +
+  ".fcr-strip>.fcr-strip{bottom:100%}" +
+  ".fcr-face{position:absolute;inset:-1px 0 0 0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background-size:100% var(--s);background-repeat:no-repeat;background-color:#d9dbe4}" +
+  ".fcr-back{transform:rotateX(180deg)}" +
+  ".fcr-shade{position:absolute;inset:0;background:#0a0c18;pointer-events:none}" +
+  ".fcr-hit{position:absolute;inset:0;z-index:2;border:0;padding:0;margin:0;background:transparent;cursor:inherit;outline:none}" +
+  ".fcr-hit:focus-visible{box-shadow:inset 0 0 0 3px var(--color-primary)}" +
+  ".fcr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}" +
+  "@media (prefers-reduced-motion:reduce){.fcr-root{cursor:default}}"
+
+const radius = (j: number) => (j === 0 ? "0 0 22px 22px" : j === STRIPS - 1 ? "22px 22px 0 0" : "0")
+
+export default function FoldingCardReel({
+  images = DEFAULT_IMAGES,
+  cardSize = 340,
+  interval = 760,
+  flipDuration = 520,
+  autoPlay = true,
+  height = "100svh",
+  className,
+  style,
+}: FoldingCardReelProps) {
+  const rootRef = useRef(null as HTMLDivElement | null)
+  const [open, setOpen] = useState(false)
+  const live = useRef({ open: false, hover: false, lift: 0 })
+  live.current.open = open
+  const list = images.length ? images : DEFAULT_IMAGES
+
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const cards = [...root.querySelectorAll(".fcr-card")] as HTMLElement[]
+    const stage = root.querySelector(".fcr-stage") as HTMLElement
+    const slots = cards.map((el) => ({
+      el,
+      strips: [...el.querySelectorAll(".fcr-strip")] as HTMLElement[],
+      fronts: [...el.querySelectorAll(".fcr-front")] as HTMLElement[],
+      backs: [...el.querySelectorAll(".fcr-back")] as HTMLElement[],
+      shadeF: [...el.querySelectorAll(".fcr-front>.fcr-shade")] as HTMLElement[],
+      shadeB: [...el.querySelectorAll(".fcr-back>.fcr-shade")] as HTMLElement[],
+      shown: -1,
+    }))
+    const st = live.current
+    let clock = 0 // reel time in ms, paused while hovered or open
+    let last = performance.now()
+    let raf = 0
+    let visible = true
+    const n = list.length
+
+    const paint = () => {
+      const now = performance.now()
+      const dt = Math.min(64, now - last)
+      last = now
+      const hold = st.hover || st.open || !autoPlay || reduce.matches
+      // finish a flip that is in the air before holding still
+      const inFlight = clock % interval < flipDuration && clock % interval > 0
+      if (!hold || inFlight) clock += dt
+      st.lift += ((st.open ? 1 : st.hover ? 0.3 : 0) - st.lift) * (reduce.matches ? 1 : Math.min(1, dt / 90))
+      // the stage is yawed, so a card tipping toward you leans left on screen; move the whole stack
+      // to keep the picture centred (the card never leaves its hinge)
+      stage.style.setProperty("--lx", String(leanShift(st.lift, Math.min(cardSize, window.innerWidth * 0.62, window.innerHeight * 0.36))))
+      const f = reelAt(clock, interval, flipDuration)
+      const base = Math.floor(f)
+      for (let s = 0; s < slots.length; s++) {
+        // the absolute card this slot shows: same residue mod POOL, nearest the flip front
+        let a = base - DEPTH - 1 + ((s - (base - DEPTH - 1)) % POOL + POOL) % POOL
+        const slot = slots[s]
+        const img = list[((a % n) + n) % n]
+        if (slot.shown !== a) {
+          slot.shown = a
+          const url = "url(" + JSON.stringify(img.src) + ")"
+          // strip j (counted up from the hinge) shows its own band of the photo
+          slot.fronts.forEach((el, j) => {
+            el.style.backgroundImage = url
+            el.style.backgroundPosition = "0 calc(1px - var(--s) * " + (STRIPS - 1 - j) / STRIPS + ")"
+          })
+          slot.backs.forEach((el, j) => {
+            el.style.backgroundImage = url
+            el.style.backgroundPosition = "0 calc(1px - var(--s) * " + j / STRIPS + ")"
+          })
+        }
+        const d = a - f
+        const p = pose(d)
+        let angle = p.angle
+        let sc = 1
+        if (d >= 0 && d < 1) {
+          // the front card stays on its hinge: hovered it lifts off the stack a little, opened it
+          // tips right over toward you, like a page held up to look at
+          angle = angle + (-34 - angle) * st.lift
+          sc = 1 + st.lift * 0.05
+        }
+        slot.el.style.transform = "translateZ(" + -Math.abs(d) * 0.6 + "px) rotateX(" + angle + "deg) scale(" + sc + ")"
+        slot.el.style.opacity = String(p.opacity)
+        slot.el.style.zIndex = String(100 - Math.round(Math.abs(d) * 4))
+        const per = p.curl / STRIPS
+        slot.strips.forEach((el, j) => (el.style.transform = j === 0 ? "none" : "rotateX(" + per + "deg)"))
+        const deep = Math.max(0, Math.abs(d) - (d < 0 ? 1 : 0))
+        const front = d >= 0 ? 0.05 + deep * 0.09 : 0.2 + p.falling * 0.35
+        const back = d <= -1 ? 0.04 + deep * 0.1 : 0.45 * (1 - p.falling)
+        slot.shadeF.forEach((el) => (el.style.opacity = String(Math.min(0.75, front * (1 - st.lift * (d >= 0 && d < 1 ? 1 : 0))))))
+        slot.shadeB.forEach((el) => (el.style.opacity = String(Math.min(0.75, back))))
+      }
+      raf = visible ? requestAnimationFrame(paint) : 0
+    }
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting
+      if (visible && !raf) {
+        last = performance.now()
+        raf = requestAnimationFrame(paint)
+      }
+    })
+    io.observe(root)
+    const enter = () => (st.hover = true)
+    const leave = () => (st.hover = false)
+    root.addEventListener("pointerenter", enter)
+    root.addEventListener("pointerleave", leave)
+    raf = requestAnimationFrame(paint)
+    return () => {
+      cancelAnimationFrame(raf)
+      io.disconnect()
+      root.removeEventListener("pointerenter", enter)
+      root.removeEventListener("pointerleave", leave)
+    }
+  }, [list, interval, flipDuration, autoPlay])
+
+  const strips = (face: "front" | "back") =>
+    Array.from({ length: STRIPS }).reduceRight(
+      (child: ReactNode, _, j) => (
+        <div className="fcr-strip" key={face + j}>
+          <div className={"fcr-face fcr-front"} style={{ borderRadius: radius(j) }}>
+            <span className="fcr-shade" />
+          </div>
+          <div className={"fcr-face fcr-back"} style={{ borderRadius: radius(STRIPS - 1 - j) }}>
+            <span className="fcr-shade" />
+          </div>
+          {child}
+        </div>
+      ),
+      null,
+    )
+
+  return (
+    <div
+      ref={rootRef}
+      className={"fcr-root" + (className ? " " + className : "")}
+      data-open={open}
+      style={{ minHeight: height, height, ["--s" as string]: "min(" + cardSize + "px, 62vw, 36svh)", ...style } as CSSProperties}
+    >
+      <style>{CSS}</style>
+      <div className="fcr-stage" aria-hidden="true">
+        <div className="fcr-shadow" />
+        {Array.from({ length: POOL }).map((_, s) => (
+          <div className="fcr-card" key={s}>
+            {strips("front")}
+          </div>
+        ))}
+      </div>
+      <button type="button" className="fcr-hit" aria-pressed={open} aria-label={open ? "Put the card back" : "Lift the front card"} onClick={() => setOpen((o) => !o)} />
+      <ul className="fcr-sr">
+        {list.map((im, i) => (
+          <li key={i}>{im.alt ?? "Image " + (i + 1)}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+
+demo.tsx
+import FoldingCardReel from "@/components/ui/folding-card-reel"
+
+export default function FoldingCardReelDemo() {
+  return <FoldingCardReel />
+}
+
+```
+
+
+You are given a task to integrate an existing React component in the codebase
+
+The codebase should support:
+- shadcn project structure  
+- Tailwind CSS
+- Typescript
+
+If it doesn't, provide instructions on how to setup project via shadcn CLI, install Tailwind or Typescript.
+
+Determine the default path for components and styles. 
+If default path for components is not /components/ui, provide instructions on why it's important to create this folder
+Copy-paste this component to /components/ui folder:
+```tsx
+helix-ribbon-hero.tsx
+"use client"
+
+import * as React from "react"
+
+/**
+ * HelixRibbonHero — a portfolio hero on a flat colour field. The name lands
+ * letter by letter beside a small portrait; scrolling pulls the two lines of
+ * the name apart while a ribbon of project screenshots, bent around a helix,
+ * rises through the screen and spins past. When it has gone, the first six
+ * projects drop into a captioned grid.
+ *
+ * The section pins its stage for "screens" screen heights of scroll. "height"
+ * is the stage height and must be a definite length (default 100svh).
+ * autoPlay (off by default) runs the scroll story on a loop for an unattended
+ * preview; the first wheel, touch, key or scroll hands control back.
+ */
+
+export type HelixProject = {
+  /** Screenshot, about 3:2. */
+  src: string
+  /** Caption under the card in the closing grid. */
+  title: string
+}
+
+export interface HelixRibbonHeroProps {
+  /** Stage height. Must be a definite length. */
+  height?: string
+  /** Screen heights of scroll the story takes. */
+  screens?: number
+  /** First line of the headline. */
+  greeting?: string
+  /** Second line, set under the first. */
+  name?: string
+  portrait?: string
+  portraitAlt?: string
+  /** Up to twelve ride the ribbon; the first six fill the closing grid. */
+  projects?: HelixProject[]
+  brand?: string
+  links?: { label: string; href: string }[]
+  cta?: { label: string; href: string }
+  /** Small label beside the headline. */
+  count?: string
+  bio?: string
+  scrollHint?: string
+  /** Field colour. */
+  background?: string
+  /** Type colour. */
+  foreground?: string
+  autoPlay?: boolean
+  /** Google Fonts stylesheet, or null to bring your own Anton and Inter Tight. */
+  fontHref?: string | null
+  className?: string
+}
+
+const FONT_HREF = "https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@500;600;700&display=swap"
+const IMG = "https://kedhar-components.pages.dev/helix-ribbon-hero/"
+
+const DEFAULT_PROJECTS: HelixProject[] = [
+  { src: IMG + "client-01.webp", title: "Client 01" },
+  { src: IMG + "client-02.webp", title: "Client 02" },
+  { src: IMG + "client-03.webp", title: "Client 03" },
+  { src: IMG + "client-04.webp", title: "Client 04" },
+  { src: IMG + "client-05.webp", title: "Client 05" },
+  { src: IMG + "client-06.webp", title: "Client 06" },
+  { src: IMG + "client-07.webp", title: "Client 07" },
+  { src: IMG + "client-08.webp", title: "Client 08" },
+  { src: IMG + "client-09.webp", title: "Index" },
+  { src: IMG + "client-10.webp", title: "Journal" },
+  { src: IMG + "client-11.webp", title: "Studio" },
+  { src: IMG + "client-12.webp", title: "Archive" },
+]
+
+const DEFAULT_LINKS = [
+  { label: "Home", href: "#" },
+  { label: "Services", href: "#" },
+  { label: "About", href: "#" },
+  { label: "Contact", href: "mailto:hello@example.com" },
+]
+
+// #region motion
+export const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
+/** 0 before a, 1 after b, linear between. */
+export const seg = (p: number, a: number, b: number) => clamp01((p - a) / (b - a))
+export const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+export const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
+export const easeSine = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t)
+
+/** Scroll windows of the story, 0 to 1 over the pin. */
+export const PHASE = {
+  bio: [0, 0.06],
+  split: [0.08, 0.36],
+  helix: [0.02, 0.62],
+  grid: [0.53, 0.63],
+  gridStagger: 0.026,
+  gridScroll: [0.8, 1],
+  /** reduced motion: fades in place instead */
+  calmOut: [0.04, 0.2],
+  calmIn: [0.42, 0.58],
+}
+
+/** Cards per helix turn, and the turn's rise in card heights. */
+export const HELIX = { perTurn: 7, slices: 4, pitch: 1.34, tiltZ: -17, tiltX: -9 }
+
+/** Headline lines slide apart: line one right, line two left, by this fraction of the width. */
+export function headline(p: number) {
+  const t = easeInOut(seg(p, PHASE.split[0], PHASE.split[1]))
+  return { l1: t, l2: -t, gone: t >= 1 }
+}
+
+/** Where the ribbon is: rise 0 = hidden below, 1 = gone above; spin in radians. */
+export function helix(p: number) {
+  const t = seg(p, PHASE.helix[0], PHASE.helix[1])
+  return { rise: easeSine(t) * 0.35 + t * 0.65, spin: -0.85 * Math.PI + t * 2.1 * Math.PI, t }
+}
+
+/** Landing progress of grid card i. */
+export function gridCard(p: number, i: number) {
+  const a = PHASE.grid[0] + i * PHASE.gridStagger
+  return easeOut(seg(p, a, a + (PHASE.grid[1] - PHASE.grid[0])))
+}
+
+export function gridScroll(p: number) {
+  return easeInOut(seg(p, PHASE.gridScroll[0], PHASE.gridScroll[1]))
+}
+
+/** Autoplay: play forward, hold on the grid, rewind, rest on the hero, repeat. */
+export const AUTO = { play: 10000, hold: 2400, rewind: 3400, rest: 1600 }
+export function autoProgress(ms: number) {
+  const cycle = AUTO.play + AUTO.hold + AUTO.rewind + AUTO.rest
+  const m = ((ms % cycle) + cycle) % cycle
+  if (m < AUTO.play) return easeSine(m / AUTO.play)
+  if (m < AUTO.play + AUTO.hold) return 1
+  if (m < AUTO.play + AUTO.hold + AUTO.rewind) return 1 - easeSine((m - AUTO.play - AUTO.hold) / AUTO.rewind)
+  return 0
+}
+// #endregion
+
+const CSS = [
+  ".hrh-root{position:relative;width:100%;isolation:isolate}",
+  ".hrh-root img{max-width:none;display:block}",
+  ".hrh-stage{position:sticky;top:0;overflow:hidden;color:var(--hrh-fg);background:var(--hrh-bg);--hrh-g:clamp(16px,2.2vw,32px);font-family:'Inter Tight',ui-sans-serif,system-ui,sans-serif}",
+  ".hrh-view{position:absolute;inset:0;perspective-origin:50% 50%}",
+  ".hrh-scene{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}",
+  ".hrh-screw,.hrh-group{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}",
+  ".hrh-slice{position:absolute;left:0;top:0;transform-origin:0 0;background-repeat:no-repeat;backface-visibility:hidden}",
+  ".hrh-line{position:absolute;left:0;top:0;white-space:nowrap;font-family:Anton,Impact,'Arial Narrow',sans-serif;font-weight:400;line-height:1;letter-spacing:-0.005em;text-transform:uppercase}",
+  ".hrh-ch{display:inline-block}",
+  ".hrh-port{position:absolute;left:0;top:0;overflow:hidden;background:#1c1c1c}",
+  ".hrh-root:not([data-ready=true]) .hrh-view,.hrh-root:not([data-ready=true]) .hrh-count,.hrh-root:not([data-ready=true]) .hrh-fade{visibility:hidden}",
+  ".hrh-root[data-ready=true] .hrh-ch{animation:hrh-rise .7s cubic-bezier(.2,.75,.2,1) both}",
+  ".hrh-root[data-ready=true] .hrh-port{animation:hrh-port .8s cubic-bezier(.2,.75,.2,1) .32s both}",
+  ".hrh-port img{width:100%;height:100%;object-fit:cover}",
+  ".hrh-root[data-ready=true] .hrh-fade{animation:hrh-fade .7s ease-out .55s both}",
+  ".hrh-nav{position:absolute;left:0;right:0;top:0;z-index:6;display:flex;align-items:center;justify-content:space-between;padding:var(--hrh-g);padding-top:calc(var(--hrh-g) * .7);padding-bottom:calc(var(--hrh-g) * .7);background:var(--hrh-bg);font-size:13px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;line-height:1}",
+  ".hrh-nav a{color:inherit;text-decoration:none}",
+  ".hrh-nav a:hover{opacity:.7}",
+  ".hrh-links{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:.7em;white-space:nowrap}",
+  ".hrh-links span{opacity:.75}",
+  ".hrh-foot{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:var(--hrh-g)}",
+  ".hrh-bio{margin:0;max-width:24em;font-size:clamp(14px,1.3vw,19px);font-weight:600;line-height:1.22;letter-spacing:-0.01em}",
+  ".hrh-hint{font-size:13px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;line-height:1;white-space:nowrap}",
+  ".hrh-count{position:absolute;left:0;top:0;z-index:3;font-size:13px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;line-height:1;white-space:nowrap}",
+  ".hrh-grid{position:absolute;inset:0;z-index:5;pointer-events:none}",
+  ".hrh-card{position:absolute;left:0;top:0;opacity:0}",
+  ".hrh-card-img{position:relative;overflow:hidden;background:#eee}",
+  ".hrh-card-img img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}",
+  ".hrh-cap{display:flex;justify-content:space-between;padding-top:10px;font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;line-height:1}",
+  "@keyframes hrh-rise{from{transform:translateY(60%);filter:blur(12px);opacity:0}60%{opacity:1}to{transform:none;filter:blur(0);opacity:1}}",
+  "@keyframes hrh-port{from{clip-path:inset(0 0 100% 0);filter:blur(8px)}to{clip-path:inset(0 0 0 0);filter:blur(0)}}",
+  "@keyframes hrh-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}",
+  "@media (max-width:719px){.hrh-links{display:none}}",
+  "@media (prefers-reduced-motion:reduce){.hrh-root[data-ready=true] .hrh-ch,.hrh-root[data-ready=true] .hrh-port,.hrh-root[data-ready=true] .hrh-fade{animation:none}}",
+].join("
+")
+
+const px = (v: number) => v.toFixed(2) + "px"
+
+function prefersReduced() {
+  return typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+}
+
+export default function HelixRibbonHero({
+  height = "100svh",
+  screens = 5,
+  greeting = "Hey, I'm",
+  name = "Kedhar’",
+  portrait = IMG + "portrait.webp",
+  portraitAlt = "Portrait of Kedhareswer",
+  projects = DEFAULT_PROJECTS,
+  brand = "Kedhareswer",
+  links = DEFAULT_LINKS,
+  cta = { label: "Book a call", href: "mailto:hello@example.com" },
+  count = "( 12 projects )",
+  bio = "Kedhareswer is a designer and front-end developer making interfaces, identities and motion for Client 1, Client 2 and Client 3.",
+  scrollHint = "Scroll down",
+  background = "#f2140c",
+  foreground = "#f7f3ee",
+  autoPlay = false,
+  fontHref = FONT_HREF,
+  className,
+}: HelixRibbonHeroProps) {
+  const rootRef = React.useRef(null as HTMLElement | null)
+  const stageRef = React.useRef(null as HTMLDivElement | null)
+  const viewRef = React.useRef(null as HTMLDivElement | null)
+  const groupRef = React.useRef(null as HTMLDivElement | null)
+  const screwRef = React.useRef(null as HTMLDivElement | null)
+  const l1Ref = React.useRef(null as HTMLDivElement | null)
+  const l2Ref = React.useRef(null as HTMLDivElement | null)
+  const portRef = React.useRef(null as HTMLDivElement | null)
+  const countRef = React.useRef(null as HTMLDivElement | null)
+  const footRef = React.useRef(null as HTMLDivElement | null)
+  const gridRef = React.useRef(null as HTMLDivElement | null)
+  // The ribbon's lower end leaves the screen last, while the grid lands, so
+  // the grid's six sit at its upper end and are gone before their tiles arrive.
+  const ribbon = projects.slice(0, 12).reverse()
+  const tiles = projects.slice(0, 6)
+  const [ready, setReady] = React.useState(false)
+  const [reduced, setReduced] = React.useState(false)
+
+  // Lay out once the faces are in (or after 2.5 s without them), so the
+  // headline is measured once and its intro plays once.
+  React.useEffect(() => {
+    setReduced(prefersReduced())
+    let live = true
+    const go = () => live && setReady(true)
+    const fonts = typeof document !== "undefined" ? document.fonts : undefined
+    const t = window.setTimeout(go, 2500)
+    if (fonts) {
+      Promise.all([fonts.load("400 100px Anton"), fonts.load("700 13px 'Inter Tight'")])
+        .catch(() => undefined)
+        .then(go)
+    } else go()
+    return () => {
+      live = false
+      window.clearTimeout(t)
+    }
+  }, [])
+
+  React.useEffect(() => {
+    const root = rootRef.current
+    const stage = stageRef.current
+    const view = viewRef.current
+    const group = groupRef.current
+    const screw = screwRef.current
+    const l1 = l1Ref.current
+    const l2 = l2Ref.current
+    const port = portRef.current
+    const countEl = countRef.current
+    const foot = footRef.current
+    const grid = gridRef.current
+    if (!ready || !root || !stage || !view || !group || !screw || !l1 || !l2 || !port || !countEl || !foot || !grid) return
+    const slices = Array.from(screw.children) as HTMLDivElement[]
+    const cards = Array.from(grid.children) as HTMLDivElement[]
+    const n = ribbon.length
+    const S = HELIX.slices
+
+    // ---- layout, redone on resize and when the fonts land ----
+    const L = {
+      W: 0, H: 0, R: 0, cw: 0, ch: 0, pitch: 0, dTheta: 0, persp: 0, zHead: 0,
+      l1x: 0, l2x: 0, cols: 3, slot: [] as { x: number; y: number }[], tw: 0, th: 0, gridH: 0, top: 0, g: 0,
+    }
+    const layout = () => {
+      const W = stage.clientWidth
+      const H = stage.clientHeight
+      if (!W || !H) return
+      L.W = W
+      L.H = H
+      const mobile = W < 720
+      const g = parseFloat(getComputedStyle(foot).paddingLeft) || 24
+      L.g = g
+
+      // helix
+      const U = Math.max(Math.min(W, H * 1.6), H * 0.62)
+      L.cw = U * 0.4
+      L.ch = L.cw / 1.5
+      L.dTheta = (Math.PI * 2) / HELIX.perTurn
+      L.R = L.cw / L.dTheta
+      L.pitch = L.ch * HELIX.pitch
+      L.persp = U * 1.05
+      view.style.perspective = px(L.persp)
+      const sw = 2 * L.R * Math.sin(L.dTheta / S / 2)
+      const dy = (L.pitch * (L.dTheta / S)) / (Math.PI * 2)
+      const skew = (Math.atan2(dy, sw) * 180) / Math.PI
+      // two faces per slice, both readable: the back one is turned round and
+      // shows the mirror segment, so the ribbon never shows reversed text
+      for (let k = 0; k < slices.length; k++) {
+        const back = k % 2
+        const i = Math.floor(k / (2 * S))
+        const j = Math.floor(k / 2) % S
+        const a = i * L.dTheta + (j + 0.5) * (L.dTheta / S)
+        const y = -(L.pitch * a) / (Math.PI * 2)
+        const el = slices[k]
+        // 1px of overlap each side hides the anti-aliasing hairline at every seam
+        el.style.width = px(sw + 2)
+        el.style.height = px(L.ch)
+        el.style.backgroundSize = px(sw * S) + " " + px(L.ch)
+        el.style.backgroundPosition = px(1 - (back ? S - 1 - j : j) * sw) + " 0px"
+        el.style.transform =
+          "rotateY(" + ((a * 180) / Math.PI).toFixed(3) + "deg) translate3d(" + px(-sw / 2 - 1) + "," + px(y - L.ch / 2 + dy / 2) + "," + px(L.R) + ") skewY(" + (-skew).toFixed(3) + "deg)" + (back ? " translateX(" + px(sw + 2) + ") rotateY(180deg)" : "")
+      }
+
+      // headline: measured at 100px, then fitted. It sits a little behind the
+      // ribbon's front so the near cards pass in front of it; its layout is
+      // enlarged by exactly what the perspective takes away, so it renders 1:1.
+      L.zHead = -L.R * 0.45
+      const s = L.persp / (L.persp - L.zHead)
+      l1.style.fontSize = "100px"
+      l2.style.fontSize = "100px"
+      const w1 = l1.offsetWidth
+      const w2 = l2.offsetWidth
+      // Anton's cap height and its baseline in a line-height: 1 box, as
+      // fractions of the font size (measured from rendered ink).
+      const cap = 0.86
+      const base = 0.925
+      const lead1 = l1.querySelector("[data-lead]") as HTMLElement | null
+      const o2 = lead1 ? lead1.offsetWidth / 100 : 0.5
+      const pw = cap * 0.8
+      const gap = 0.06
+      const lg = cap * 0.1
+      const bw = Math.max(w1 / 100 + gap + pw, o2 + w2 / 100)
+      const bh = cap * 2 + lg
+      const f = Math.min((mobile ? 0.9 : 0.8) * W / bw, (mobile ? 0.36 : 0.47) * H / bh)
+      const capH = cap * f
+      const left = -(bw * f) / 2 + (mobile ? 0 : W * 0.015)
+      const topY = H * (mobile ? -0.08 : -0.06) - (bh * f) / 2
+      const place = (el: HTMLElement, x: number, capTop: number) => {
+        el.style.fontSize = px(f / s)
+        el.dataset.x = String(x / s)
+        el.dataset.y = String((capTop - base * f + capH) / s)
+      }
+      place(l1, left, topY)
+      place(l2, left + o2 * f, topY + capH + lg * f)
+      L.l1x = left
+      L.l2x = left + o2 * f
+      port.style.width = px((pw * f) / s)
+      port.style.height = px(capH / s)
+      port.dataset.x = String((left + (w1 / 100 + gap) * f) / s)
+      port.dataset.y = String(topY / s)
+      // the count sits on the second line's baseline, left of it (under it on phones)
+      const ch = countEl.offsetHeight
+      const baseline2 = topY + capH * 2 + lg * f
+      if (mobile) {
+        countEl.style.left = px(W / 2 + left)
+        countEl.style.top = px(H / 2 + baseline2 + 22)
+      } else {
+        countEl.style.left = px(W / 2 + left)
+        countEl.style.top = px(H / 2 + baseline2 - ch)
+      }
+
+      // grid
+      const cols = mobile ? 2 : 3
+      const gx = mobile ? 12 : Math.round(g * 0.9)
+      const gy = mobile ? 22 : Math.round(g * 1.2)
+      const navH = (stage.querySelector(".hrh-nav") as HTMLElement).offsetHeight
+      L.cols = cols
+      L.tw = (W - 2 * g - (cols - 1) * gx) / cols
+      L.th = L.tw / 1.5
+      const capRow = 22
+      const rows = Math.ceil(tiles.length / cols)
+      L.gridH = rows * (L.th + capRow) + (rows - 1) * gy
+      L.top = navH + (mobile ? 12 : g * 0.6)
+      L.slot = tiles.map((_, i) => ({ x: g + (i % cols) * (L.tw + gx), y: Math.floor(i / cols) * (L.th + capRow + gy) }))
+      cards.forEach((c) => {
+        const img = c.firstElementChild as HTMLElement
+        img.style.width = px(L.tw)
+        img.style.height = px(L.th)
+        c.style.width = px(L.tw)
+      })
+      draw(true)
+    }
+
+    // ---- per frame ----
+    let cur = 0
+    let goal = 0
+    const shade = new Float32Array(slices.length).fill(-1)
+    const draw = (force?: boolean) => {
+      const p = cur
+      const { W, H } = L
+      if (!W) return
+      const calm = reduced
+
+      // headline + chrome
+      const hd = headline(p)
+      const out = calm ? 1 - seg(p, PHASE.calmOut[0], PHASE.calmOut[1]) : 1
+      const shift = W * 0.95
+      const z = L.zHead
+      const s = L.persp / (L.persp - z)
+      const setHead = (el: HTMLElement, dx: number) => {
+        const x = Number(el.dataset.x) + dx / s
+        const y = Number(el.dataset.y)
+        el.style.transform = "translate3d(" + px(x) + "," + px(y) + "," + px(z) + ")"
+        el.style.opacity = calm ? String(out) : hd.gone ? "0" : "1"
+      }
+      setHead(l1, calm ? 0 : hd.l1 * shift)
+      setHead(port, calm ? 0 : hd.l1 * shift)
+      setHead(l2, calm ? 0 : hd.l2 * shift)
+      const bioT = calm ? 1 - out : seg(p, PHASE.bio[0], PHASE.bio[1])
+      foot.style.opacity = String(1 - bioT)
+      foot.style.transform = "translateY(" + px(bioT * 40) + ")"
+      const cT = calm ? 1 - out : seg(p, PHASE.split[0], PHASE.split[0] + 0.08)
+      countEl.style.opacity = String(1 - cT)
+      countEl.style.transform = "translateX(" + px(-cT * 30) + ")"
+
+      // helix
+      const hx = helix(p)
+      if (calm || hx.t <= 0 || hx.t >= 1) {
+        group.style.visibility = "hidden"
+      } else {
+        group.style.visibility = "visible"
+        const span = (L.pitch * ((n - 1) * L.dTheta)) / (Math.PI * 2)
+        const reach = H / 2 + span / 2 + L.ch * 1.6
+        const rise = reach - hx.rise * 2 * reach
+        const phi = hx.spin
+        const screwY = -(L.pitch * phi) / (Math.PI * 2)
+        const centre = -(span / 2) + screwY
+        group.style.transform =
+          "translate3d(" + px(-W * 0.04) + "," + px(rise - centre) + "," + px(-L.R) + ") rotateZ(" + HELIX.tiltZ + "deg) rotateX(" + HELIX.tiltX + "deg)"
+        screw.style.transform = "rotateY(" + ((phi * 180) / Math.PI).toFixed(3) + "deg) translateY(" + px(screwY) + ")"
+        for (let k = 0; k < slices.length; k++) {
+          const i = Math.floor(k / (2 * S))
+          const j = Math.floor(k / 2) % S
+          const a = i * L.dTheta + (j + 0.5) * (L.dTheta / S) + phi
+          const c = k % 2 ? -Math.cos(a) : Math.cos(a)
+          if (c < -0.05) continue
+          const b = 0.66 + 0.34 * Math.max(0, c)
+          if (force || Math.abs(b - shade[k]) > 0.015) {
+            shade[k] = b
+            slices[k].style.filter = "brightness(" + b.toFixed(3) + ")"
+          }
+        }
+      }
+
+      // grid
+      const scrollY = gridScroll(p)
+      const avail = H - L.top - L.g
+      const landY = H * 0.4
+      const endY = L.gridH <= avail ? L.top + (avail - L.gridH) / 2 : H - L.g - L.gridH
+      const baseY = landY + (endY - landY) * scrollY
+      for (let i = 0; i < cards.length; i++) {
+        const el = cards[i]
+        const slot = L.slot[i]
+        const t = calm ? seg(p, PHASE.calmIn[0], PHASE.calmIn[1]) : gridCard(p, i)
+        if (t <= 0) {
+          el.style.opacity = "0"
+          continue
+        }
+        const img = el.firstElementChild as HTMLElement
+        const cap = el.lastElementChild as HTMLElement
+        if (calm) {
+          el.style.opacity = String(t)
+          el.style.transform = "translate(" + px(slot.x) + "," + px(baseY + slot.y) + ")"
+          img.style.width = px(L.tw)
+          img.style.height = px(L.th)
+          cap.style.opacity = "1"
+          continue
+        }
+        // from the top edge, where the ribbon left, larger and tipped back
+        const k = 1 - t
+        const grow = 1 + 0.4 * k
+        const w = L.tw * grow
+        const h = L.th * grow
+        // each card arrives from its own side, so none crosses a landed one:
+        // the first row from the left, the top and the right, later rows from below
+        const row = Math.floor(i / L.cols)
+        const col = i % L.cols
+        const sx = slot.x - (w - L.tw) / 2
+        const sy = baseY + slot.y
+        let fromX = sx
+        let fromY = sy
+        if (row > 0) fromY = H + h * 0.1
+        else if (col === 0) fromX = -w * 1.05
+        else if (col === L.cols - 1) fromX = W + w * 0.05
+        else fromY = -h * 1.05
+        const x = sx + (fromX - sx) * k
+        const y = sy + (fromY - sy) * k
+        img.style.width = px(w)
+        img.style.height = px(h)
+        el.style.width = px(w)
+        el.style.opacity = String(Math.min(1, t * 3))
+        img.style.filter = k > 0.01 ? "blur(" + (k * 7).toFixed(2) + "px)" : ""
+        el.style.transform = "translate(" + px(x) + "," + px(y) + ") perspective(" + px(L.persp) + ") rotateX(" + (k * 16).toFixed(2) + "deg)"
+        cap.style.opacity = String(seg(t, 0.8, 1))
+      }
+    }
+
+    // ---- scroll, autoplay, loop ----
+    const target = () => {
+      const r = root.getBoundingClientRect()
+      const run = r.height - stage.offsetHeight
+      return run > 0 ? clamp01(-r.top / run) : 0
+    }
+    // autoplay only from the top of the scene, and never under reduced motion
+    let auto = autoPlay && !reduced && target() < 0.002
+    let autoT0 = -1
+    const INTRO = 1400
+    const stop = () => {
+      if (!auto) return
+      auto = false
+      goal = target()
+    }
+    let raf = 0
+    let last = performance.now()
+    const start = last
+    const tick = (now: number) => {
+      const dt = Math.min(64, now - last)
+      last = now
+      if (auto) {
+        if (now - start > INTRO) {
+          if (autoT0 < 0) autoT0 = now
+          goal = autoProgress(now - autoT0)
+        } else goal = 0
+      } else goal = target()
+      if (reduced) cur = goal
+      else {
+        const k = 1 - Math.exp(-dt / (auto ? 40 : 110))
+        cur += (goal - cur) * k
+        if (Math.abs(goal - cur) < 0.00005) cur = goal
+      }
+      draw()
+      raf = visible ? requestAnimationFrame(tick) : 0
+    }
+    // the loop sleeps while the scene is off screen
+    let visible = true
+    const io = new IntersectionObserver((es) => {
+      visible = es[es.length - 1].isIntersecting
+      if (visible && !raf) {
+        last = performance.now()
+        raf = requestAnimationFrame(tick)
+      }
+    })
+    io.observe(root)
+    const onUser = () => stop()
+    const onScroll = () => {
+      if (auto && Math.abs(target() - 0) > 0.002) stop()
+    }
+    window.addEventListener("wheel", onUser, { passive: true })
+    window.addEventListener("touchstart", onUser, { passive: true })
+    window.addEventListener("keydown", onUser)
+    window.addEventListener("scroll", onScroll, { passive: true })
+    const ro = new ResizeObserver(() => layout())
+    ro.observe(stage)
+    layout()
+    cur = auto ? 0 : target()
+    draw(true)
+    root.setAttribute("data-ready", "true")
+    raf = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(raf)
+      ro.disconnect()
+      io.disconnect()
+      window.removeEventListener("wheel", onUser)
+      window.removeEventListener("touchstart", onUser)
+      window.removeEventListener("keydown", onUser)
+      window.removeEventListener("scroll", onScroll)
+    }
+  }, [ready, reduced, autoPlay, greeting, name, ribbon.length, tiles.length])
+
+  const letters = (text: string, delay0: number) =>
+    Array.from(text).map((c, i) => (
+      <span key={i} className="hrh-ch" style={{ animationDelay: delay0 + i * 0.045 + "s" }}>
+        {c === " " ? <span style={{ display: "inline-block", width: "0.12em" }} /> : c}
+      </span>
+    ))
+  const firstWord = greeting.split(" ")[0]
+  const restWords = greeting.slice(firstWord.length)
+
+  return (
+    <section
+      ref={rootRef}
+      className={"hrh-root" + (className ? " " + className : "")}
+      style={{ height: "calc(" + height + " * " + (screens + 1) + ")", ["--hrh-bg" as string]: background, ["--hrh-fg" as string]: foreground }}
+      aria-label={greeting + " " + name}
+    >
+      {fontHref && <link rel="stylesheet" href={fontHref} />}
+      <style>{CSS}</style>
+      <div ref={stageRef} className="hrh-stage" style={{ height, width: "100%" }}>
+        <div ref={viewRef} className="hrh-view">
+          <div className="hrh-scene">
+            <h1 ref={l1Ref} className="hrh-line" style={{ margin: 0 }} aria-label={greeting + " " + name}>
+              <span data-lead="" style={{ display: "inline-block" }}>
+                {letters(firstWord + " ", 0.08)}
+              </span>
+              {letters(restWords.trimStart(), 0.08 + (firstWord.length + 1) * 0.045)}
+            </h1>
+            <div ref={portRef} className="hrh-port">
+              <img src={portrait} alt={portraitAlt} width={480} height={600} style={{ maxWidth: "none" }} draggable={false} />
+            </div>
+            <div ref={l2Ref} className="hrh-line" aria-hidden="true">
+              {letters(name, 0.3)}
+            </div>
+            <div ref={groupRef} className="hrh-group" aria-hidden="true" style={{ visibility: "hidden" }}>
+              <div ref={screwRef} className="hrh-screw">
+                {ribbon.flatMap((pr, i) =>
+                  Array.from({ length: HELIX.slices * 2 }, (_, j) => (
+                    <div key={i + "-" + j} className="hrh-slice" style={{ backgroundImage: "url(" + JSON.stringify(pr.src) + ")" }} />
+                  )),
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div ref={countRef} className="hrh-count">
+          <span className="hrh-fade" style={{ display: "block" }}>
+            {count}
+          </span>
+        </div>
+
+        <div ref={gridRef} className="hrh-grid">
+          {tiles.map((pr, i) => (
+            <div key={i} className="hrh-card">
+              <div className="hrh-card-img">
+                <img src={pr.src} alt={pr.title} width={720} height={480} style={{ maxWidth: "none" }} loading="lazy" draggable={false} />
+              </div>
+              <div className="hrh-cap" style={{ opacity: 0 }}>
+                <span>{pr.title}</span>
+                <span>
+                  {i + 1}/{tiles.length}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div ref={footRef} className="hrh-foot">
+          <p className="hrh-bio hrh-fade">{bio}</p>
+          <span className="hrh-hint hrh-fade">{scrollHint}</span>
+        </div>
+
+        <nav className="hrh-nav hrh-fade" aria-label="Main">
+          <a href="#">{brand}</a>
+          <div className="hrh-links">
+            {links.map((l, i) => (
+              <React.Fragment key={l.label}>
+                {i > 0 && <span aria-hidden="true">/</span>}
+                <a href={l.href}>{l.label}</a>
+              </React.Fragment>
+            ))}
+          </div>
+          <a href={cta.href}>{cta.label}</a>
+        </nav>
+      </div>
+    </section>
+  )
+}
+
+
+demo.tsx
+"use client"
+
+import HelixRibbonHero from "@/components/ui/helix-ribbon-hero"
+
+export default function Demo() {
+  return (
+    // width: 100% is load-bearing. 21st centres every demo in a flex wrapper,
+    // and a flex item left at width: auto shrinks a full-bleed hero to a strip.
+    <main style={{ width: "100%" }}>
+      {/* autoPlay is for this unattended preview: the scroll story loops until you scroll. */}
+      <HelixRibbonHero autoPlay />
+    </main>
+  )
+}
+
+```
