@@ -372,48 +372,6 @@
     };
   };
 
-  // ======================= hud =======================
-  // {left,right,chapters:[[t,text]],tc:true,grid:true,inset}
-  M.hud = (it, w) => {
-    const d = h('div', 'hud'), I = it.inset ?? 44;
-    const tk = (css, bw) => { const e = h('i', 'tk', css); e.style.borderWidth = bw; d.appendChild(e); };
-    tk({ left: px(I), top: px(I) }, '2px 0 0 2px'); tk({ right: px(I), top: px(I) }, '2px 2px 0 0');
-    tk({ left: px(I), bottom: px(I) }, '0 0 2px 2px'); tk({ right: px(I), bottom: px(I) }, '0 2px 2px 0');
-    const L = h('div', 'lbl', { left: px(I + 38), top: px(I + 2) }, it.left || '');
-    const Rr = h('div', 'lbl', { right: px(I + 38), top: px(I + 2) }, it.right || '');
-    const ch = h('div', 'lbl', { left: px(I + 38), bottom: px(I + 2) });
-    const tc = h('div', 'lbl', { right: px(I + 38), bottom: px(I + 2) });
-    const mid = h('div', 'lbl', { left: '50%', top: px(I + 2), transform: 'translateX(-50%)' }, it.center || '');
-    [L, Rr, ch, tc, mid].forEach(e => d.appendChild(e));
-    if (it.grid) for (const x of [480, 960, 1440]) d.appendChild(h('i', 'gl', { left: x + 'px', top: px(I + 30), width: '1px', height: '10px' }));
-    w.appendChild(d);
-    return {
-      update(t) {
-        let c = '';
-        for (const [a, s] of it.chapters || []) if (t >= S.ref(a)) c = s;
-        ch.textContent = c;
-        const f = Math.round(t * S.fps), fr = f % S.fps, s = Math.floor(f / S.fps);
-        const p2 = n => String(n).padStart(2, '0');
-        tc.textContent = `TC ${p2(Math.floor(s / 3600))}:${p2(Math.floor(s / 60) % 60)}:${p2(s % 60)}:${p2(fr)}`;
-      },
-    };
-  };
-
-  // ======================= grain =======================
-  M.grain = (it, w) => {
-    const cv = h('canvas', '', { position: 'absolute', inset: 0, width: '1920px', height: '1080px', opacity: it.opacity ?? 0.09, mixBlendMode: it.blend || 'overlay', imageRendering: 'pixelated' });
-    cv.width = 640; cv.height = 360;
-    w.appendChild(cv);
-    const g = cv.getContext('2d'), id = g.createImageData(640, 360);
-    return {
-      update() {
-        const r = S.rng(Math.floor(S.frame / (it.hold || 2)) * 7919 + 13), D = id.data;
-        for (let i = 0; i < D.length; i += 4) { const v = (r() * 255) | 0; D[i] = D[i + 1] = D[i + 2] = v; D[i + 3] = 255; }
-        g.putImageData(id, 0, 0);
-      },
-    };
-  };
-
   // ======================= transitions =======================
   // blocks: rows of two blocks sliding in from both edges, meet at `at`, then open (Block Transition 36478)
   M.blocks = (it, w) => {

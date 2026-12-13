@@ -673,49 +673,6 @@
    "z": 45,
    "text": "copied · TXq9b1…000F ✓",
    "size": 20
-  },
-  {
-   "type": "hud",
-   "at": 0,
-   "until": 42.5,
-   "z": 90,
-   "left": "SELEBA ● EP 05",
-   "right": "TRACE 01 / CRYPTO",
-   "center": "",
-   "grid": true,
-   "chapters": [
-    [
-     0,
-     "00 — cold open"
-    ],
-    [
-     8.05,
-     "01 — the transfer"
-    ],
-    [
-     15.4,
-     "02 — HQ"
-    ],
-    [
-     24.84,
-     "03 — the wallet"
-    ],
-    [
-     30.92,
-     "04 — the choice"
-    ],
-    [
-     37.26,
-     "05 — trace"
-    ]
-   ]
-  },
-  {
-   "type": "grain",
-   "at": 0,
-   "until": 42.5,
-   "z": 95,
-   "opacity": 0.065
   }
  ]
 }

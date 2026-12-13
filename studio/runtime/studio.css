@@ -104,8 +104,3 @@ img.cover{width:100%;height:100%;object-fit:cover;display:block}
 .cursor{position:absolute;left:0;top:0;width:34px;height:34px;z-index:5}
 .ripple{position:absolute;border-radius:50%;border:3px solid var(--acc);transform:translate(-50%,-50%)}
 
-/* ---------- hud ---------- */
-.hud{position:absolute;inset:0;mix-blend-mode:difference;color:#fff;font-family:Mono;font-weight:500;font-size:15px;letter-spacing:.1em;text-transform:uppercase}
-.hud .tk{position:absolute;width:22px;height:22px;border-color:#fff;border-style:solid;border-width:0}
-.hud .lbl{position:absolute;white-space:nowrap}
-.hud .gl{position:absolute;background:rgba(255,255,255,.12)}
