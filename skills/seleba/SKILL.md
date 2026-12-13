@@ -49,6 +49,8 @@ description: "SELEBA by UNRL — собирает готовый ролик дл
 
 ## Озвучка
 
+**По умолчанию закадр — голос `zlata` из скилла voice-clone (OmniVoice), решение Сергея.** Сценарий с тегами интонаций (`[excited]` хук, `[slow]` важное, `[angry]` наезд, `[fast]` перечисления, `[whisper]` секрет 1–2 раза, `[soft]` финал) → `~/ov/bin/python -I $VC/scripts/clone.py --voice zlata --text-file script.txt --out JOB/media/voice.wav` → в плане `"voice": {"engine": "file:media/voice.wav"}`. В новом движке STUDIO это одна команда: `python3 studio/studio.py voice JOB script.txt` (голос, громкость, тайминг слов, всё сразу). Google TTS / gTTS / Piper ниже — только запасной вариант, если OmniVoice упал.
+
 `"voice": {"engine": "auto"}` пробует по очереди:
 1. **Google Cloud Text-to-Speech** (`texttospeech.googleapis.com`) — нужен ключ: переменная `GOOGLE_TTS_API_KEY`, либо ключ, сохранённый как сетевой секрет окружения (заголовок `x-goog-api-key`; в облачной сессии запроси его через `request_credential` для хоста `texttospeech.googleapis.com`). Голос по умолчанию `ru-RU-Wavenet-A`, можно `"voice_name": "ru-RU-Wavenet-D"`, `"ru-RU-Chirp3-HD-..."`, `"speed": 1.1`.
 2. **gTTS** (бесплатный голос Google Translate) — работает, если открыт `translate.google.com`.
