@@ -7,11 +7,11 @@ description: "Адриана — говорящая 3D-девушка с тел�
 
 Сергей кидает сценарий (или просто текст) → ты молча делаешь видео и отдаёшь MP4. Одна строка в начале («Делаю видос с Адрианой») и в конце — файл.
 
-## 1. Подготовка (каждая новая сессия)
-1. Если `~/adriana-kit/adriana.py` ещё нет: `git clone --depth 1 --branch adriana https://github.com/unrllq/cc ~/adriana-kit` (репозиторий публичный; движок живёт только в ветке `adriana`). Если клон не проходит, а есть `mcp__claude-code-remote__add_repo` — вызови его (owner `unrllq`, repo `cc`, access `read`) и повтори. Уже есть → `git -C ~/adriana-kit pull -q` (подтянуть обновления).
-2. `python3 ~/adriana-kit/adriana.py setup` — ставит голос Адрианы (OmniVoice, ~2 мин; запускай в фоне). Нет scipy/onnxruntime → `pip install scipy onnxruntime --break-system-packages`.
-3. **Голос Адрианы встроен в движок**: её постоянный клон-голос `adriana` (тот же, что в скилле voice-clone) — по умолчанию, ничего добавлять не надо. Модель (~2.4 ГБ) качается при первой озвучке. Сеть окружения должна пускать: `huggingface.co`, `us.aws.cdn.hf.co`, `download.pytorch.org`, `download-r2.pytorch.org` — если режет, попроси Сергея разрешить их. Google/Piper не используются.
-4. Синтаксис и все теги — `~/adriana-kit/README.md` (прочитай один раз), список тегов — `adriana.py list`.
+## 1. Подготовка
+Окружение UNRL ставит всё само при старте сессии: движок (`~/adriana-kit`), её голос (OmniVoice в `~/ov`) и модель. Голос `adriana` (тот же, что в voice-clone) встроен в движок и включён по умолчанию — ничего про голос делать не надо.
+1. `git -C ~/adriana-kit pull -q` (подтянуть обновления). Если папки нет: `git clone --depth 1 --branch adriana https://github.com/unrllq/cc ~/adriana-kit` (нет доступа → `mcp__claude-code-remote__add_repo` owner `unrllq`, repo `cc`, access `read`, и повтори).
+2. Если `~/ov` нет (другое окружение) — `python3 ~/adriana-kit/adriana.py setup` в фоне (~2 мин + модель 3 ГБ при первой озвучке). Сеть должна пускать `huggingface.co`, `us.aws.cdn.hf.co`, `download.pytorch.org`, `download-r2.pytorch.org`, иначе попроси Сергея разрешить их.
+3. Синтаксис и теги — `~/adriana-kit/README.md` (один раз), список тегов — `adriana.py list`.
 
 ## 2. Сценарий → `~/adriana/<имя>.txt`
 Перепиши текст Сергея в формат ADRIANA, не меняя смысл и слова (мат, треш, стёб — как есть):
