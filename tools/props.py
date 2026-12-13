@@ -31,7 +31,7 @@ def render(spec, out):
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
         json.dump(spec, f)
     env = dict(os.environ, NODE_PATH=os.path.join(KIT, "node_modules"))
-    r = subprocess.run(["node", os.path.join(KIT, "tools", "render.mjs"), f.name, os.path.abspath(out)], cwd=KIT, env=env)
+    r = subprocess.run([shutil.which("node") or "node", os.path.join(KIT, "tools", "render.mjs"), f.name, os.path.abspath(out)], cwd=KIT, env=env)
     if r.returncode: sys.exit("render failed")
     print(os.path.abspath(out))
 
@@ -57,10 +57,13 @@ def main():
 
     if c == "setup":
         if not os.path.exists(os.path.join(KIT, "node_modules", "puppeteer-core")):
-            subprocess.run(["npm", "i", "--no-audit", "--no-fund", "puppeteer-core@23"], cwd=KIT, check=True)
-        for b in ["/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"]:
-            if os.path.exists(b): print("chrome:", b); break
-        else: print("!! нет Chrome — задай CHROME=/путь")
+            subprocess.run([shutil.which("npm") or "npm", "i", "--no-audit", "--no-fund"], cwd=KIT, check=True)
+        cands = [os.environ.get("CHROME", ""), "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser",
+                 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+                 r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+                 r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"]
+        ch = next((b for b in cands if b and os.path.exists(b)), None)
+        print("chrome:", ch or "!! нет Chrome — поставь Google Chrome или задай CHROME=/путь")
         print("ffmpeg:", shutil.which("ffmpeg") or "!! нет ffmpeg (нужен только для видео)")
         print(len(CAT["props"]), "props ready")
     elif c == "list":

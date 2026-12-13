@@ -1,0 +1,8 @@
+{
+  "name": "props",
+  "displayName": "PROPS — 3D prop library",
+  "description": "98 optimized GLB props (money, weed, pills, retro/VHS, furniture, street, vehicles, buildings, rigged characters with animations) + three.js loader + headless render CLI (stills, alpha turntables, animations).",
+  "author": { "name": "Serhii (UNRL)", "email": "unrealitysergey@gmail.com" },
+  "homepage": "https://github.com/unrllq/cc/tree/props",
+  "keywords": ["3d", "glb", "three.js", "props", "video", "assets"]
+}

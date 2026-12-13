@@ -2,6 +2,17 @@
 
 98 оптимизированных GLB-моделей для сайтов, игр и видео. Ветка `props` репо `unrllq/cc`.
 
+## Установка
+| Где | Как |
+|---|---|
+| **Claude Code (плагин)** | `/plugin marketplace add unrllq/cc#props` → `/plugin install props@unrl-props` (медленный интернет: `export CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS=600000` перед запуском `claude`) |
+| **Claude Code / Codex / Cursor (скилл + кит в ~/props-kit)** | macOS/Linux: `curl -fsSL https://raw.githubusercontent.com/unrllq/cc/props/install.sh \| bash` · Windows: `irm https://raw.githubusercontent.com/unrllq/cc/props/install.ps1 \| iex` |
+| **claude.ai** | скилл `props` (кит клонируется в облачную сессию сам) |
+| **Любой агент** | `git clone --depth 1 --branch props https://github.com/unrllq/cc props-kit` → `AGENTS.md` |
+| **Только модели для сайта** | `https://cdn.jsdelivr.net/gh/unrllq/cc@props/models/<cat>/<id>.glb` или `globalThis.PROPS_BASE = 'https://cdn.jsdelivr.net/gh/unrllq/cc@props/'` перед импортом `lib/props.js` |
+
+Нужно: git, Python 3, Node 18+, Google Chrome (для рендера), ffmpeg (для видео; mac: `brew install ffmpeg`, win: `winget install ffmpeg`).
+
 ## Правила моделей
 - Метры, Y-up, стоят на `y=0`, центр по X/Z (`normalized: true` в каталоге).
 - Персонажи с ригом и `fps_arms_pistol` оставлены как в исходнике (`normalized: false`) — рост ставь через `loadProp(id, {height: 1.75, ground: true})`.

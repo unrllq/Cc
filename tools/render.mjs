@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const require = (await import('node:module')).createRequire(import.meta.url);
 let puppeteer;
-for (const p of [process.env.PUPPETEER_PATH, 'puppeteer-core', path.join(process.env.HOME, 'props-kit/node_modules/puppeteer-core')]) {
+for (const p of [process.env.PUPPETEER_PATH, 'puppeteer-core', path.join(process.env.HOME || process.env.USERPROFILE || '', 'props-kit/node_modules/puppeteer-core')]) {
   try { if (p) { puppeteer = require(p); break; } } catch {}
 }
 if (!puppeteer) { console.error('npm i puppeteer-core  (in the kit folder)'); process.exit(1); }
@@ -23,7 +23,15 @@ const server = http.createServer((req, res) => {
 });
 await new Promise(r => server.listen(0, r));
 const PORT = server.address().port;
-const CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(fs.existsSync);
+const CHROME = process.env.CHROME || [
+  '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+  path.join(process.env.LOCALAPPDATA || '', 'Google\\Chrome\\Application\\chrome.exe'),
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+].find(p => p && fs.existsSync(p));
+if (!CHROME) { console.error('Chrome не найден — поставь Chrome или задай CHROME=/путь/к/chrome'); process.exit(1); }
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new',
   args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] });
 

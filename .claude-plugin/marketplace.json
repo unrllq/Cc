@@ -1,0 +1,8 @@
+{
+  "name": "unrl-props",
+  "description": "UNRL / Serhii — 3D prop library for sites, games and video",
+  "owner": { "name": "Serhii (UNRL)", "email": "unrealitysergey@gmail.com" },
+  "plugins": [
+    { "name": "props", "source": "./", "description": "98 GLB props + three.js loader + render CLI (stills, alpha turntables, animations)" }
+  ]
+}
