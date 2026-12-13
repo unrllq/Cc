@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""STUDIO — timeline.json -> 1440p30 master -> parts <= 95 MB.
+
+  studio.py align AUDIO -o words.json [--start S --dur D]
+  studio.py prep JOB                      media -> frame sequences (cache/media)
+  studio.py stills JOB 1.5 4 9.2 ...      key frames + contact sheet (cache/stills/sheet.jpg)
+  studio.py render JOB [-o out.mp4] [--workers 4] [--fresh]
+  studio.py split FILE [--max-mb 95]
+"""
+import argparse, hashlib, json, math, os, shutil, subprocess, sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+VIDEO = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
+
+
+def sh(cmd, **kw):
+    return subprocess.run(cmd, check=True, **kw)
+
+
+def load(job):
+    job = Path(job).resolve()
+    return job, json.loads((job / "timeline.json").read_text())
+
+
+def probe_dur(p):
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)],
+                         capture_output=True, text=True).stdout.strip()
+    return float(out or 0)
+
+
+def prep(job_dir):
+    job, tl = load(job_dir)
+    fps = tl.get("fps", 30)
+    cache = job / "cache" / "media"
+    cache.mkdir(parents=True, exist_ok=True)
+    idx_p = job / "cache" / "media.json"
+    idx = json.loads(idx_p.read_text()) if idx_p.exists() else {}
+    for name, src in tl.get("media", {}).items():
+        sp = (job / src).resolve()
+        if sp.suffix.lower() in VIDEO:
+            d = cache / name
+            stamp = f"{sp}:{sp.stat().st_mtime}:{fps}"
+            if idx.get(name, {}).get("stamp") == stamp and d.exists():
+                continue
+            shutil.rmtree(d, ignore_errors=True); d.mkdir()
+            sh(["ffmpeg", "-v", "error", "-i", str(sp), "-vf", f"fps={fps},scale=1600:-2:flags=lanczos", "-q:v", "2", str(d / "%05d.jpg")])
+            n = len(list(d.glob("*.jpg")))
+            idx[name] = {"type": "seq", "path": os.path.relpath(d, job), "n": n, "fps": fps, "stamp": stamp}
+            print(f"  media {name}: {n} frames")
+        else:
+            idx[name] = {"type": "img", "path": os.path.relpath(sp, job)}
+    idx_p.write_text(json.dumps(idx, indent=1))
+    return idx
+
+
+def node(job, *args):
+    sh(["node", str(HERE / "render.cjs"), str(job), *args])
+
+
+def stills(job_dir, times, workers=4):
+    job, tl = load(job_dir)
+    prep(job)
+    d = job / "cache" / "stills"
+    shutil.rmtree(d, ignore_errors=True)
+    node(job, "--stills", ",".join(str(t) for t in times), "--workers", str(workers), "--force")
+    files = sorted(d.glob("s_*.jpg"))
+    cols = 3 if len(files) > 4 else 2
+    rows = math.ceil(len(files) / cols)
+    sh(["ffmpeg", "-v", "error", "-y", "-pattern_type", "glob", "-i", str(d / "s_*.jpg"), "-vf",
+        f"scale=960:-2,pad=iw+12:ih+12:6:6:black,tile={cols}x{rows}", "-frames:v", "1", "-q:v", "3", str(d / "sheet.jpg")])
+    print(d / "sheet.jpg")
+    return files
+
+
+def tl_hash(job, tl):
+    h = hashlib.sha1(json.dumps(tl, sort_keys=True).encode())
+    for f in sorted((HERE / "runtime").glob("*.*")):
+        h.update(f.read_bytes())
+    return h.hexdigest()
+
+
+def render(job_dir, out=None, workers=4, fresh=False, max_mb=95):
+    job, tl = load(job_dir)
+    prep(job)
+    fps, dur = tl.get("fps", 30), tl["duration"]
+    frames = job / "cache" / "frames"
+    hp = job / "cache" / "frames.hash"
+    hsh = tl_hash(job, tl)
+    if fresh or (hp.exists() and hp.read_text() != hsh):
+        shutil.rmtree(frames, ignore_errors=True)
+    frames.mkdir(parents=True, exist_ok=True)
+    hp.write_text(hsh)
+    node(job, "--frames", "--workers", str(workers))
+    out = Path(out or job / (tl.get("name", "studio") + ".mp4")).resolve()
+    cmd = ["ffmpeg", "-v", "error", "-y", "-framerate", str(fps), "-i", str(frames / "%05d.jpg")]
+    a = tl.get("audio")
+    if a:
+        cmd += ["-ss", str(a.get("start", 0)), "-t", str(dur), "-i", str((job / a["src"]).resolve())]
+    cmd += ["-c:v", "libx264", "-preset", "slow", "-crf", str(tl.get("crf", 16)), "-pix_fmt", "yuv420p",
+            "-force_key_frames", "expr:gte(t,n_forced*2)", "-r", str(fps)]
+    if a:
+        cmd += ["-c:a", "aac", "-b:a", "256k", "-af", f"afade=t=out:st={dur - 0.25}:d=0.25", "-shortest"]
+    cmd += ["-movflags", "+faststart", str(out)]
+    sh(cmd)
+    mb = out.stat().st_size / 1e6
+    print(f"{out}  {mb:.1f} MB  {probe_dur(out):.2f}s")
+    parts = split(out, max_mb) if mb > max_mb else [out]
+    return out, parts
+
+
+def split(f, max_mb=95):
+    f = Path(f).resolve()
+    size, dur = f.stat().st_size / 1e6, probe_dur(f)
+    n = math.ceil(size / (max_mb * 0.92))
+    seg = dur / n
+    d = f.parent / (f.stem + "_parts")
+    shutil.rmtree(d, ignore_errors=True); d.mkdir()
+    parts = []
+    for i in range(n):
+        p = d / f"{f.stem}_part{i + 1}of{n}.mp4"
+        sh(["ffmpeg", "-v", "error", "-y", "-ss", f"{i * seg:.3f}", "-i", str(f), "-t", f"{seg:.3f}", "-c", "copy",
+            "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", str(p)])
+        parts.append(p)
+        print(f"  {p.name}  {p.stat().st_size / 1e6:.1f} MB")
+    return parts
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    a = sp.add_parser("align"); a.add_argument("audio"); a.add_argument("-o", required=True)
+    a.add_argument("--lang", default="ru"); a.add_argument("--model", default="small")
+    a.add_argument("--start", type=float, default=0); a.add_argument("--dur", type=float)
+    p = sp.add_parser("prep"); p.add_argument("job")
+    s = sp.add_parser("stills"); s.add_argument("job"); s.add_argument("times", nargs="+", type=float)
+    r = sp.add_parser("render"); r.add_argument("job"); r.add_argument("-o"); r.add_argument("--workers", type=int, default=4)
+    r.add_argument("--fresh", action="store_true"); r.add_argument("--max-mb", type=float, default=95)
+    x = sp.add_parser("split"); x.add_argument("file"); x.add_argument("--max-mb", type=float, default=95)
+    g = ap.parse_args()
+    if g.cmd == "align":
+        sys.path.insert(0, str(HERE / "tools"))
+        from align import align
+        w = align(g.audio, g.lang, g.model, g.start, g.dur)
+        Path(g.o).write_text(json.dumps(w, ensure_ascii=False, indent=0))
+        print(len(w), "words")
+    elif g.cmd == "prep":
+        prep(g.job)
+    elif g.cmd == "stills":
+        stills(g.job, g.times)
+    elif g.cmd == "render":
+        render(g.job, g.o, g.workers, g.fresh, g.max_mb)
+    elif g.cmd == "split":
+        split(g.file, g.max_mb)
+
+
+if __name__ == "__main__":
+    main()
