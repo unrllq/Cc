@@ -180,6 +180,7 @@ def music(job_dir, mood="investigation", prompt=None, bpm=None, seed=-1, dur=Non
     print(f"music: {mood} {d:.0f}s (~{d * 3 / 60 + 0.5:.0f} min on CPU)")
     sh(cmd, env=dict(os.environ, HF_HUB_DISABLE_XET="1"), cwd=str(Path.home()))
     if tp.exists():
+        tl = json.loads(tp.read_text())   # re-read: the storyboard may have been written while music generated
         tl["music"] = {"src": out_name, "gain": gain, "duck": 0.65, "fadeIn": 1.5, "fadeOut": 2.5}
         tp.write_text(json.dumps(tl, ensure_ascii=False, indent=1))
     print("->", out)
