@@ -1,0 +1,8 @@
+[excited] One video a week? That's cute.
+[fast] What if you dropped ten. Twenty. Thirty videos a week?
+[slow] Meet Go Crazy. A plugin for Claude Code.
+[normal] You give Claude a topic.
+[fast] Script. Voiceover. Typography on every word. Three D props. Final render. Done in minutes.
+[whisper] While you sleep, Claude is editing.
+[excited] More videos. More views. More money.
+[normal] Go Crazy. A content factory inside Claude.

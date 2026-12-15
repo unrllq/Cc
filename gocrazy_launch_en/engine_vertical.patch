@@ -1,0 +1,257 @@
+diff -ru a/gocrazy.py b/gocrazy.py
+--- a/gocrazy.py	2026-12-15 06:18:21.047251060 +0000
++++ b/gocrazy.py	2026-12-15 06:18:21.049140261 +0000
+@@ -200,6 +200,7 @@
+         vc = voice_clone_dir()
+         cmd = [str(OV_PY), "-I", str(vc / "scripts" / "clone.py"), "--voice", name, "--text-file", str(Path(script).resolve()), "--out", str(out)]
+         if speed: cmd += ["--speed", str(speed)]
++        if lang: cmd += ["--lang", lang]
+         env = dict(os.environ, HF_HUB_DISABLE_XET="1")
+         sh(cmd, env=env)
+     # loudness to -14 LUFS for the master
+diff -ru a/render.cjs b/render.cjs
+--- a/render.cjs	2026-12-15 06:18:21.069241917 +0000
++++ b/render.cjs	2026-12-15 06:18:21.073161026 +0000
+@@ -39,7 +39,7 @@
+ 
+ async function worker(id, frames, outFn, log) {
+   const browser = await chromium.launch({ args: ['--force-color-profile=srgb', '--font-render-hinting=none', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+-  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: scale });
++  const page = await browser.newPage({ viewport: { width: (tl.size || [1920, 1080])[0], height: (tl.size || [1920, 1080])[1] }, deviceScaleFactor: scale });
+   page.on('pageerror', e => console.log('PAGEERR', e.message));
+   page.on('console', m => { if (m.type() === 'error') console.log('CONSOLE', m.text()); });
+   await page.addInitScript(j => { window.__JOB = j; }, JOB);
+diff -ru a/runtime/modules.js b/runtime/modules.js
+--- a/runtime/modules.js	2026-12-15 06:18:21.092516325 +0000
++++ b/runtime/modules.js	2026-12-15 06:18:21.093740030 +0000
+@@ -10,6 +10,7 @@
+     let img;
+     if (it.media) {
+       img = h('img', 'cover', { position: 'absolute', inset: 0 });
++      if (it.pos) img.style.objectPosition = it.pos;
+       w.appendChild(img);
+       if (it.dim) w.appendChild(h('div', 'abs', { inset: 0, background: `rgba(0,0,0,${it.dim})` }));
+     }
+@@ -31,7 +32,7 @@
+       alignItems: { left: 'flex-start', center: 'center', right: 'flex-end' }[it.align || 'left'],
+       textAlign: it.align || 'left', color: col(it.color || 'ink'), gap: px(it.gap ?? 0),
+     });
+-    if (it.align === 'center' && it.x == null) { root.style.left = '0'; root.style.width = '1920px'; }
++    if (it.align === 'center' && it.x == null) { root.style.left = '0'; root.style.width = S.W + 'px'; }
+     if (it.anchor === 'bottom') { root.style.top = 'auto'; root.style.bottom = px(it.bottom ?? 120); }
+     w.appendChild(root);
+     const L = it.lines.map((l, i) => {
+@@ -132,6 +133,7 @@
+     if (it.border) c.style.boxShadow = `0 0 0 ${it.border[0]}px ${col(it.border[1])}`;
+     if (it.shadow) c.style.boxShadow = '0 40px 80px -30px rgba(0,0,0,.5)';
+     const img = h('img');
++    if (it.pos) img.style.objectPosition = it.pos;
+     c.appendChild(img); w.appendChild(c);
+     let cap;
+     if (it.cap) {
+@@ -166,7 +168,7 @@
+   // ======================= iris: photo-word in a line that becomes the frame =======================
+   // {rows:[[{t,at}|{media,at,w}]], size, y, color, expandAt, expandDur, shrinkAt, shrinkTo:{x,y,w,h,r}, t0}
+   M.iris = (it, w) => {
+-    const root = h('div', 'kin', { left: 0, width: '1920px', top: px(it.y ?? 380), alignItems: 'center', color: col(it.color || 'ink'), gap: px(it.gap ?? 6) });
++    const root = h('div', 'kin', { left: 0, width: S.W + 'px', top: px(it.y ?? 380), alignItems: 'center', color: col(it.color || 'ink'), gap: px(it.gap ?? 6) });
+     w.appendChild(root);
+     const parts = [];
+     let pill, pimg, pdef;
+@@ -214,10 +216,10 @@
+         const p = prog(t, ex, ed, E.inOut4);
+         root.style.opacity = 1 - prog(t, ex, ed * 0.6);
+         root.style.transform = `scale(${1 + p * 0.6})`;
+-        let R = { x: lerp(rect0.x, 0, p), y: lerp(rect0.y, 0, p), w: lerp(rect0.w, 1920, p), h: lerp(rect0.h, 1080, p), r: lerp(rect0.h / 2, 0, p) };
++        let R = { x: lerp(rect0.x, 0, p), y: lerp(rect0.y, 0, p), w: lerp(rect0.w, S.W, p), h: lerp(rect0.h, S.H, p), r: lerp(rect0.h / 2, 0, p) };
+         if (it.shrinkAt != null && t >= it.shrinkAt) {
+           const q = prog(t, it.shrinkAt, it.shrinkDur ?? 0.8, E.inOut4), s = it.shrinkTo;
+-          R = { x: lerp(0, s.x, q), y: lerp(0, s.y, q), w: lerp(1920, s.w, q), h: lerp(1080, s.h, q), r: lerp(0, s.r ?? 0, q) };
++          R = { x: lerp(0, s.x, q), y: lerp(0, s.y, q), w: lerp(S.W, s.w, q), h: lerp(S.H, s.h, q), r: lerp(0, s.r ?? 0, q) };
+         }
+         Object.assign(big.style, { display: '', left: R.x + 'px', top: R.y + 'px', width: R.w + 'px', height: R.h + 'px', borderRadius: R.r + 'px' });
+         S.setImg(bimg, src);
+@@ -258,7 +260,7 @@
+     const cw = it.cw || 360, ch = it.ch || 460, R = S.rng(it.seed || 7);
+     const def = [[-640, -250, -9, 0.9], [620, -270, 7, 0.85], [-700, 230, 6, 0.95], [690, 240, -6, 0.92], [-260, -330, 4, 0.7], [250, 330, -5, 0.75], [0, -360, -3, 0.6], [-30, 360, 3, 0.65]];
+     const C = it.images.map((m, i) => {
+-      const c = h('div', 'card', { left: px(960 - cw / 2), top: px(540 - ch / 2), width: px(cw), height: px(ch), borderRadius: '14px', boxShadow: '0 30px 60px -25px rgba(0,0,0,.5)' });
++      const c = h('div', 'card', { left: px(S.W / 2 - cw / 2), top: px(S.H / 2 - ch / 2), width: px(cw), height: px(ch), borderRadius: '14px', boxShadow: '0 30px 60px -25px rgba(0,0,0,.5)' });
+       const img = h('img');
+       c.appendChild(img); w.appendChild(c);
+       return { m, c, img, r0: (R() - 0.5) * 16, ox: (R() - 0.5) * 30, oy: (R() - 0.5) * 30, tg: (it.targets || def)[i % def.length] };
+@@ -375,10 +377,10 @@
+   // ======================= transitions =======================
+   // blocks: rows of two blocks sliding in from both edges, meet at `at`, then open (Block Transition 36478)
+   M.blocks = (it, w) => {
+-    const n = it.rows || 6, rh = 1080 / n, dur = it.dur ?? 0.9, stag = it.stagger ?? 0.05;
++    const n = it.rows || 6, rh = S.H / n, dur = it.dur ?? 0.9, stag = it.stagger ?? 0.05;
+     const B = [];
+     for (let i = 0; i < n; i++) for (const side of [0, 1]) {
+-      const e = h('div', 'abs', { top: i * rh - 1 + 'px', height: rh + 2 + 'px', width: '961px', left: side ? '959px' : '0', background: col(it.color || 'acc') });
++      const e = h('div', 'abs', { top: i * rh - 1 + 'px', height: rh + 2 + 'px', width: S.W / 2 + 1 + 'px', left: side ? S.W / 2 - 1 + 'px' : '0', background: col(it.color || 'acc') });
+       w.appendChild(e); B.push({ e, i, side });
+     }
+     const mid = it.mid;
+@@ -396,7 +398,7 @@
+   };
+   // pixels: random cells snap on before `mid`, snap off after (Pixelated reveal 20033)
+   M.pixels = (it, w) => {
+-    const cols = it.cols || 16, rows = Math.round(cols * 9 / 16), cw = 1920 / cols, chh = 1080 / rows, dur = it.dur ?? 0.7, R = S.rng(it.seed || 3);
++    const cols = it.cols || 16, rows = Math.round(cols * S.H / S.W), cw = S.W / cols, chh = S.H / rows, dur = it.dur ?? 0.7, R = S.rng(it.seed || 3);
+     const C = [];
+     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+       const e = h('div', 'abs', { left: x * cw + 'px', top: y * chh + 'px', width: cw + 1 + 'px', height: chh + 1 + 'px', background: col(it.color || 'ink') });
+@@ -408,15 +410,15 @@
+   M.square = (it, w) => {
+     const e = h('div', 'abs', { background: col(it.color || 'acc'), width: '10px', height: '10px', left: 0, top: 0 });
+     w.appendChild(e);
+-    const dur = it.dur ?? 0.8, x = it.x ?? 960, y = it.y ?? 540;
++    const dur = it.dur ?? 0.8, x = it.x ?? S.W / 2, y = it.y ?? S.H / 2, big = Math.hypot(S.W, S.H) * 1.9;
+     return {
+       update(t) {
+         if (t < it.mid) {
+-          const p = prog(t, it.mid - dur / 2, dur / 2, E.inOut4), s = lerp(0, 4400, p);
++          const p = prog(t, it.mid - dur / 2, dur / 2, E.inOut4), s = lerp(0, big, p);
+           Object.assign(e.style, { left: x - s / 2 + 'px', top: y - s / 2 + 'px', width: s + 'px', height: s + 'px', transform: `rotate(${(1 - p) * 45}deg)` });
+         } else {
+           const p = prog(t, it.mid, dur / 2, E.inOut4);
+-          Object.assign(e.style, { left: 0, top: -p * 1080 + 'px', width: '1920px', height: '1080px', transform: '' });
++          Object.assign(e.style, { left: 0, top: -p * S.H + 'px', width: S.W + 'px', height: S.H + 'px', transform: '' });
+         }
+       },
+     };
+diff -ru a/runtime/modules2.js b/runtime/modules2.js
+--- a/runtime/modules2.js	2026-12-15 06:18:21.105230636 +0000
++++ b/runtime/modules2.js	2026-12-15 06:18:21.109142356 +0000
+@@ -11,7 +11,7 @@
+   // ======================= zoom: fly through a headline into the hero frame =======================
+   // {hero, photos:[], headline, at, flyAt, dur, size, color, t0}
+   M.zoom = (it, w) => {
+-    const W = 1920, H = 1080, P = 1000, START = P - P / 0.2, QMAX = 2;
++    const W = S.W, H = S.H, P = 1000, START = P - P / 0.2, QMAX = 2;
+     const SL = Array.from({ length: 12 }, (_, i) => {
+       const d = 0.12 + i * 0.054, reach = -START / P;
+       const r = Math.max(0.17, (0.6 * (1 + reach * 0.05)) / (1 + reach * d)), a = i * 2.39996 + 0.6;
+@@ -81,7 +81,7 @@
+   // ======================= deal: cards rise from lower corners, untwist, land in a grid =======================
+   // {cards:[{media,cap}|{title,text}], cols, at, step, flight, aspect, gap, tint, tintInk, y0, maxW}
+   M.deal = (it, w) => {
+-    const W = 1920, H = 1080, n = it.cards.length, cols = Math.min(it.cols || 3, n), rows = Math.ceil(n / cols);
++    const W = S.W, H = S.H, n = it.cards.length, cols = Math.min(it.cols || 3, n), rows = Math.ceil(n / cols);
+     const gap = it.gap ?? 22, aspect = it.aspect ?? 0.62, head = it.headroom ?? 0.14, foot = it.footroom ?? 0.1;
+     const availW = Math.min(W * 0.9, it.maxW || 1500), availH = H * (1 - head - foot);
+     const cw = Math.min((availW - gap * (cols - 1)) / cols, (availH - gap * (rows - 1)) / rows / aspect), ch = cw * aspect;
+@@ -204,7 +204,7 @@
+   // ======================= coin: 3D coin breaks out of a paper sleeve and spins =======================
+   // {x,y,size,symbol,label,at,breakAt,turns,spinDur,color}
+   M.coin = (it, w) => {
+-    const D = it.size ?? 420, T = D * 0.09, x = it.x ?? 960, y = it.y ?? 540;
++    const D = it.size ?? 420, T = D * 0.09, x = it.x ?? S.W / 2, y = it.y ?? S.H / 2;
+     const pane = h('div', 'abs', { left: x - D / 2 + 'px', top: y - D / 2 + 'px', width: D + 'px', height: D + 'px', perspective: '1400px' });
+     const coin = h('div', 'abs', { inset: 0, transformStyle: 'preserve-3d' });
+     pane.appendChild(coin); w.appendChild(pane);
+@@ -257,7 +257,7 @@
+   // {text, media, at, openAt, dur, size, color, t0}
+   M.aperture = (it, w) => {
+     const mk = cls => {
+-      const e = h('div', 'abs', { left: 0, width: '1920px', top: '50%', textAlign: 'center', fontFamily: 'Anton', textTransform: 'uppercase',
++      const e = h('div', 'abs', { left: 0, width: S.W + 'px', top: '50%', textAlign: 'center', fontFamily: 'Anton', textTransform: 'uppercase',
+         fontSize: px(it.size || 330), lineHeight: '1', color: col(it.color || 'ink'), transform: 'translateY(-50%)', whiteSpace: 'nowrap' }, S.mark(it.text));
+       w.appendChild(e); return e;
+     };
+@@ -273,8 +273,8 @@
+         top.style.transform = `translateY(calc(-50% - ${gap / 2}px)) translateY(${(1 - ent) * 60}px)`;
+         bot.style.transform = `translateY(calc(-50% + ${gap / 2}px)) translateY(${(1 - ent) * -60}px)`;
+         top.style.opacity = bot.style.opacity = ent;
+-        const hh = lerp(0, 1080, p), ww = lerp(it.winW ?? 1400, 1920, E.inOut3(p));
+-        Object.assign(win.style, { left: (1920 - ww) / 2 + 'px', top: (1080 - hh) / 2 + 'px', width: ww + 'px', height: hh + 'px', display: p > 0 ? '' : 'none' });
++        const hh = lerp(0, S.H, p), ww = lerp(it.winW ?? Math.min(1400, S.W * 0.8), S.W, E.inOut3(p));
++        Object.assign(win.style, { left: (S.W - ww) / 2 + 'px', top: (S.H - hh) / 2 + 'px', width: ww + 'px', height: hh + 'px', display: p > 0 ? '' : 'none' });
+         img.style.transform = `scale(${lerp(1.25, 1, p)})`;
+         feed(img, lt, it);
+       },
+diff -ru a/runtime/props3d.js b/runtime/props3d.js
+--- a/runtime/props3d.js	2026-12-15 06:18:21.120079870 +0000
++++ b/runtime/props3d.js	2026-12-15 06:18:21.122458766 +0000
+@@ -1,5 +1,5 @@
+ /* GOCRAZY · prop3d — real 3D props (Sergey's props kit, three.js) rendered per frame inside the same shot.
+-   Screen-space authoring: x, y = centre on the 1920×1080 stage (px), size = longest side on screen (px); characters (clip/character:true): size = height.
++   Screen-space authoring: x, y = centre on the stage (1920×1080 by default, timeline "size") (px), size = longest side on screen (px); characters (clip/character:true): size = height.
+    {type:'prop3d', at, until, fov, exposure, env, key, light:[x,y,z],
+     props:[{id, at, x, y, size, rot:[x,y,z], motion:'pop'|'drop'|'fall'|'spin'|'float'|'fly'|'none', dur, spin, z,
+             clip, animSpeed, part, exitAt, exit:'shrink'|'drop'|'fly', seed}],
+@@ -13,15 +13,15 @@
+     if (p < 2.5 / d) return n * (p -= 2.25 / d) * p + 0.9375; return n * (p -= 2.625 / d) * p + 0.984375; };
+ 
+   M.prop3d = (it, wrap) => {
+-    const cv = h('canvas', '', { position: 'absolute', inset: 0, width: '1920px', height: '1080px' });
++    const cv = h('canvas', '', { position: 'absolute', inset: 0, width: S.W + 'px', height: S.H + 'px' });
+     wrap.appendChild(cv);
+-    const fov = it.fov ?? 30, visH = 2 * D * Math.tan((fov * Math.PI) / 360), PX = 1080 / visH; // px per metre at z=0
++    const fov = it.fov ?? 30, visH = 2 * D * Math.tan((fov * Math.PI) / 360), PX = S.H / visH; // px per metre at z=0
+     // expand rain into individual falling props
+     const list = [...(it.props || [])];
+     if (it.rain) {
+       const r = it.rain, R = S.rng(r.seed || 11), ids = r.ids || [r.id], n = r.count ?? 24, dur = r.dur ?? 3.5, at = r.at ?? it.at;
+       const sz = r.size || [120, 220];
+-      for (let i = 0; i < n; i++) list.push({ id: ids[i % ids.length], at: at + R() * (r.spread ?? 1.6), x: 80 + R() * 1760, y: 540,
++      for (let i = 0; i < n; i++) list.push({ id: ids[i % ids.length], at: at + R() * (r.spread ?? 1.6), x: 80 + R() * (S.W - 160), y: S.H / 2,
+         size: lerp(sz[0], sz[1], R()), motion: 'fall', dur: dur * lerp(0.8, 1.25, R()), z: (R() - 0.5) * 300, seed: i * 7 + 3,
+         rot: [R() * 360, R() * 360, R() * 360] });
+     }
+@@ -32,13 +32,13 @@
+       globalThis.PROPS_BASE = location.origin + '/__kit/';
+       const r = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, preserveDrawingBuffer: true });
+       r.setPixelRatio(window.devicePixelRatio || 1);
+-      r.setSize(1920, 1080, false);
++      r.setSize(S.W, S.H, false);
+       r.setClearColor(0x000000, 0);
+       r.outputColorSpace = THREE.SRGBColorSpace;
+       r.toneMapping = THREE.ACESFilmicToneMapping;
+       r.toneMappingExposure = it.exposure ?? 1.0;
+       const scene = new THREE.Scene();
+-      const cam = new THREE.PerspectiveCamera(fov, 1920 / 1080, 0.1, 200);
++      const cam = new THREE.PerspectiveCamera(fov, S.W / S.H, 0.1, 200);
+       cam.position.set(0, 0, D); cam.lookAt(0, 0, 0);
+       await P.studioLights(scene, r, { env: it.env ?? 1, key: it.key ?? 2.2, shadows: false });
+       const rim = new THREE.DirectionalLight(0xffffff, it.rim ?? 1.2); rim.position.set(-4, 3, -3); scene.add(rim);
+@@ -74,7 +74,7 @@
+         if (!st.ok) return;
+         for (const o of st.objs) {
+           const p = o.p, lt = t - (p.at ?? it.at), base = p.rot || [0, 0, 0];
+-          let x = p.x ?? 960, y = p.y ?? 540, z = p.z ?? 0, s = 1, rx = base[0], ry = base[1], rz = base[2];
++          let x = p.x ?? S.W / 2, y = p.y ?? S.H / 2, z = p.z ?? 0, s = 1, rx = base[0], ry = base[1], rz = base[2];
+           const m = p.motion || 'pop', dur = p.dur;
+           if (lt < 0) { o.pivot.visible = false; continue; }
+           o.pivot.visible = true;
+@@ -84,7 +84,7 @@
+             y = y - (1 - b) * 900; const k = 1 - E.out3(q);
+             rx += k * 160; ry += k * 90; rz += k * 50;
+           } else if (m === 'fall') {
+-            const q = lt / (dur ?? 4); y = lerp(-260, 1340, q);
++            const q = lt / (dur ?? 4); y = lerp(-260, S.H + 260, q);
+             rx += o.spinV[0] * lt; ry += o.spinV[1] * lt; rz += o.spinV[2] * lt;
+             if (q > 1.05) o.pivot.visible = false;
+           } else if (m === 'float') {
+@@ -100,7 +100,7 @@
+             else if (p.exit === 'drop') { y += E.in3(q) * 1300; rx += q * 120; }
+             else if (p.exit === 'fly') z += E.in3(q) * 1200;
+           }
+-          o.pivot.position.set((x - 960) / PX, (540 - y) / PX, z / PX);
++          o.pivot.position.set((x - S.W / 2) / PX, (S.H / 2 - y) / PX, z / PX);
+           o.pivot.rotation.set(rx * deg, ry * deg, rz * deg);
+           o.pivot.scale.setScalar(Math.max(s, 1e-4));
+           if (o.action) o.obj.mixer.setTime(lt * (p.animSpeed ?? 1));
+diff -ru a/runtime/studio.js b/runtime/studio.js
+--- a/runtime/studio.js	2026-12-15 06:18:21.080705599 +0000
++++ b/runtime/studio.js	2026-12-15 06:18:21.082403246 +0000
+@@ -80,6 +80,8 @@
+     const J = window.__JOB;
+     S.tl = J.timeline; S.words = J.words || []; S.media = J.media || {};
+     S.fps = S.tl.fps || 30;
++    [S.W, S.H] = S.tl.size || [1920, 1080];
++    for (const e of [document.documentElement, document.body, document.getElementById('stage')]) { e.style.width = S.W + 'px'; e.style.height = S.H + 'px'; }
+     const th = Object.assign({ paper: '#ECEBE6', ink: '#0A0A0A', acc: '#D4FF2A', alt: '#FF4B1F', dark: '#0B0B0C' }, S.tl.theme || {});
+     const st = (S.stage = document.getElementById('stage'));
+     for (const k in th) st.style.setProperty('--' + k, th[k]);
