@@ -18,11 +18,11 @@ J.bg(t_for, t_nob, media="toilet_a", t0=0.5, pos="50% 40%")
 J.kin(t_for, t_nob, [L("for *real.*", t_for - 0.05, 150, "serif", "paper")], y=1560)
 
 # 2 · nobody edited it. not one human.
-t_i = w("i", t_nob)
+t_i = round(w("typed") - 0.3, 3)
 J.add(type="pixels", mid=t_nob, dur=0.45, cols=9, color="acc", z=80)
 J.bg(t_nob, t_i, "paper")
 J.kin(t_nob, t_i, [L("NOBODY", t_nob - 0.05, 190, "giant"), L("[EDITED IT.]", w("edit", t_nob) - 0.2, 120)], y=180)
-J.add(type="counter", at=w("not", t_nob) - 0.3, until=t_i, from_=9, to=0, dur=0.7, size=720, color="acc", right=330, y=640, font="Anton")
+J.add(type="counter", at=w("not", t_nob) - 0.3, until=t_i, from_=9, to=0, dur=0.7, size=720, color="acc", right=400, y=640, font="Anton")
 J.kin(w("not", t_nob), t_i, [L("HUMANS INVOLVED", w("human") - 0.2, 46, "mono")], x=80, y=1620)
 
 # 3 · I typed one line, and Claude did everything

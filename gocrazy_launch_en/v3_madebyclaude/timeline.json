@@ -1,0 +1,653 @@
+{
+ "name": "GOCRAZY_v3_madebyclaude_9x16",
+ "fps": 30,
+ "crf": 16,
+ "size": [
+  1080,
+  1920
+ ],
+ "theme": {
+  "paper": "#EFEBE3",
+  "ink": "#141413",
+  "acc": "#E8763A",
+  "alt": "#2F6BFF",
+  "dark": "#141413"
+ },
+ "audio": {
+  "src": "voice.wav",
+  "start": 0
+ },
+ "words": "words.json",
+ "duration": 25.85,
+ "media": {
+  "pinkroom_a": "host:pinkroom_a",
+  "pinkroom_b": "host:pinkroom_b",
+  "pinkroom_c": "host:pinkroom_c",
+  "garden_a": "host:garden_a",
+  "garden_b": "host:garden_b",
+  "garden_c": "host:garden_c",
+  "dolphin_a": "host:dolphin_a",
+  "dolphin_b": "host:dolphin_b",
+  "dolphin_c": "host:dolphin_c",
+  "dubai_a": "host:dubai_a",
+  "dubai_c": "host:dubai_c",
+  "dubai_monkey": "host:dubai_monkey",
+  "dubai_bts": "host:dubai_bts",
+  "lotus_a": "host:lotus_a",
+  "lotus_b": "host:lotus_b",
+  "lotus_c": "host:lotus_c",
+  "toilet_a": "host:toilet_a",
+  "toilet_b": "host:toilet_b",
+  "crowd_kiss": "host:crowd_kiss"
+ },
+ "items": [
+  {
+   "type": "bg",
+   "at": 0,
+   "until": 1.78,
+   "color": "dark"
+  },
+  {
+   "type": "kinetic",
+   "at": 0,
+   "until": 1.78,
+   "exit": false,
+   "x": 80,
+   "y": 560,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "THIS VIDEO",
+     "at": 0.05,
+     "size": 150,
+     "color": "paper"
+    },
+    {
+     "text": "was made by",
+     "at": 0.86,
+     "size": 130,
+     "style": "serif",
+     "color": "paper"
+    },
+    {
+     "text": "CLAUDE.",
+     "at": 1.23,
+     "size": 280,
+     "style": "giant",
+     "color": "acc"
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "at": 1.78,
+   "until": 3.2,
+   "color": "paper",
+   "media": "toilet_a",
+   "t0": 0.5,
+   "pos": "50% 40%"
+  },
+  {
+   "type": "kinetic",
+   "at": 1.78,
+   "until": 3.2,
+   "exit": false,
+   "x": 80,
+   "y": 1560,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "for *real.*",
+     "at": 1.73,
+     "size": 150,
+     "style": "serif",
+     "color": "paper"
+    }
+   ]
+  },
+  {
+   "type": "pixels",
+   "mid": 3.2,
+   "dur": 0.45,
+   "cols": 9,
+   "color": "acc",
+   "z": 80
+  },
+  {
+   "type": "bg",
+   "at": 3.2,
+   "until": 6.56,
+   "color": "paper"
+  },
+  {
+   "type": "kinetic",
+   "at": 3.2,
+   "until": 6.56,
+   "exit": false,
+   "x": 80,
+   "y": 180,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "NOBODY",
+     "at": 3.15,
+     "size": 190,
+     "style": "giant"
+    },
+    {
+     "text": "[EDITED IT.]",
+     "at": 3.5,
+     "size": 120
+    }
+   ]
+  },
+  {
+   "type": "counter",
+   "at": 4.62,
+   "until": 6.56,
+   "to": 0,
+   "dur": 0.7,
+   "size": 720,
+   "color": "acc",
+   "right": 400,
+   "y": 640,
+   "font": "Anton",
+   "from": 9
+  },
+  {
+   "type": "kinetic",
+   "at": 4.92,
+   "until": 6.56,
+   "exit": false,
+   "x": 80,
+   "y": 1620,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "HUMANS INVOLVED",
+     "at": 5.2,
+     "size": 46,
+     "style": "mono"
+    }
+   ]
+  },
+  {
+   "type": "square",
+   "mid": 6.56,
+   "dur": 0.45,
+   "color": "ink",
+   "z": 80
+  },
+  {
+   "type": "bg",
+   "at": 6.56,
+   "until": 10.92,
+   "color": "paper"
+  },
+  {
+   "type": "panel",
+   "at": 6.46,
+   "until": 10.92,
+   "x": 53.3,
+   "y": 100.0,
+   "w": 613.3,
+   "head": "claude code",
+   "headR": "1 line",
+   "title": "/gocrazy",
+   "rows": [
+    {
+     "k": ">",
+     "v": "make an ad about yourself",
+     "at": 6.760000000000001,
+     "type": true
+    },
+    {
+     "k": "01",
+     "v": "script ✓",
+     "at": 8.1,
+     "type": true
+    },
+    {
+     "k": "02",
+     "v": "voice ✓",
+     "at": 8.78,
+     "type": true
+    },
+    {
+     "k": "03",
+     "v": "word timing ✓",
+     "at": 9.74,
+     "type": true
+    },
+    {
+     "k": "04",
+     "v": "{location: dubai}",
+     "at": 10.92,
+     "color": "acc"
+    }
+   ],
+   "scale": 1.5
+  },
+  {
+   "type": "kinetic",
+   "at": 6.56,
+   "until": 8.1,
+   "exit": false,
+   "x": 80,
+   "y": 1150,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "I TYPED",
+     "at": 6.46,
+     "size": 150
+    },
+    {
+     "text": "*one line.*",
+     "at": 7.14,
+     "size": 190,
+     "style": "serif",
+     "color": "acc"
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 8.049999999999999,
+   "until": 8.729999999999999,
+   "exit": false,
+   "align": "center",
+   "y": 1150,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "SCRIPT",
+     "at": 8.02,
+     "size": 300,
+     "style": "giant",
+     "color": "ink"
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 8.729999999999999,
+   "until": 9.69,
+   "exit": false,
+   "align": "center",
+   "y": 1150,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "VOICE",
+     "at": 8.7,
+     "size": 300,
+     "style": "giant",
+     "color": "ink"
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 9.69,
+   "until": 10.92,
+   "exit": false,
+   "align": "center",
+   "y": 1080,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "EVERY",
+     "at": 9.84,
+     "size": 190,
+     "style": "giant",
+     "color": "alt"
+    },
+    {
+     "text": "SINGLE",
+     "at": 10.14,
+     "size": 190,
+     "style": "giant",
+     "color": "alt"
+    },
+    {
+     "text": "WORD.",
+     "at": 10.38,
+     "size": 190,
+     "style": "giant",
+     "color": "ink"
+    }
+   ],
+   "gap": -10
+  },
+  {
+   "type": "aperture",
+   "at": 10.87,
+   "until": 12.46,
+   "text": "DUBAI",
+   "media": "dubai_a",
+   "openAt": 11.09,
+   "dur": 0.6,
+   "size": 360,
+   "color": "ink",
+   "t0": 1.0
+  },
+  {
+   "type": "bg",
+   "at": 10.87,
+   "until": 12.46,
+   "color": "paper",
+   "z": 0
+  },
+  {
+   "type": "bg",
+   "at": 12.46,
+   "until": 14.86,
+   "color": "paper",
+   "media": "dubai_monkey",
+   "t0": 4.3,
+   "pos": "60% 50%"
+  },
+  {
+   "type": "kinetic",
+   "at": 12.46,
+   "until": 14.86,
+   "exit": false,
+   "x": 80,
+   "y": 1440,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "even the",
+     "at": 12.46,
+     "size": 100,
+     "style": "serif",
+     "color": "paper"
+    },
+    {
+     "text": "[MONKEY.]",
+     "at": 12.93,
+     "size": 140
+    },
+    {
+     "text": "— claude",
+     "at": 13.55,
+     "size": 50,
+     "style": "mono",
+     "color": "paper"
+    }
+   ]
+  },
+  {
+   "type": "blocks",
+   "mid": 14.86,
+   "dur": 0.45,
+   "rows": 8,
+   "color": "acc",
+   "z": 80
+  },
+  {
+   "type": "bg",
+   "at": 14.86,
+   "until": 16.92,
+   "color": "paper",
+   "media": "dolphin_b",
+   "t0": 2.0,
+   "pos": "50% 40%"
+  },
+  {
+   "type": "kinetic",
+   "at": 14.86,
+   "until": 16.92,
+   "exit": false,
+   "x": 80,
+   "y": 1480,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "STILL EDITING",
+     "at": 15.09,
+     "size": 110,
+     "color": "paper"
+    },
+    {
+     "text": "[BY HAND?]",
+     "at": 16.07,
+     "size": 140
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "at": 16.89,
+   "until": 17.84,
+   "color": "alt"
+  },
+  {
+   "type": "kinetic",
+   "at": 16.89,
+   "until": 17.84,
+   "exit": false,
+   "align": "center",
+   "y": 650,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "BRO.",
+     "at": 16.87,
+     "size": 460,
+     "style": "giant",
+     "color": "paper"
+    }
+   ]
+  },
+  {
+   "type": "square",
+   "mid": 17.84,
+   "dur": 0.45,
+   "color": "acc",
+   "z": 80
+  },
+  {
+   "type": "bg",
+   "at": 17.84,
+   "until": 21.42,
+   "color": "acc"
+  },
+  {
+   "type": "kinetic",
+   "at": 17.84,
+   "until": 21.42,
+   "exit": false,
+   "align": "center",
+   "y": 330,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "GOCRAZY",
+     "at": 17.79,
+     "size": 300,
+     "style": "giant"
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 17.84,
+   "until": 21.42,
+   "exit": false,
+   "align": "center",
+   "y": 780,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "the claude plugin",
+     "at": 18.68,
+     "size": 110,
+     "style": "serif"
+    },
+    {
+     "text": "for people who wanna",
+     "at": 19.44,
+     "size": 46,
+     "style": "mono"
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 17.84,
+   "until": 21.42,
+   "exit": false,
+   "align": "center",
+   "y": 1180,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "BLOW UP.",
+     "at": 20.26,
+     "size": 270,
+     "style": "giant",
+     "color": "paper"
+    }
+   ]
+  },
+  {
+   "type": "prop3d",
+   "at": 20.16,
+   "until": 21.42,
+   "z": 60,
+   "rain": {
+    "ids": [
+     "banknote",
+     "dollar_stack",
+     "money_roll"
+    ],
+    "count": 30,
+    "size": [
+     150,
+     280
+    ],
+    "at": 20.11,
+    "dur": 1.2,
+    "spread": 0.6,
+    "seed": 3
+   }
+  },
+  {
+   "type": "bg",
+   "at": 21.37,
+   "until": 22.4,
+   "color": "paper",
+   "media": "pinkroom_a",
+   "t0": 3.0,
+   "pos": "50% 40%"
+  },
+  {
+   "type": "kinetic",
+   "at": 21.37,
+   "until": 22.4,
+   "exit": false,
+   "x": 80,
+   "y": 1300,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "POST",
+     "at": 21.32,
+     "size": 260,
+     "style": "giant",
+     "color": "paper"
+    },
+    {
+     "text": "[MORE.]",
+     "at": 21.65,
+     "size": 150
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "at": 22.349999999999998,
+   "until": 23.14,
+   "color": "paper",
+   "media": "crowd_kiss",
+   "t0": 7.0,
+   "pos": "55% 50%"
+  },
+  {
+   "type": "kinetic",
+   "at": 22.349999999999998,
+   "until": 23.14,
+   "exit": false,
+   "x": 80,
+   "y": 1280,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "GET",
+     "at": 22.3,
+     "size": 200,
+     "style": "giant",
+     "color": "paper"
+    },
+    {
+     "text": "famous.",
+     "at": 22.33,
+     "size": 230,
+     "style": "serif",
+     "color": "acc"
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "at": 23.11,
+   "until": 25.85,
+   "color": "dark"
+  },
+  {
+   "type": "kinetic",
+   "at": 23.11,
+   "until": 25.85,
+   "exit": false,
+   "align": "center",
+   "y": 460,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "GO",
+     "at": 23.09,
+     "size": 420,
+     "style": "giant",
+     "color": "paper"
+    },
+    {
+     "text": "CRAZY.",
+     "at": 23.16,
+     "size": 330,
+     "style": "giant",
+     "color": "acc"
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 23.11,
+   "until": 25.85,
+   "exit": false,
+   "align": "center",
+   "y": 1500,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "a plugin for claude · by UNRL",
+     "at": 23.56,
+     "size": 36,
+     "style": "mono",
+     "color": "paper"
+    }
+   ]
+  }
+ ]
+}
