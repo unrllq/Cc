@@ -26,7 +26,7 @@ add = I.append
 t_ser = W("серь")
 add({"type": "bg", "color": "dark", "at": 0, "until": t_ser})
 add({"type": "kinetic", "at": 0, "until": t_ser, "exit": False, "x": 140, "y": 170, "color": "paper",
-     "lines": [{"text": "STILL EDITING", "size": 150, "at": max(0, W("монт") - 0.35)},
+     "lines": [{"text": "STILL EDITING", "size": 150, "at": 0.15},
                {"text": "videos", "style": "serif", "size": 230, "color": "acc", "at": W("рол") - 0.3, "dx": 6},
                {"text": "[BY HAND?]", "size": 150, "at": W("рук") - 0.3}]})
 # shock: Seleba in a card, words on the right
