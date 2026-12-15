@@ -123,7 +123,7 @@ diff -ru a/runtime/modules.js b/runtime/modules.js
      };
 diff -ru a/runtime/modules2.js b/runtime/modules2.js
 --- a/runtime/modules2.js	2026-12-15 06:18:21.105230636 +0000
-+++ b/runtime/modules2.js	2026-12-15 06:34:14.611646206 +0000
++++ b/runtime/modules2.js	2026-12-15 06:36:55.811704149 +0000
 @@ -11,7 +11,7 @@
    // ======================= zoom: fly through a headline into the hero frame =======================
    // {hero, photos:[], headline, at, flyAt, dur, size, color, t0}
@@ -151,7 +151,7 @@ diff -ru a/runtime/modules2.js b/runtime/modules2.js
      const pane = h('div', 'abs', { left: x - D / 2 + 'px', top: y - D / 2 + 'px', width: D + 'px', height: D + 'px', perspective: '1400px' });
      const coin = h('div', 'abs', { inset: 0, transformStyle: 'preserve-3d' });
      pane.appendChild(coin); w.appendChild(pane);
-@@ -257,7 +257,7 @@
+@@ -257,24 +257,24 @@
    // {text, media, at, openAt, dur, size, color, t0}
    M.aperture = (it, w) => {
      const mk = cls => {
@@ -160,7 +160,12 @@ diff -ru a/runtime/modules2.js b/runtime/modules2.js
          fontSize: px(it.size || 330), lineHeight: '1', color: col(it.color || 'ink'), transform: 'translateY(-50%)', whiteSpace: 'nowrap' }, S.mark(it.text));
        w.appendChild(e); return e;
      };
-@@ -269,12 +269,12 @@
+     const win = h('div', 'card', { left: 0, top: 0 });
+-    const img = media(it.media); win.appendChild(img); w.appendChild(win);
++    const img = media(it.media); if (it.pos) img.style.objectPosition = it.pos; win.appendChild(img); w.appendChild(win);
+     const top = mk(), bot = mk();
+     top.style.clipPath = 'inset(0 0 50% 0)'; bot.style.clipPath = 'inset(50% 0 0 0)';
+     return {
        update(t, lt) {
          const ent = prog(t, it.at, 0.7, E.outExpo);
          const p = prog(t, it.openAt ?? it.at + 1.2, it.dur ?? 1.1, E.inOut4);

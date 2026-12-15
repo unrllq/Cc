@@ -40,7 +40,7 @@ for a, b, word in [(t_wrote, t_gave, "SCRIPT"), (t_gave, t_timed, "VOICE")]:
 e1 = w("every", t_timed)
 J.center(t_timed - 0.05, t_threw, [L("EVERY", e1 - 0.1, 190, "giant", "alt"), L("SINGLE", w("single") - 0.1, 190, "giant", "alt"),
                                     L("WORD.", w("word", t_timed) - 0.1, 190, "giant", "ink")], y=1080, gap=-10)
-J.add(type="aperture", at=t_threw - 0.05, until=t_even, text="DUBAI", media="dubai_a", openAt=t_dubai - 0.25, dur=0.6, size=360, color="ink", t0=1.0)
+J.add(type="aperture", at=t_threw - 0.05, until=t_even, text="DUBAI", media="dubai_a", openAt=t_dubai - 0.25, dur=0.6, size=360, color="ink", t0=1.0, pos="36% 50%")
 J.bg(t_threw - 0.05, t_even, "paper", z=0)
 
 # 4 · whisper: even the monkey. Claude.
