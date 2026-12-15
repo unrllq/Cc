@@ -1,6 +1,813 @@
-{"name": "GOCRAZY_launch", "fps": 30, "crf": 16, "duration": 30,
- "theme": {"paper": "#ECEBE6", "ink": "#0A0A0A", "acc": "#D4FF2A", "alt": "#FF4B1F", "dark": "#0B0B0C"},
- "media": {"pinkroom_b": "host:pinkroom_b", "pinkroom_a": "host:pinkroom_a", "garden_b": "host:garden_b", "dolphin_b": "host:dolphin_b",
-  "dubai_a": "host:dubai_a", "dubai_monkey": "host:dubai_monkey", "dubai_bts": "host:dubai_bts", "toilet_a": "host:toilet_a",
-  "lotus_a": "host:lotus_a", "dolphin_a": "host:dolphin_a", "garden_a": "host:garden_a", "dubai_c": "host:dubai_c", "toilet_b": "host:toilet_b", "lotus_c": "host:lotus_c", "pinkroom_c":"host:pinkroom_c", "dolphin_c":"host:dolphin_c"},
- "items": []}
+{
+ "name": "GOCRAZY_launch",
+ "fps": 30,
+ "crf": 16,
+ "duration": 26.2,
+ "theme": {
+  "paper": "#ECEBE6",
+  "ink": "#0A0A0A",
+  "acc": "#D4FF2A",
+  "alt": "#FF4B1F",
+  "dark": "#0B0B0C"
+ },
+ "media": {
+  "pinkroom_b": "host:pinkroom_b",
+  "pinkroom_a": "host:pinkroom_a",
+  "garden_b": "host:garden_b",
+  "dolphin_b": "host:dolphin_b",
+  "dubai_a": "host:dubai_a",
+  "dubai_monkey": "host:dubai_monkey",
+  "dubai_bts": "host:dubai_bts",
+  "toilet_a": "host:toilet_a",
+  "lotus_a": "host:lotus_a",
+  "dolphin_a": "host:dolphin_a",
+  "garden_a": "host:garden_a",
+  "dubai_c": "host:dubai_c",
+  "toilet_b": "host:toilet_b",
+  "lotus_c": "host:lotus_c",
+  "pinkroom_c": "host:pinkroom_c",
+  "dolphin_c": "host:dolphin_c"
+ },
+ "items": [
+  {
+   "type": "bg",
+   "color": "dark",
+   "at": 0,
+   "until": 2.72
+  },
+  {
+   "type": "kinetic",
+   "at": 0,
+   "until": 2.72,
+   "exit": false,
+   "x": 140,
+   "y": 170,
+   "color": "paper",
+   "lines": [
+    {
+     "text": "STILL EDITING",
+     "size": 150,
+     "at": 1.0100000000000002
+    },
+    {
+     "text": "videos",
+     "style": "serif",
+     "size": 230,
+     "color": "acc",
+     "at": 1.6199999999999999,
+     "dx": 6
+    },
+    {
+     "text": "[BY HAND?]",
+     "size": 150,
+     "at": 1.9599999999999997
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 2.72,
+   "until": 3.54
+  },
+  {
+   "type": "card",
+   "media": "pinkroom_b",
+   "t0": 3.0,
+   "at": 2.72,
+   "until": 3.54,
+   "x": 110,
+   "y": 110,
+   "w": 900,
+   "h": 860,
+   "r": 22,
+   "enter": "scale",
+   "cap": "SELEBA · REACTION"
+  },
+  {
+   "type": "kinetic",
+   "at": 2.72,
+   "until": 3.54,
+   "exit": false,
+   "x": 1090,
+   "y": 300,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "seriously,",
+     "style": "serif",
+     "size": 170,
+     "at": 2.62
+    },
+    {
+     "text": "BLYAT?",
+     "style": "giant",
+     "size": 300,
+     "color": "alt",
+     "at": 3.0900000000000003
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "dark",
+   "at": 3.54,
+   "until": 4.55
+  },
+  {
+   "type": "kinetic",
+   "at": 3.54,
+   "until": 4.55,
+   "exit": false,
+   "align": "center",
+   "y": 250,
+   "color": "acc",
+   "lines": [
+    {
+     "text": "SCRIPT",
+     "style": "giant",
+     "size": 520,
+     "at": 3.55
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 3.54,
+   "until": 4.55,
+   "exit": false,
+   "x": 80,
+   "y": 70,
+   "color": "acc",
+   "lines": [
+    {
+     "text": "01 / 06",
+     "style": "mono",
+     "size": 30,
+     "at": 3.55
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "acc",
+   "at": 4.55,
+   "until": 5.03
+  },
+  {
+   "type": "kinetic",
+   "at": 4.55,
+   "until": 5.03,
+   "exit": false,
+   "align": "center",
+   "y": 250,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "VOICE",
+     "style": "giant",
+     "size": 520,
+     "at": 4.56
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 4.55,
+   "until": 5.03,
+   "exit": false,
+   "x": 80,
+   "y": 70,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "02 / 06",
+     "style": "mono",
+     "size": 30,
+     "at": 4.56
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 5.03,
+   "until": 5.87
+  },
+  {
+   "type": "kinetic",
+   "at": 5.03,
+   "until": 5.87,
+   "exit": false,
+   "align": "center",
+   "y": 250,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "TIMING",
+     "style": "giant",
+     "size": 520,
+     "at": 5.04
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 5.03,
+   "until": 5.87,
+   "exit": false,
+   "x": 80,
+   "y": 70,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "03 / 06",
+     "style": "mono",
+     "size": 30,
+     "at": 5.04
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 5.03,
+   "until": 5.87,
+   "exit": false,
+   "align": "center",
+   "y": 840,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "*per word*",
+     "style": "serif",
+     "size": 120,
+     "at": 5.3999999999999995
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "dark",
+   "at": 5.87,
+   "until": 6.33
+  },
+  {
+   "type": "kinetic",
+   "at": 5.87,
+   "until": 6.33,
+   "exit": false,
+   "align": "center",
+   "y": 250,
+   "color": "paper",
+   "lines": [
+    {
+     "text": "GRAPHICS",
+     "style": "giant",
+     "size": 520,
+     "at": 5.88
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 5.87,
+   "until": 6.33,
+   "exit": false,
+   "x": 80,
+   "y": 70,
+   "color": "paper",
+   "lines": [
+    {
+     "text": "04 / 06",
+     "style": "mono",
+     "size": 30,
+     "at": 5.88
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "alt",
+   "at": 6.33,
+   "until": 6.65
+  },
+  {
+   "type": "kinetic",
+   "at": 6.33,
+   "until": 6.65,
+   "exit": false,
+   "align": "center",
+   "y": 250,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "3D",
+     "style": "giant",
+     "size": 520,
+     "at": 6.34
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 6.33,
+   "until": 6.65,
+   "exit": false,
+   "x": 80,
+   "y": 70,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "05 / 06",
+     "style": "mono",
+     "size": 30,
+     "at": 6.34
+    }
+   ]
+  },
+  {
+   "type": "prop3d",
+   "at": 6.33,
+   "until": 6.65,
+   "z": 30,
+   "props": [
+    {
+     "id": "dollar_stack",
+     "at": 6.33,
+     "x": 1520,
+     "y": 560,
+     "size": 420,
+     "rot": [
+      20,
+      -30,
+      0
+     ],
+     "motion": "pop",
+     "spin": 120
+    },
+    {
+     "id": "vhs_tape",
+     "at": 6.38,
+     "x": 400,
+     "y": 540,
+     "size": 380,
+     "rot": [
+      0,
+      20,
+      0
+     ],
+     "motion": "pop",
+     "spin": -90
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "acc",
+   "at": 6.65,
+   "until": 7.76
+  },
+  {
+   "type": "kinetic",
+   "at": 6.65,
+   "until": 7.76,
+   "exit": false,
+   "align": "center",
+   "y": 250,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "RENDER",
+     "style": "giant",
+     "size": 520,
+     "at": 6.66
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 6.65,
+   "until": 7.76,
+   "exit": false,
+   "x": 80,
+   "y": 70,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "06 / 06",
+     "style": "mono",
+     "size": 30,
+     "at": 6.66
+    }
+   ]
+  },
+  {
+   "type": "square",
+   "mid": 7.76,
+   "dur": 0.7,
+   "color": "ink",
+   "z": 80
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 7.76,
+   "until": 9.84
+  },
+  {
+   "type": "kinetic",
+   "at": 7.76,
+   "until": 9.84,
+   "exit": false,
+   "x": 130,
+   "y": 200,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "ALL OF IT.",
+     "size": 150,
+     "at": 7.8999999999999995
+    },
+    {
+     "text": "ONE",
+     "style": "giant",
+     "size": 360,
+     "color": "alt",
+     "at": 8.66
+    },
+    {
+     "text": "[PLUGIN.]",
+     "size": 150,
+     "at": 8.959999999999999
+    }
+   ]
+  },
+  {
+   "type": "panel",
+   "at": 7.91,
+   "until": 9.84,
+   "x": 1080,
+   "y": 230,
+   "w": 720,
+   "head": "claude code",
+   "headR": "v1.1 · 3D",
+   "title": "/gocrazy",
+   "rows": [
+    {
+     "k": "01",
+     "v": "script → voice",
+     "at": 8.2,
+     "type": true
+    },
+    {
+     "k": "02",
+     "v": "words → storyboard",
+     "at": 8.6,
+     "type": true
+    },
+    {
+     "k": "03",
+     "v": "3D → render",
+     "at": 8.96,
+     "type": true
+    },
+    {
+     "k": "OK",
+     "v": "{master 1440p}",
+     "at": 9.26,
+     "color": "acc"
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 9.84,
+   "until": 15.8
+  },
+  {
+   "type": "iris",
+   "at": 9.84,
+   "until": 15.8,
+   "y": 330,
+   "size": 170,
+   "color": "ink",
+   "t0": 1.0,
+   "rows": [
+    [
+     {
+      "t": "YOU",
+      "at": 9.64
+     },
+     {
+      "media": "garden_b",
+      "at": 10.82,
+      "w": 2.4
+     },
+     {
+      "t": "*just*",
+      "style": "serif",
+      "at": 10.92
+     }
+    ],
+    [
+     {
+      "t": "DROP A [TOPIC.]",
+      "at": 11.860000000000001
+     }
+    ]
+   ],
+   "expandAt": 13.23,
+   "expandDur": 0.7,
+   "shrinkAt": 14.16,
+   "shrinkDur": 0.6,
+   "shrinkTo": {
+    "x": 110,
+    "y": 150,
+    "w": 760,
+    "h": 780,
+    "r": 22
+   }
+  },
+  {
+   "type": "counter",
+   "at": 14.56,
+   "until": 15.8,
+   "from": 0,
+   "to": 5,
+   "dur": 0.5,
+   "suffix": "",
+   "size": 640,
+   "color": "ink",
+   "right": 520,
+   "y": 120,
+   "label": "",
+   "font": "Anton"
+  },
+  {
+   "type": "kinetic",
+   "at": 14.66,
+   "until": 15.8,
+   "exit": false,
+   "x": 1460,
+   "y": 300,
+   "color": "alt",
+   "lines": [
+    {
+     "text": "MIN",
+     "style": "giant",
+     "size": 230,
+     "at": 14.780000000000001
+    },
+    {
+     "text": "of video",
+     "style": "serif",
+     "size": 110,
+     "color": "ink",
+     "at": 15.040000000000001
+    }
+   ]
+  },
+  {
+   "type": "blocks",
+   "mid": 15.8,
+   "dur": 0.5,
+   "rows": 6,
+   "color": "acc",
+   "z": 80
+  },
+  {
+   "type": "bg",
+   "color": "dark",
+   "at": 15.8,
+   "until": 16.62
+  },
+  {
+   "type": "kinetic",
+   "at": 15.8,
+   "until": 16.0,
+   "exit": false,
+   "align": "center",
+   "y": 300,
+   "color": "paper",
+   "lines": [
+    {
+     "text": "VOICE",
+     "style": "giant",
+     "size": 480,
+     "at": 15.82
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 15.95,
+   "until": 16.62,
+   "exit": false,
+   "align": "center",
+   "y": 240,
+   "color": "acc",
+   "lines": [
+    {
+     "text": "kinetic",
+     "style": "sweep",
+     "size": 300,
+     "at": 15.9
+    },
+    {
+     "text": "TYPE",
+     "size": 200,
+     "color": "paper",
+     "at": 16.2
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 16.62,
+   "until": 17.44
+  },
+  {
+   "type": "kinetic",
+   "at": 16.62,
+   "until": 17.44,
+   "exit": false,
+   "align": "center",
+   "y": 330,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "MONEY",
+     "style": "giant",
+     "size": 420,
+     "at": 16.62
+    }
+   ]
+  },
+  {
+   "type": "prop3d",
+   "at": 16.57,
+   "until": 17.84,
+   "z": 40,
+   "rain": {
+    "ids": [
+     "banknote",
+     "dollar_stack",
+     "money_roll"
+    ],
+    "count": 44,
+    "size": [
+     140,
+     280
+    ],
+    "at": 16.27,
+    "dur": 1.15,
+    "spread": 1.8,
+    "seed": 4
+   }
+  },
+  {
+   "type": "bg",
+   "media": "dubai_monkey",
+   "t0": 3.9,
+   "at": 17.44,
+   "until": 18.04
+  },
+  {
+   "type": "kinetic",
+   "at": 17.44,
+   "until": 18.04,
+   "exit": false,
+   "x": 80,
+   "y": 900,
+   "color": "paper",
+   "lines": [
+    {
+     "text": "LIVE · DUBAI",
+     "style": "mono",
+     "size": 34,
+     "at": 17.540000000000003
+    }
+   ]
+  },
+  {
+   "type": "pixels",
+   "mid": 18.04,
+   "dur": 0.5,
+   "cols": 16,
+   "color": "ink",
+   "z": 80
+  },
+  {
+   "type": "bg",
+   "color": "dark",
+   "at": 18.04,
+   "until": 21.24
+  },
+  {
+   "type": "card",
+   "media": "dolphin_b",
+   "t0": 2.0,
+   "at": 18.04,
+   "until": 21.24,
+   "x": 1110,
+   "y": 120,
+   "w": 700,
+   "h": 840,
+   "r": 22,
+   "enter": "rise",
+   "cap": "SELEBA · NO EXCUSES"
+  },
+  {
+   "type": "kinetic",
+   "at": 18.04,
+   "until": 21.24,
+   "exit": false,
+   "x": 130,
+   "y": 200,
+   "color": "paper",
+   "lines": [
+    {
+     "text": "NO EDITOR.",
+     "size": 120,
+     "at": 17.84
+    },
+    {
+     "text": "NO AFTER",
+     "size": 120,
+     "at": 19.2
+    },
+    {
+     "text": "EFFECTS.",
+     "size": 120,
+     "at": 19.76
+    },
+    {
+     "text": "NO <<WHINING.>>",
+     "size": 120,
+     "at": 20.38
+    }
+   ]
+  },
+  {
+   "type": "blocks",
+   "mid": 21.24,
+   "dur": 0.6,
+   "rows": 6,
+   "color": "acc",
+   "z": 80
+  },
+  {
+   "type": "bg",
+   "color": "acc",
+   "at": 21.24,
+   "until": 26.2
+  },
+  {
+   "type": "kinetic",
+   "at": 21.24,
+   "until": 26.2,
+   "exit": false,
+   "align": "center",
+   "y": 270,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "GOCRAZY",
+     "style": "giant",
+     "size": 400,
+     "at": 21.189999999999998
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 21.24,
+   "until": 26.2,
+   "exit": false,
+   "align": "center",
+   "y": 760,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "a claude plugin by UNRL",
+     "style": "mono",
+     "size": 40,
+     "at": 22.38
+    },
+    {
+     "text": "lose your *mind.*",
+     "style": "serif",
+     "size": 110,
+     "at": 23.62
+    }
+   ]
+  }
+ ],
+ "audio": {
+  "src": "voice.wav",
+  "start": 0
+ },
+ "words": "words.json"
+}

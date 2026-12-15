@@ -2,3 +2,4 @@ cache/
 *.log
 *_parts/
 voice.norm.wav
+*.mp4

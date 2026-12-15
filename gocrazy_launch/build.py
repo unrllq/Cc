@@ -40,7 +40,7 @@ add({"type": "kinetic", "at": t_ser, "until": t_list, "exit": False, "x": 1090, 
 
 # ---------- 2. FAST LIST: the whole pipeline ----------
 lst = [("сцен", "SCRIPT", "dark", "acc"), ("озв", "VOICE", "acc", "ink"), ("тайм", "TIMING", "paper", "ink"),
-       ("граф", "GRAPHICS", "dark", "paper"), ("три", "3D", "alt", "ink"), ("ренд", "RENDER", "acc", "ink")]
+       ("граф", "GRAPHICS", "dark", "paper"), ("3d", "3D", "alt", "ink"), ("ренд", "RENDER", "acc", "ink")]
 starts = [W(k, t_list - 0.01) for k, *_ in lst]
 t_now = W("тепер")
 for i, (k, word, bg, fg) in enumerate(lst):
@@ -75,7 +75,7 @@ add({"type": "panel", "at": t_now + 0.15, "until": t_you, "x": 1080, "y": 230, "
               {"k": "OK", "v": "{master 1440p}", "at": W("плаг", t_now), "color": "acc"}]})
 
 # ---------- 4. WHISPER: you just drop a topic -> iris into Seleba ----------
-t_five = W("пять")
+t_five = W("5")
 t_topic_e = W("тем", t_you, end=True)
 add({"type": "bg", "color": "paper", "at": t_you, "until": W("голос")})
 add({"type": "iris", "at": t_you, "until": W("голос"), "y": 330, "size": 170, "color": "ink", "t0": 1.0,
@@ -92,7 +92,7 @@ add({"type": "kinetic", "at": t_five - 0.1, "until": t_voice, "exit": False, "x"
                {"text": "of video", "style": "serif", "size": 110, "color": "ink", "at": W("вид", t_five) - 0.2}]})
 
 # ---------- 5. voice / kinetic / money rain / Dubai ----------
-t_kin, t_money, t_dub = W("кинет"), W("деньг"), W("я", W("деньг"))
+t_kin, t_money, t_dub = W("кинет"), W("деньг"), W("и", W("деньг"))
 add({"type": "blocks", "mid": t_voice, "dur": 0.5, "rows": 6, "color": "acc", "z": 80})
 add({"type": "bg", "color": "dark", "at": t_voice, "until": t_money})
 add({"type": "kinetic", "at": t_voice, "until": t_kin, "exit": False, "align": "center", "y": 300, "color": "paper",
@@ -104,7 +104,7 @@ add({"type": "bg", "color": "paper", "at": t_money, "until": t_dub})
 add({"type": "kinetic", "at": t_money, "until": t_dub, "exit": False, "align": "center", "y": 330, "color": "ink",
      "lines": [{"text": "MONEY", "style": "giant", "size": 420, "at": t_money}]})
 add({"type": "prop3d", "at": t_money - 0.05, "until": t_dub + 0.4, "z": 40,
-     "rain": {"ids": ["banknote", "dollar_stack", "money_roll"], "count": 30, "size": [120, 260], "at": t_money - 0.1, "dur": 2.2, "spread": 1.8, "seed": 4}})
+     "rain": {"ids": ["banknote", "dollar_stack", "money_roll"], "count": 44, "size": [140, 280], "at": t_money - 0.35, "dur": 1.15, "spread": 1.8, "seed": 4}})
 t_no = W("без")
 add({"type": "bg", "media": "dubai_monkey", "t0": 3.9, "at": t_dub, "until": t_no})
 add({"type": "kinetic", "at": t_dub, "until": t_no, "exit": False, "x": 80, "y": 900, "color": "paper",
@@ -113,7 +113,7 @@ add({"type": "kinetic", "at": t_dub, "until": t_no, "exit": False, "x": 80, "y":
 # ---------- 6. ANGRY: no editor, no AE, no whining ----------
 b1, b2 = t_no, W("без", t_no + 0.05)
 b3 = W("без", b2 + 0.05)
-t_go = W("гоу")
+t_go = W("go")
 add({"type": "pixels", "mid": t_no, "dur": 0.5, "cols": 16, "color": "ink", "z": 80})
 add({"type": "bg", "color": "dark", "at": t_no, "until": t_go})
 add({"type": "card", "media": "dolphin_b", "t0": 2.0, "at": t_no, "until": t_go, "x": 1110, "y": 120, "w": 700, "h": 840, "r": 22,
@@ -137,5 +137,5 @@ add({"type": "kinetic", "at": t_go, "until": D, "exit": False, "align": "center"
 tl["items"] = I
 (J / "timeline.json").write_text(json.dumps(tl, ensure_ascii=False, indent=1))
 print("items", len(I), "dur", D)
-for k in ["серь", "сцен", "тепер", "пять", "голос", "деньг", "без", "гоу", "сход"]:
+for k in ["серь", "сцен", "тепер", "5", "голос", "деньг", "без", "сход"]:
     print(k, W(k))
