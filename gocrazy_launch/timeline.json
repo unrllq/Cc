@@ -1,0 +1,6 @@
+{"name": "GOCRAZY_launch", "fps": 30, "crf": 16, "duration": 30,
+ "theme": {"paper": "#ECEBE6", "ink": "#0A0A0A", "acc": "#D4FF2A", "alt": "#FF4B1F", "dark": "#0B0B0C"},
+ "media": {"pinkroom_b": "host:pinkroom_b", "pinkroom_a": "host:pinkroom_a", "garden_b": "host:garden_b", "dolphin_b": "host:dolphin_b",
+  "dubai_a": "host:dubai_a", "dubai_monkey": "host:dubai_monkey", "dubai_bts": "host:dubai_bts", "toilet_a": "host:toilet_a",
+  "lotus_a": "host:lotus_a", "dolphin_a": "host:dolphin_a", "garden_a": "host:garden_a", "dubai_c": "host:dubai_c", "toilet_b": "host:toilet_b", "lotus_c": "host:lotus_c", "pinkroom_c":"host:pinkroom_c", "dolphin_c":"host:dolphin_c"},
+ "items": []}
