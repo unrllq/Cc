@@ -23,7 +23,7 @@ diff -ru a/render.cjs b/render.cjs
    await page.addInitScript(j => { window.__JOB = j; }, JOB);
 diff -ru a/runtime/modules.js b/runtime/modules.js
 --- a/runtime/modules.js	2026-12-15 06:18:21.092516325 +0000
-+++ b/runtime/modules.js	2026-12-15 06:18:21.093740030 +0000
++++ b/runtime/modules.js	2026-12-15 06:21:05.635392835 +0000
 @@ -10,6 +10,7 @@
      let img;
      if (it.media) {
@@ -245,7 +245,7 @@ diff -ru a/runtime/props3d.js b/runtime/props3d.js
            if (o.action) o.obj.mixer.setTime(lt * (p.animSpeed ?? 1));
 diff -ru a/runtime/studio.js b/runtime/studio.js
 --- a/runtime/studio.js	2026-12-15 06:18:21.080705599 +0000
-+++ b/runtime/studio.js	2026-12-15 06:18:21.082403246 +0000
++++ b/runtime/studio.js	2026-12-15 06:21:05.631738087 +0000
 @@ -80,6 +80,8 @@
      const J = window.__JOB;
      S.tl = J.timeline; S.words = J.words || []; S.media = J.media || {};
@@ -255,3 +255,11 @@ diff -ru a/runtime/studio.js b/runtime/studio.js
      const th = Object.assign({ paper: '#ECEBE6', ink: '#0A0A0A', acc: '#D4FF2A', alt: '#FF4B1F', dark: '#0B0B0C' }, S.tl.theme || {});
      const st = (S.stage = document.getElementById('stage'));
      for (const k in th) st.style.setProperty('--' + k, th[k]);
+@@ -94,6 +96,7 @@
+       it.until = it.until ?? S.tl.duration ?? 1e9;
+       const wrap = S.h('div', 'item', { zIndex: it.z ?? i, display: 'none' });
+       st.appendChild(wrap);
++      if (it.scale) { wrap.style.transform = 'scale(' + it.scale + ')'; wrap.style.transformOrigin = it.origin || '0 0'; }
+       const inst = f(it, wrap) || {};
+       S.inst.push({ it, wrap, inst, on: false });
+     });

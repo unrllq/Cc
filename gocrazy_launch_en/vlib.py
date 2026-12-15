@@ -44,6 +44,12 @@ class Job:
         return self.kin(a, b, [{"text": text, "style": "mono", "size": 30, "at": a + 0.02}], x=x, y=y, color=color)
 
     def save(self):
+        # UI widgets were designed for 16:9 — draw them at 1.5x in the vertical frame
+        for it in self.I:
+            if it["type"] in ("panel", "toast") and "scale" not in it:
+                k = it["scale"] = 1.5
+                for f in ("x", "y", "w", "step"):
+                    if f in it: it[f] = round(it[f] / k, 1)
         (self.d / "timeline.json").write_text(json.dumps(self.tl, ensure_ascii=False, indent=1))
         print(self.tl["name"], "items", len(self.I), "dur", self.D)
 

@@ -26,18 +26,18 @@ J.kin(t_then, t_fam2, [L("STOP", t_then - 0.05, 260, "giant", "paper"), L("POSTI
 J.add(type="pill", at=w("once", t_then), until=t_fam2, text="last post · 34 days ago", x=80, y=1380, bg="alt", color="ink", size=40, dot=True)
 
 # 3 · famous people post every day -> burst
-t_every, t_reels, t_shorts, t_yt, t_five, t_so = w("every", t_fam2), w("reel"), w("short"), w("youtube"), w("five"), w("so", w("videos"))
+t_every, t_reels, t_five, t_so = w("every", t_fam2), w("reel"), w("5"), w("so", w("videos"))
+t_yt = round((t_reels + t_five) / 2, 3)
 J.bg(t_fam2, t_reels, "paper")
 J.kin(t_fam2, t_reels, [L("FAMOUS PEOPLE", t_fam2 - 0.1, 100), L("POST", w("post", t_fam2) - 0.15, 300, "giant", "alt"),
                         L("[EVERY SINGLE]", t_every - 0.15, 110), L("DAY.", w("day", t_every) - 0.15, 360, "giant")], y=300)
-burst = [(t_reels, t_shorts, "REELS", "acc", "ink", "pinkroom_a"), (t_shorts, t_yt, "SHORTS", "alt", "ink", "lotus_b"),
-         (t_yt, t_five, "YOUTUBE", "dark", "paper", "dubai_c"), (t_five, t_so, "5 MIN", "paper", "ink", "garden_a")]
+burst = [(t_reels, t_yt, "REELS", "acc", "ink", "pinkroom_a"), (t_yt, t_five, "SHORTS", "alt", "ink", "lotus_b"), (t_five, t_so, "5 MIN", "paper", "ink", "garden_a")]
 for a, b, word, bgc, fg, host in burst:
     a -= 0.05
     J.bg(a, b, bgc)
     J.center(a, b, [L(word, a + 0.01, 300 if len(word) < 7 else 250, "giant", fg)], y=170)
     J.add(type="card", media=host, t0=4.0, at=a, until=b, x=90, y=600, w=900, h=1120, r=28, enter="none")
-J.kin(t_five - 0.05, t_so, [L("videos", w("videos") - 0.15, 150, "serif", "alt")], x=110, y=1730)
+J.kin(t_five - 0.05, t_so, [L("videos", w("videos") - 0.15, 150, "serif", "alt")], x=110, y=1690)
 
 # 4 · whisper: cheat code
 t_go = w("go", t_so)
@@ -49,7 +49,7 @@ J.kin(t_so, t_go, [L("here's the", w("here", t_so) - 0.1, 90, "serif", "paper"),
 t_you = w("you", t_go)
 J.add(type="blocks", mid=t_go, dur=0.5, rows=8, color="ink", z=80)
 J.bg(t_go, t_you, "acc")
-J.center(t_go, t_you, [L("GOCRAZY", t_go - 0.05, 300, "giant"), L("a plugin for", w("plugin", t_go) - 0.2, 60, "mono")], y=460)
+J.center(t_go, t_you, [L("GOCRAZY", t_go - 0.05, 300, "giant"), L("a plugin for", w("for", t_go) - 0.2, 60, "mono")], y=460)
 J.center(t_go, t_you, [L("Claude", w("claude", t_go) - 0.2, 300, "serif")], y=950)
 J.add(type="pill", at=w("claude", t_go), until=t_you, text="claude code · /gocrazy", x=300, y=1420, bg="ink", color="acc", size=36, dot=True)
 
