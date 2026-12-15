@@ -83,6 +83,7 @@ J.add(type="toast", at=t_inst, until=t_get, x=110, y=110, w=860, step=150,
       items=[{"at": t_inst + 0.05, "title": "Instagram", "body": "+48,210 new followers", "icon": "♥", "iconBg": "alt", "iconColor": "paper"},
              {"at": t_inst + 0.35, "title": "YouTube", "body": "Your video hit {2.1M views}", "icon": "▶", "iconBg": "ink", "iconColor": "acc"},
              {"at": t_inst + 0.65, "title": "Inbox", "body": "Brand deal · $12,000", "icon": "$", "iconBg": "acc", "iconColor": "ink"}])
+J.kin(t_inst, t_get, [L("INSTALL", t_inst - 0.1, 150, "giant", "paper"), L("[GOCRAZY.]", w("go", t_inst) - 0.1, 150)], y=1450)
 J.add(type="blocks", mid=t_get - 0.05, dur=0.45, rows=8, color="acc", z=80)
 J.bg(t_get - 0.05, D, "acc")
 J.center(t_get - 0.05, D, [L("GOCRAZY", t_get - 0.1, 300, "giant")], y=560)

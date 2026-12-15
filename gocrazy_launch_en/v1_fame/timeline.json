@@ -729,6 +729,29 @@
    "scale": 1.5
   },
   {
+   "type": "kinetic",
+   "at": 27.08,
+   "until": 28.3,
+   "exit": false,
+   "x": 80,
+   "y": 1450,
+   "color": "ink",
+   "lines": [
+    {
+     "text": "INSTALL",
+     "at": 26.98,
+     "size": 150,
+     "style": "giant",
+     "color": "paper"
+    },
+    {
+     "text": "[GOCRAZY.]",
+     "at": 27.56,
+     "size": 150
+    }
+   ]
+  },
+  {
    "type": "blocks",
    "mid": 28.25,
    "dur": 0.45,
