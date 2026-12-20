@@ -25,7 +25,7 @@
 | `iris` | Видео-капсула как слово в строке, раскрывается на весь кадр, потом сжимается в карточку | «Мой офис [видео] — туалет», ввести ведущую/место | `rows:[[{t,at,style}\|{media,at,w}]],size,y,expandAt,expandDur,shrinkAt,shrinkDur,shrinkTo:{x,y,w,h,r},t0` |
 | `toast` | Стопка уведомлений с пружиной | Пришли деньги, сообщение, алерт | `x,y,w,step`, `items:[{at,title,body,icon,iconBg,iconColor,time}]` |
 | `panel` | Тёмная карточка с рядами (кошелёк, профиль) | Данные объекта | `x,y,w,head,headR,title`, `rows:[{k,v,at,color,type}]` |
-| `browser` | Скринлайф: вставка/печать, курсор, клик, загрузка, камера | «Копирую адрес, вставляю, жму Enter» | `url,site,tab,h1,sub,text,pasteAt\|typeAt+typeDur,focusAt,clickAt,loadAt,loadDur,cursor:[[t,x,y]],cam:[[t,scale,ox%,oy%]],rows` |
+| `browser` | Скринлайф: вставка/печать, курсор, клик, загрузка, камера | «Копирую адрес, вставляю, жму Enter» | `url,site,tab,nav,head,placeholder,h1,sub,text,pasteAt\|typeAt+typeDur,focusAt,clickAt,loadAt,loadDur,cursor:[[t,x,y]],cam:[[t,scale,ox%,oy%]],rows` |
 | `spread` | Колода фото разлетается в коллаж | «Нормальные люди…», много персонажей | `images,spreadAt,dur,cw,ch,targets:[[x,y,rot,scale]],seed` |
 
 ## Приёмы из закладок 21st (batch 2)
@@ -50,7 +50,7 @@
 
 Стиль `kinetic` `neon` — неоновая вывеска (Anton + свечение цветом строки).
 
-`prop3d` дополнительно: `rimColor`, `lights:[{color,intensity,pos:[x,y,z],flash,phase}]` (мигалки: `flash` — частота), у пропа `pose:"down"` (опустить руки из T-позы, Mixamo), `bones:{имя:[x,y,z]°}`, `tint` (+`keepMap`, `rough`) — перекрасить материал, `animT0` — с какой секунды клипа начать.
+`prop3d` дополнительно: `rimColor`, `lights:[{color,intensity,pos:[x,y,z],flash,phase}]` (мигалки: `flash` — частота), у пропа `pose:"down"` (опустить руки из T-позы, Mixamo), `bones:{имя:[x,y,z]°}`, `tint` (+`keepMap`, `rough`) — перекрасить материал, `animT0` — с какой секунды клипа начать, `hide` — спрятать меши, в имени которых есть подстрока.
 
 ## 3D-пропсы (`prop3d`, плагин props)
 
