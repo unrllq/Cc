@@ -40,6 +40,18 @@
 | `coin` | Minted Coin 45656 | 3D-монета рвёт бумажную обёртку и крутится | Деньги, крипта, сделка | `x,y,size,symbol,back,label,color,breakAt,turns,spinDur,sleeve,sleeveText` |
 | `dots` | Dot Tiles 44768 | Число из точек 5×7, загорается точка за точкой и считает | Цифры «на табло», просмотры, суммы | `from,to,dur,delay,lightDur,prefix,suffix,x/right,y,cell,color,off,label,labelColor,commas` |
 
+## Расследование (modules3.js)
+
+| Модуль | Что | Когда | Параметры |
+|---|---|---|---|
+| `pinmap` | Стилизованная карта долины (река, рельеф, дороги, ж/д), пины появляются вдоль дороги, потом отсеиваются стадиями до одного, камера наезжает на последний | OSINT-сужение «47 переездов → 6 → 2 → 1» | `n,seed,pinsAt,pinsDur,title,label0,labels:{river,rail},final`, `stages:[{at,keep,label,zoom,zoomDur}]` |
+| `horn` | Полосы сигнала (длинный/короткий) заполняются слева направо | Звук-улика: гудок, код, ритм | `x,y,unit,gap,height,color,label`, `segs:[{len:'L'\|'S',at}]` |
+| `tape` | Полицейская лента: наклонные полосы с бегущим текстом | Арест, место преступления | `bands:[{angle,y,delay}],text,color,ink,speed,enterDur,exitAt` |
+
+Стиль `kinetic` `neon` — неоновая вывеска (Anton + свечение цветом строки).
+
+`prop3d` дополнительно: `rimColor`, `lights:[{color,intensity,pos:[x,y,z],flash,phase}]` (мигалки: `flash` — частота), у пропа `pose:"down"` (опустить руки из T-позы, Mixamo), `bones:{имя:[x,y,z]°}`, `tint` (+`keepMap`, `rough`) — перекрасить материал, `animT0` — с какой секунды клипа начать.
+
 ## 3D-пропсы (`prop3d`, плагин props)
 
 Настоящие 3D-модели из библиотеки Сергея: 98 GLB, деньги, трава, таблетки, ретро, VHS, мебель, улица, тачки, здания, персонажи с анимациями. three.js рендерит их покадрово прямо в кадр, поверх или под любыми слоями. Фон прозрачный.
