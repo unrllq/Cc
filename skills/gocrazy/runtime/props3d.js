@@ -41,7 +41,11 @@
       const cam = new THREE.PerspectiveCamera(fov, 1920 / 1080, 0.1, 200);
       cam.position.set(0, 0, D); cam.lookAt(0, 0, 0);
       await P.studioLights(scene, r, { env: it.env ?? 1, key: it.key ?? 2.2, shadows: false });
-      const rim = new THREE.DirectionalLight(0xffffff, it.rim ?? 1.2); rim.position.set(-4, 3, -3); scene.add(rim);
+      const rim = new THREE.DirectionalLight(it.rimColor ?? 0xffffff, it.rim ?? 1.2); rim.position.set(-4, 3, -3); scene.add(rim);
+      for (const L of it.lights || []) {           // extra coloured lights: {color, intensity, pos:[x,y,z], flash: Hz}
+        const l = new THREE.PointLight(L.color ?? '#ff0000', L.intensity ?? 40, 0, 1.6); l.position.set(...(L.pos || [3, 2, 4])); l.userData = L; scene.add(l);
+        (st.lights ||= []).push(l);
+      }
       for (const p of list) {
         const size = (p.size ?? 300) / PX;
         // rigged characters: scale by height (bbox of skinned meshes is unreliable); props: by longest side
@@ -62,8 +66,18 @@
           const clip = obj.animations.find(a => a.name === p.clip || a.name.includes(p.clip)) || obj.animations[0];
           action = obj.mixer.clipAction(clip); action.play();
         }
+        // pose: "down" lowers T-pose arms (mixamo / UE rigs); bones: {name: [x,y,z] deg} added on top every frame
+        const bones = {};
+        if (p.pose === 'down') Object.assign(bones, { 'mixamorig:LeftArm': [0, 0, -72], 'mixamorig:RightArm': [0, 0, 72],
+          'mixamorig:LeftForeArm': [0, 0, -8], 'mixamorig:RightForeArm': [0, 0, 8] });
+        Object.assign(bones, p.bones || {});
+        const bl = [];
+        obj.traverse(n => { if (bones[n.name]) bl.push({ n, r: bones[n.name], q0: n.quaternion.clone() }); });
         const R = S.rng(p.seed || 1);
-        st.objs.push({ p, pivot, obj, action, spinV: [lerp(30, 90, R()), lerp(40, 120, R()), lerp(10, 50, R())] });
+        if (p.tint) obj.traverse(n => { if (n.isMesh) { const ms = Array.isArray(n.material) ? n.material : [n.material];
+          n.material = ms.map(m => { const c = m.clone(); c.color = new THREE.Color(p.tint); c.map = p.keepMap ? m.map : null; c.roughness = p.rough ?? 0.6; c.metalness = 0; return c; });
+          if (n.material.length === 1) n.material = n.material[0]; } });
+        st.objs.push({ p, pivot, obj, action, bl, spinV: [lerp(30, 90, R()), lerp(40, 120, R()), lerp(10, 50, R())] });
       }
       Object.assign(st, { THREE, r, scene, cam, ok: true });
     })();
@@ -103,8 +117,13 @@
           o.pivot.position.set((x - 960) / PX, (540 - y) / PX, z / PX);
           o.pivot.rotation.set(rx * deg, ry * deg, rz * deg);
           o.pivot.scale.setScalar(Math.max(s, 1e-4));
-          if (o.action) o.obj.mixer.setTime(lt * (p.animSpeed ?? 1));
+          if (o.action) o.obj.mixer.setTime((p.animT0 ?? 0) + lt * (p.animSpeed ?? 1));
+          for (const b of o.bl) {                    // pose offsets on top of the animation / bind pose
+            if (!o.action) b.n.quaternion.copy(b.q0);
+            b.n.quaternion.multiply(new st.THREE.Quaternion().setFromEuler(new st.THREE.Euler(b.r[0] * deg, b.r[1] * deg, b.r[2] * deg)));
+          }
         }
+        for (const l of st.lights || []) { const L = l.userData; if (L.flash) l.intensity = (L.intensity ?? 40) * (Math.sin(t * L.flash * 2 * Math.PI + (L.phase ?? 0)) > 0 ? 1 : 0.08); }
         st.r.render(st.scene, st.cam);
       },
     };
