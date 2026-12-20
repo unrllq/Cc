@@ -262,7 +262,27 @@ def counter(d=1.0):
     return stereo(norm(x, 0.45))
 
 
+def horn(d=1.5):
+    """distant freight-train air horn: detuned 5-chime chord, slow attack, valley echo"""
+    k = int(SR * d); t = t_(d)
+    x = np.zeros(k)
+    for i, f in enumerate([311.1, 370.0, 415.3, 493.9, 622.3]):
+        ph = 2 * np.pi * np.cumsum(f * (1 + 0.004 * np.sin(2 * np.pi * (0.7 + i * 0.13) * t))) / SR
+        x += sum(np.sin(ph * h) / h for h in range(1, 7)) * (0.9 if i < 3 else 0.6)
+    a = np.minimum(1, t / 0.09) * np.minimum(1, (d - t) / 0.12)
+    x = lp(x * a, 2600) + lp(noise(d, 21), 1200) * a * 0.04
+    tail = int(SR * 1.4); y = np.zeros(k + tail); y[:k] = x
+    for dly, g in [(0.32, 0.35), (0.71, 0.18), (1.1, 0.08)]:
+        o = int(SR * dly); y[o:o + k] += lp(x, 900) * g
+    return stereo(norm(y, 0.7), 1.0)
+
+
+def horn_short():
+    return horn(0.55)
+
+
 SOUNDS = {
+    "horn": horn, "horn_short": horn_short,
     "whoosh": whoosh, "whoosh_fast": whoosh_fast, "swipe": swipe, "zoom": zoom,
     "hit": hit, "boom": boom, "sub_drop": sub_drop, "thud": thud,
     "riser": riser, "reverse": reverse_swell, "tape_stop": tape_stop,
