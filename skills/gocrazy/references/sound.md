@@ -20,7 +20,7 @@ python3 gocrazy.py music JOB --mood investigation [--bpm 95] [--seed 7] [--promp
 
 ## SFX
 `gocrazy.py sfx list`:
-whoosh whoosh_fast swipe zoom hit boom sub_drop thud riser reverse tape_stop click tick pop typing counter coin cash ding notify printer card shutter glitch
+horn horn_short whoosh whoosh_fast swipe zoom hit boom sub_drop thud riser reverse tape_stop click tick pop typing counter coin cash ding notify printer card shutter glitch
 
 Авто (по умолчанию `"sfx": "auto"`):
 | Модуль | Звук |
