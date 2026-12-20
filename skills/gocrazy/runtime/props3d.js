@@ -68,12 +68,13 @@
         }
         // pose: "down" lowers T-pose arms (mixamo / UE rigs); bones: {name: [x,y,z] deg} added on top every frame
         const bones = {};
-        if (p.pose === 'down') Object.assign(bones, { 'mixamorig:LeftArm': [0, 0, -72], 'mixamorig:RightArm': [0, 0, 72],
+        if (p.pose === 'down') Object.assign(bones, { 'mixamorig:LeftArm': [0, 0, -100], 'mixamorig:RightArm': [0, 0, 100],
           'mixamorig:LeftForeArm': [0, 0, -8], 'mixamorig:RightForeArm': [0, 0, 8] });
         Object.assign(bones, p.bones || {});
         const bl = [];
         obj.traverse(n => { if (bones[n.name]) bl.push({ n, r: bones[n.name], q0: n.quaternion.clone() }); });
         const R = S.rng(p.seed || 1);
+        if (p.hide) obj.traverse(n => { if (n.isMesh && [].concat(p.hide).some(h => n.name.includes(h))) n.visible = false; });
         if (p.tint) obj.traverse(n => { if (n.isMesh) { const ms = Array.isArray(n.material) ? n.material : [n.material];
           n.material = ms.map(m => { const c = m.clone(); c.color = new THREE.Color(p.tint); c.map = p.keepMap ? m.map : null; c.roughness = p.rough ?? 0.6; c.metalness = 0; return c; });
           if (n.material.length === 1) n.material = n.material[0]; } });

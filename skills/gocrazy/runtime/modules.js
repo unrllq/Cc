@@ -316,7 +316,7 @@
     b.innerHTML = `
       <div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="tab">● ${it.tab || it.site}</div><div class="url">https://${it.url}</div></div>
       <div class="page"><div class="bar"></div>
-        <div class="nav"><div class="logo"><b></b>${it.site}</div><div class="links"><span>Blockchain</span><span>Tokens</span><span>Analytics</span><span>Sign in</span></div></div>
+        <div class="nav"><div class="logo"><b></b>${it.site}</div><div class="links">${(it.nav || ["Blockchain", "Tokens", "Analytics", "Sign in"]).map(x => `<span>${x}</span>`).join("")}</div></div>
         <div class="hero"><div class="h1">${S.mark(it.h1 || '')}</div><div class="sub">${it.sub || ''}</div>
           <div class="search"><div class="field"></div><div class="btn">Search ↵</div></div></div>
         <div class="res"></div></div>`;
@@ -326,7 +326,7 @@
     w.appendChild(b);
     const field = b.querySelector('.field'), search = b.querySelector('.search'), btn = b.querySelector('.btn'), bar = b.querySelector('.bar'), res = b.querySelector('.res');
     const rows = (it.rows || []).map(r => `<div class="rrow">${r.map(c => `<span>${c}</span>`).join('')}</div>`).join('');
-    res.innerHTML = `<div class="rrow hd"><span>Txn hash</span><span>From</span><span>To</span><span>Amount</span></div>` + rows;
+    res.innerHTML = `<div class="rrow hd">${(it.head || ["Txn hash", "From", "To", "Amount"]).map(x => `<span>${x}</span>`).join("")}</div>` + rows;
     const rr = [...res.children];
     const key = (arr, t, f) => {
       if (!arr || !arr.length) return null;
