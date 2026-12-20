@@ -12,6 +12,18 @@
     if (p < 1 / d) return n * p * p; if (p < 2 / d) return n * (p -= 1.5 / d) * p + 0.75;
     if (p < 2.5 / d) return n * (p -= 2.25 / d) * p + 0.9375; return n * (p -= 2.625 / d) * p + 0.984375; };
 
+  // one WebGL context shared by every prop3d layer (Chrome keeps ~16 live contexts; long episodes have more layers)
+  let shared = null;
+  const getRenderer = THREE => shared ||= (() => {
+    const r = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), alpha: true, antialias: true, preserveDrawingBuffer: true });
+    r.setPixelRatio(window.devicePixelRatio || 1);
+    r.setSize(1920, 1080, false);
+    r.setClearColor(0x000000, 0);
+    r.outputColorSpace = THREE.SRGBColorSpace;
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    return r;
+  })();
+
   M.prop3d = (it, wrap) => {
     const cv = h('canvas', '', { position: 'absolute', inset: 0, width: '1920px', height: '1080px' });
     wrap.appendChild(cv);
@@ -30,13 +42,8 @@
       const THREE = await import('three');
       const P = await import('props');
       globalThis.PROPS_BASE = location.origin + '/__kit/';
-      const r = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, preserveDrawingBuffer: true });
-      r.setPixelRatio(window.devicePixelRatio || 1);
-      r.setSize(1920, 1080, false);
-      r.setClearColor(0x000000, 0);
-      r.outputColorSpace = THREE.SRGBColorSpace;
-      r.toneMapping = THREE.ACESFilmicToneMapping;
-      r.toneMappingExposure = it.exposure ?? 1.0;
+      const r = getRenderer(THREE);
+      cv.width = r.domElement.width; cv.height = r.domElement.height;
       const scene = new THREE.Scene();
       const cam = new THREE.PerspectiveCamera(fov, 1920 / 1080, 0.1, 200);
       cam.position.set(0, 0, D); cam.lookAt(0, 0, 0);
@@ -83,6 +90,7 @@
       Object.assign(st, { THREE, r, scene, cam, ok: true });
     })();
     const deg = Math.PI / 180;
+    const ctx2d = () => cv.getContext('2d');
     return {
       ready,
       update(t) {
@@ -125,7 +133,10 @@
           }
         }
         for (const l of st.lights || []) { const L = l.userData; if (L.flash) l.intensity = (L.intensity ?? 40) * (Math.sin(t * L.flash * 2 * Math.PI + (L.phase ?? 0)) > 0 ? 1 : 0.08); }
+        st.r.toneMappingExposure = it.exposure ?? 1.0;
         st.r.render(st.scene, st.cam);
+        ctx2d().clearRect(0, 0, cv.width, cv.height);
+        ctx2d().drawImage(st.r.domElement, 0, 0);
       },
     };
   };
