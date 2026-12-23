@@ -1,0 +1,2593 @@
+{
+ "name": "GOCRAZY_EP01_fake_drug_shop",
+ "fps": 30,
+ "items": [
+  {
+   "type": "blocks",
+   "mid": 10.07,
+   "z": 80,
+   "dur": 0.8,
+   "rows": 6,
+   "color": "acc"
+  },
+  {
+   "type": "square",
+   "mid": 20.63,
+   "z": 80,
+   "dur": 0.8,
+   "color": "acc",
+   "x": 1500,
+   "y": 540
+  },
+  {
+   "type": "blocks",
+   "mid": 33.55,
+   "z": 80,
+   "dur": 0.8,
+   "rows": 6,
+   "color": "acc"
+  },
+  {
+   "type": "pixels",
+   "mid": 54.05,
+   "z": 80,
+   "dur": 0.7,
+   "cols": 16,
+   "color": "ink"
+  },
+  {
+   "type": "blocks",
+   "mid": 64.53,
+   "z": 80,
+   "dur": 0.8,
+   "rows": 6,
+   "color": "acc"
+  },
+  {
+   "type": "square",
+   "mid": 75.49,
+   "z": 80,
+   "dur": 0.8,
+   "color": "acc",
+   "x": 1500,
+   "y": 540
+  },
+  {
+   "type": "pixels",
+   "mid": 85.85,
+   "z": 80,
+   "dur": 0.7,
+   "cols": 16,
+   "color": "ink"
+  },
+  {
+   "type": "blocks",
+   "mid": 104.95,
+   "z": 80,
+   "dur": 0.8,
+   "rows": 6,
+   "color": "acc"
+  },
+  {
+   "type": "square",
+   "mid": 132.93,
+   "z": 80,
+   "dur": 0.8,
+   "color": "acc",
+   "x": 1500,
+   "y": 540
+  },
+  {
+   "type": "pixels",
+   "mid": 160.09,
+   "z": 80,
+   "dur": 0.7,
+   "cols": 16,
+   "color": "ink"
+  },
+  {
+   "type": "blocks",
+   "mid": 166.69,
+   "z": 80,
+   "dur": 0.8,
+   "rows": 6,
+   "color": "acc"
+  },
+  {
+   "type": "square",
+   "mid": 181.07,
+   "z": 80,
+   "dur": 0.8,
+   "color": "acc",
+   "x": 1500,
+   "y": 540
+  },
+  {
+   "type": "blocks",
+   "mid": 188.17,
+   "z": 80,
+   "dur": 0.8,
+   "rows": 6,
+   "color": "acc"
+  },
+  {
+   "type": "pixels",
+   "mid": 206.39,
+   "z": 80,
+   "dur": 0.7,
+   "cols": 16,
+   "color": "ink"
+  },
+  {
+   "type": "blocks",
+   "mid": 218.77,
+   "z": 80,
+   "dur": 0.8,
+   "rows": 6,
+   "color": "acc"
+  },
+  {
+   "type": "square",
+   "mid": 230.67,
+   "z": 80,
+   "dur": 0.8,
+   "color": "acc",
+   "x": 1500,
+   "y": 540
+  },
+  {
+   "type": "blocks",
+   "mid": 257.25,
+   "z": 80,
+   "dur": 0.8,
+   "rows": 6,
+   "color": "acc"
+  },
+  {
+   "type": "pixels",
+   "mid": 273.71,
+   "z": 80,
+   "dur": 0.7,
+   "cols": 16,
+   "color": "ink"
+  },
+  {
+   "type": "square",
+   "mid": 299.27,
+   "z": 80,
+   "dur": 0.8,
+   "color": "acc",
+   "x": 1500,
+   "y": 540
+  },
+  {
+   "type": "bg",
+   "color": "dark",
+   "at": 0.0,
+   "until": 10.07,
+   "z": 0
+  },
+  {
+   "type": "iris",
+   "at": 0.0,
+   "until": 10.07,
+   "y": 300,
+   "size": 176,
+   "gap": 0,
+   "rows": [
+    [
+     {
+      "t": "I OPENED",
+      "at": 0.7
+     },
+     {
+      "media": "dubai_a",
+      "at": 1.08,
+      "w": 2.4
+     }
+    ],
+    [
+     {
+      "t": "A *drug shop.*",
+      "at": 1.23,
+      "style": "sans"
+     }
+    ]
+   ],
+   "expandAt": 2.18,
+   "expandDur": 0.7,
+   "shrinkAt": 2.98,
+   "shrinkDur": 0.6,
+   "shrinkTo": {
+    "x": 110,
+    "y": 200,
+    "w": 900,
+    "h": 680,
+    "r": 22
+   }
+  },
+  {
+   "type": "pill",
+   "at": 3.1,
+   "until": 4.94,
+   "x": 1080,
+   "y": 280,
+   "text": "LOGO ✓",
+   "size": 46
+  },
+  {
+   "type": "pill",
+   "at": 3.7,
+   "until": 4.94,
+   "x": 1080,
+   "y": 410,
+   "text": "REVIEWS ★★★★★",
+   "size": 46
+  },
+  {
+   "type": "pill",
+   "at": 4.34,
+   "until": 4.94,
+   "x": 1080,
+   "y": 540,
+   "text": "PRICE LIST ✓",
+   "size": 46
+  },
+  {
+   "type": "kinetic",
+   "at": 4.94,
+   "until": 10.07,
+   "lines": [
+    {
+     "text": "7 DAYS",
+     "style": "giant",
+     "size": 330,
+     "at": 5.14,
+     "color": "acc"
+    },
+    {
+     "text": "> my *candle* business",
+     "style": "sans-lc",
+     "size": 64,
+     "at": 6.14
+    },
+    {
+     "text": "in a whole year.",
+     "style": "serif",
+     "size": 96,
+     "at": 8.58
+    }
+   ],
+   "x": 1080,
+   "y": 260,
+   "color": "paper"
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 10.07,
+   "until": 20.63,
+   "z": 0
+  },
+  {
+   "type": "dots",
+   "at": 10.370000000000001,
+   "until": 16.86,
+   "to": 0,
+   "suffix": " G",
+   "x": 140,
+   "y": 300,
+   "cell": 44,
+   "color": "ink",
+   "label": "stock · total",
+   "labelColor": "ink",
+   "lightDur": 0.6,
+   "dur": 0.3,
+   "from": 0
+  },
+  {
+   "type": "kinetic",
+   "at": 11.82,
+   "until": 16.86,
+   "lines": [
+    {
+     "text": "ZERO.",
+     "style": "giant",
+     "size": 300,
+     "at": 12.38
+    },
+    {
+     "text": "NOT A *single* GRAM.",
+     "size": 90,
+     "at": 13.2
+    }
+   ],
+   "x": 820,
+   "y": 280,
+   "color": "ink"
+  },
+  {
+   "type": "pill",
+   "at": 14.76,
+   "until": 16.86,
+   "x": 820,
+   "y": 820,
+   "text": "EXPERIMENT · 7 DAYS",
+   "size": 44,
+   "dot": true
+  },
+  {
+   "type": "card",
+   "media": "pinkroom_b",
+   "at": 16.86,
+   "until": 20.63,
+   "x": 110,
+   "y": 140,
+   "w": 1120,
+   "h": 800,
+   "t0": 4,
+   "enter": "rise",
+   "cap": "REACTION · DAY 7"
+  },
+  {
+   "type": "kinetic",
+   "at": 18.74,
+   "until": 20.63,
+   "lines": [
+    {
+     "text": "it *scared*",
+     "style": "serif",
+     "size": 130,
+     "at": 19.16
+    },
+    {
+     "text": "me.",
+     "style": "serif",
+     "size": 130,
+     "at": 19.31
+    }
+   ],
+   "x": 1290,
+   "y": 380,
+   "color": "ink"
+  },
+  {
+   "type": "bg",
+   "color": "dark",
+   "at": 20.63,
+   "until": 33.55,
+   "z": 0
+  },
+  {
+   "type": "zoom",
+   "at": 20.63,
+   "until": 24.7,
+   "hero": "garden_a",
+   "t0": 2,
+   "photos": [
+    "dolphin_a",
+    "pinkroom_a",
+    "garden_b",
+    "dubai_c",
+    "lotus_a",
+    "toilet_a",
+    "dolphin_d",
+    "pinkroom_c"
+   ],
+   "headline": "HOW THE *underground* WORKS",
+   "size": 140,
+   "flyAt": 22.72,
+   "dur": 2.0
+  },
+  {
+   "type": "kinetic",
+   "at": 24.7,
+   "until": 33.55,
+   "lines": [
+    {
+     "text": "NO ROMANCE.",
+     "size": 120,
+     "at": 24.7
+    },
+    {
+     "text": "NO NETFLIX.",
+     "size": 120,
+     "at": 25.62
+    },
+    {
+     "text": "[A BUSINESS MODEL.]",
+     "size": 120,
+     "at": 26.8
+    },
+    {
+     "text": "the most *toxic* startup",
+     "style": "serif",
+     "size": 120,
+     "at": 31.32
+    }
+   ],
+   "x": 140,
+   "y": 200,
+   "color": "paper"
+  },
+  {
+   "type": "prop3d",
+   "at": 31.02,
+   "until": 33.55,
+   "z": 20,
+   "props": [
+    {
+     "id": "pill_bottle_phantocil",
+     "at": 31.12,
+     "x": 1480,
+     "y": 560,
+     "size": 620,
+     "rot": [
+      10,
+      -30,
+      8
+     ],
+     "motion": "drop",
+     "dur": 1.1,
+     "spin": 14
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 33.55,
+   "until": 46.87,
+   "z": 0
+  },
+  {
+   "type": "kinetic",
+   "at": 33.55,
+   "until": 36.14,
+   "lines": [
+    {
+     "text": "LIKE A *pyramid.*",
+     "style": "sans",
+     "size": 150,
+     "at": 34.92
+    }
+   ],
+   "align": "center",
+   "y": 420,
+   "color": "ink"
+  },
+  {
+   "type": "kinetic",
+   "at": 36.14,
+   "until": 46.87,
+   "lines": [
+    {
+     "text": "OWNER",
+     "style": "sans",
+     "size": 90,
+     "at": 36.5
+    },
+    {
+     "text": "OPERATOR",
+     "style": "sans",
+     "size": 120,
+     "at": 40.54
+    },
+    {
+     "text": "STASH",
+     "style": "sans",
+     "size": 150,
+     "at": 42.78
+    },
+    {
+     "text": "COURIERS",
+     "style": "sans",
+     "size": 180,
+     "at": 43.54
+    },
+    {
+     "text": "[YOU.]",
+     "style": "sans",
+     "size": 210,
+     "at": 45.24
+    }
+   ],
+   "align": "center",
+   "y": 110,
+   "color": "ink",
+   "gap": 6
+  },
+  {
+   "type": "kinetic",
+   "at": 39.12,
+   "until": 40.36,
+   "lines": [
+    {
+     "text": "sees only numbers",
+     "style": "mono",
+     "size": 26,
+     "at": 39.44
+    }
+   ],
+   "x": 1330,
+   "y": 200,
+   "color": "alt"
+  },
+  {
+   "type": "bg",
+   "color": "dark",
+   "at": 46.87,
+   "until": 54.05,
+   "z": 0
+  },
+  {
+   "type": "kinetic",
+   "at": 47.28,
+   "until": 49.74,
+   "lines": [
+    {
+     "text": "THE *secret* OF THE PYRAMID",
+     "size": 80,
+     "at": 47.28
+    }
+   ],
+   "align": "center",
+   "y": 480,
+   "color": "paper"
+  },
+  {
+   "type": "kinetic",
+   "at": 49.74,
+   "until": 54.05,
+   "lines": [
+    {
+     "text": "RISK ↓",
+     "style": "giant",
+     "size": 300,
+     "at": 49.74,
+     "color": "alt"
+    },
+    {
+     "text": "flows down.",
+     "style": "serif",
+     "size": 110,
+     "at": 50.16
+    }
+   ],
+   "x": 140,
+   "y": 200,
+   "color": "paper"
+  },
+  {
+   "type": "kinetic",
+   "at": 51.82,
+   "until": 54.05,
+   "lines": [
+    {
+     "text": "MONEY ↑",
+     "style": "giant",
+     "size": 300,
+     "at": 51.86,
+     "color": "acc"
+    },
+    {
+     "text": "flows up.",
+     "style": "serif",
+     "size": 110,
+     "at": 52.24
+    }
+   ],
+   "x": 1000,
+   "y": 200,
+   "color": "paper"
+  },
+  {
+   "type": "prop3d",
+   "at": 51.82,
+   "until": 54.05,
+   "z": 20,
+   "props": [
+    {
+     "id": "dollar_stack",
+     "at": 51.86,
+     "x": 1500,
+     "y": 820,
+     "size": 380,
+     "rot": [
+      60,
+      20,
+      0
+     ],
+     "motion": "fly",
+     "spin": 30
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 54.05,
+   "until": 61.03,
+   "z": 0
+  },
+  {
+   "type": "card",
+   "media": "dolphin_b",
+   "at": 54.05,
+   "until": 61.03,
+   "x": 110,
+   "y": 140,
+   "w": 760,
+   "h": 800,
+   "t0": 2,
+   "enter": "wipe",
+   "cap": "COURIER · PAY: PENNIES"
+  },
+  {
+   "type": "counter",
+   "at": 56.82,
+   "until": 57.3,
+   "from": 0,
+   "to": 10,
+   "dur": 0.4,
+   "suffix": "",
+   "size": 520,
+   "right": 180,
+   "y": 140,
+   "color": "ink",
+   "label": "YEARS",
+   "labelColor": "alt"
+  },
+  {
+   "type": "counter",
+   "at": 57.3,
+   "until": 61.03,
+   "from": 10,
+   "to": 12,
+   "dur": 0.3,
+   "size": 520,
+   "right": 180,
+   "y": 140,
+   "color": "alt",
+   "label": "YEARS",
+   "labelColor": "alt"
+  },
+  {
+   "type": "kinetic",
+   "at": 58.36,
+   "until": 61.03,
+   "lines": [
+    {
+     "text": "for a salary that won't buy",
+     "style": "sans-lc",
+     "size": 50,
+     "at": 58.36
+    },
+    {
+     "text": "a *coffee* in Dubai.",
+     "style": "serif",
+     "size": 110,
+     "at": 60.08
+    }
+   ],
+   "x": 960,
+   "y": 700,
+   "color": "ink"
+  },
+  {
+   "type": "bg",
+   "media": "dubai_monkey",
+   "at": 61.03,
+   "until": 64.53,
+   "z": 0,
+   "t0": 3
+  },
+  {
+   "type": "kinetic",
+   "at": 62.1,
+   "until": 64.53,
+   "lines": [
+    {
+     "text": "THE OWNER IS *also* SITTING.",
+     "size": 80,
+     "at": 62.1
+    },
+    {
+     "text": "[ON A YACHT.]",
+     "style": "giant",
+     "size": 260,
+     "at": 63.12,
+     "color": "ink"
+    }
+   ],
+   "x": 120,
+   "y": 640,
+   "color": "paper"
+  },
+  {
+   "type": "prop3d",
+   "at": 62.92,
+   "until": 64.53,
+   "z": 20,
+   "props": [
+    {
+     "id": "briefcase_money",
+     "at": 63.02,
+     "x": 1500,
+     "y": 380,
+     "size": 560,
+     "rot": [
+      18,
+      -30,
+      0
+     ],
+     "motion": "fly",
+     "spin": 10
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 64.53,
+   "until": 75.49,
+   "z": 0
+  },
+  {
+   "type": "kinetic",
+   "at": 64.53,
+   "until": 70.18,
+   "lines": [
+    {
+     "text": "THE *economics.*",
+     "size": 130,
+     "at": 64.78
+    },
+    {
+     "text": "price × every step",
+     "style": "mono",
+     "size": 30,
+     "at": 67.08
+    }
+   ],
+   "x": 140,
+   "y": 200,
+   "color": "ink"
+  },
+  {
+   "type": "printer",
+   "at": 64.73,
+   "until": 75.49,
+   "x": 1060,
+   "y": 60,
+   "w": 560,
+   "scale": 1.3,
+   "title": "UNIT · ECONOMICS",
+   "tearAt": 69.88,
+   "lines": [
+    {
+     "at": 65.5,
+     "l": "BULK",
+     "r": "× 1"
+    },
+    {
+     "at": 66.22,
+     "l": "SPLIT",
+     "r": "× 3"
+    },
+    {
+     "at": 67.08,
+     "l": "STREET",
+     "r": "× 10"
+    },
+    {
+     "at": 67.48,
+     "rule": true
+    },
+    {
+     "at": 68.02,
+     "l": "MARGIN",
+     "r": "→ OWNER",
+     "big": true
+    },
+    {
+     "at": 69.16,
+     "l": "RISK",
+     "r": "→ COURIER"
+    }
+   ]
+  },
+  {
+   "type": "coin",
+   "at": 70.18,
+   "until": 75.49,
+   "x": 560,
+   "y": 620,
+   "size": 380,
+   "symbol": "₿",
+   "back": "₮",
+   "label": "CRYPTO · CHAIN-HOPPING",
+   "breakAt": 70.78,
+   "turns": 3,
+   "spinDur": 2.4,
+   "sleeveText": "WALLET → WALLET → ?"
+  },
+  {
+   "type": "toast",
+   "at": 71.72,
+   "until": 75.49,
+   "x": 1150,
+   "y": 640,
+   "w": 620,
+   "z": 30,
+   "items": [
+    {
+     "at": 71.72,
+     "title": "Wallet 01",
+     "body": "→ Wallet 02",
+     "icon": "₮"
+    },
+    {
+     "at": 72.42,
+     "title": "Wallet 02",
+     "body": "→ Wallet 03",
+     "icon": "₮"
+    },
+    {
+     "at": 72.82,
+     "title": "Exchange",
+     "body": "shady · no questions",
+     "icon": "?",
+     "iconBg": "alt"
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "dark",
+   "at": 75.49,
+   "until": 85.85,
+   "z": 0
+  },
+  {
+   "type": "browser",
+   "at": 75.49,
+   "until": 85.85,
+   "z": 10,
+   "x": 210,
+   "y": 110,
+   "w": 1500,
+   "h": 860,
+   "url": "chainscan.io",
+   "site": "CHAINSCAN",
+   "tab": "Chainscan · Explorer",
+   "h1": "The blockchain *remembers.*",
+   "sub": "every transaction · public · forever",
+   "text": "0x7f3a…c91e",
+   "pasteAt": 77.58,
+   "clickAt": 80.38,
+   "loadAt": 80.68,
+   "loadDur": 0.6,
+   "cursor": [
+    [
+     75.49,
+     1150,
+     760
+    ],
+    [
+     77.58,
+     720,
+     430
+    ],
+    [
+     80.38,
+     1340,
+     418
+    ],
+    [
+     85.85,
+     1342,
+     418
+    ]
+   ],
+   "cam": [
+    [
+     75.49,
+     1,
+     50,
+     50
+    ],
+    [
+     80.38,
+     1.1,
+     55,
+     48
+    ],
+    [
+     85.85,
+     1.18,
+     62,
+     50
+    ]
+   ],
+   "rows": [
+    [
+     "0x7f3a…c91e",
+     "W01",
+     "W02",
+     "1.2 BTC"
+    ],
+    [
+     "0x1c88…02ab",
+     "W02",
+     "W03",
+     "1.2 BTC"
+    ],
+    [
+     "0x9e01…77f0",
+     "W03",
+     "EXCH",
+     "1.2 BTC"
+    ],
+    [
+     "0x4b2c…e310",
+     "EXCH",
+     "KYC · PASSPORT",
+     "$ 71,400"
+    ]
+   ]
+  },
+  {
+   "type": "pill",
+   "at": 81.46,
+   "until": 85.85,
+   "x": 1280,
+   "y": 930,
+   "text": "EVIDENCE · PUBLIC · FOREVER",
+   "size": 28,
+   "dot": true,
+   "z": 50
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 85.85,
+   "until": 104.95,
+   "z": 0
+  },
+  {
+   "type": "kinetic",
+   "at": 85.85,
+   "until": 90.84,
+   "lines": [
+    {
+     "text": "NOT GENIUS *hackers.*",
+     "size": 110,
+     "at": 86.82
+    },
+    {
+     "text": "[small mistakes.]",
+     "size": 110,
+     "at": 89.28
+    }
+   ],
+   "x": 140,
+   "y": 360,
+   "color": "ink"
+  },
+  {
+   "type": "deal",
+   "at": 90.64,
+   "until": 104.95,
+   "cols": 3,
+   "step": 0.35,
+   "flight": 0.9,
+   "tint": "acc",
+   "aspect": 0.75,
+   "cards": [
+    {
+     "title": "ONE *phone*",
+     "text": "courier caught · full chat history"
+    },
+    {
+     "title": "ONE *lazy* operator",
+     "text": "never changed the account"
+    },
+    {
+     "title": "ONE *transaction*",
+     "text": "hit an exchange · passport attached",
+     "bg": "acc"
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 100.14,
+   "until": 104.95,
+   "lines": [
+    {
+     "text": "a house of *cards.*",
+     "style": "serif",
+     "size": 120,
+     "at": 102.44
+    },
+    {
+     "text": "BOTTOM ↑ UP.",
+     "size": 70,
+     "at": 103.88,
+     "color": "alt"
+    }
+   ],
+   "align": "center",
+   "y": 820,
+   "color": "ink"
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 104.95,
+   "until": 125.27,
+   "z": 0
+  },
+  {
+   "type": "card",
+   "media": "dolphin_c",
+   "at": 104.95,
+   "until": 112.44,
+   "x": 110,
+   "y": 140,
+   "w": 760,
+   "h": 800,
+   "t0": 1,
+   "enter": "rise",
+   "cap": "WHO THEY HIRE"
+  },
+  {
+   "type": "kinetic",
+   "at": 106.52,
+   "until": 112.44,
+   "lines": [
+    {
+     "text": "NOT _GANGSTERS._",
+     "size": 120,
+     "at": 106.52
+    },
+    {
+     "text": "SCHOOL KIDS.",
+     "size": 120,
+     "at": 107.88
+    },
+    {
+     "text": "STUDENTS.",
+     "size": 120,
+     "at": 109.1
+    },
+    {
+     "text": "anyone who *needs cash.*",
+     "style": "serif",
+     "size": 100,
+     "at": 111.04
+    }
+   ],
+   "x": 960,
+   "y": 220,
+   "color": "ink"
+  },
+  {
+   "type": "panel",
+   "at": 112.44,
+   "until": 125.27,
+   "x": 110,
+   "y": 170,
+   "w": 760,
+   "head": "JOBS · Courier",
+   "headR": "● hiring",
+   "title": "Courier wanted",
+   "rows": [
+    {
+     "k": "Schedule",
+     "v": "flexible",
+     "at": 116.52
+    },
+    {
+     "k": "Pay",
+     "v": "from 100k / mo",
+     "at": 117.72,
+     "color": "acc"
+    },
+    {
+     "k": "Experience",
+     "v": "not needed",
+     "at": 118.32
+    },
+    {
+     "k": "Risk",
+     "v": "—",
+     "at": 120.44,
+     "type": 1
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 119.24,
+   "until": 125.27,
+   "lines": [
+    {
+     "text": "FLEXIBLE SCHEDULE.",
+     "size": 90,
+     "at": 119.24
+    },
+    {
+     "text": "8 YEARS",
+     "style": "giant",
+     "size": 280,
+     "at": 121.96,
+     "color": "alt"
+    },
+    {
+     "text": "a *very clear* schedule.",
+     "style": "serif",
+     "size": 96,
+     "at": 123.76
+    }
+   ],
+   "x": 960,
+   "y": 200,
+   "color": "ink"
+  },
+  {
+   "type": "prop3d",
+   "at": 121.66,
+   "until": 125.27,
+   "z": 20,
+   "props": [
+    {
+     "id": "desk_clock",
+     "at": 121.76,
+     "x": 1640,
+     "y": 820,
+     "size": 300,
+     "rot": [
+      10,
+      -25,
+      0
+     ],
+     "motion": "drop",
+     "dur": 1.0
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "dark",
+   "at": 125.27,
+   "until": 132.93,
+   "z": 0
+  },
+  {
+   "type": "kinetic",
+   "at": 125.36999999999999,
+   "until": 132.93,
+   "lines": [
+    {
+     "text": "DISPOSABLE.",
+     "style": "giant",
+     "size": 330,
+     "at": 126.74,
+     "color": "alt"
+    },
+    {
+     "text": "NO TRAINING.",
+     "size": 70,
+     "at": 127.34
+    },
+    {
+     "text": "NO PROTECTION.",
+     "size": 70,
+     "at": 128.32
+    }
+   ],
+   "x": 140,
+   "y": 180,
+   "color": "paper"
+  },
+  {
+   "type": "toast",
+   "at": 91.56,
+   "until": 132.93,
+   "x": 1150,
+   "y": 560,
+   "w": 640,
+   "z": 20,
+   "items": [
+    {
+     "at": 129.94,
+     "title": "Operator",
+     "body": "chat deleted",
+     "icon": "✕",
+     "iconBg": "alt"
+    },
+    {
+     "at": 131.2,
+     "title": "JOBS",
+     "body": "New courier hired · #48",
+     "icon": "+",
+     "iconBg": "acc",
+     "iconColor": "ink"
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 132.93,
+   "until": 149.79,
+   "z": 0
+  },
+  {
+   "type": "kinetic",
+   "at": 132.93,
+   "until": 139.02,
+   "lines": [
+    {
+     "text": "THEY DON'T SELL *product.*",
+     "size": 110,
+     "at": 135.68
+    },
+    {
+     "text": "[THEY SELL TRUST.]",
+     "size": 130,
+     "at": 137.56
+    }
+   ],
+   "x": 140,
+   "y": 330,
+   "color": "ink"
+  },
+  {
+   "type": "pill",
+   "at": 139.02,
+   "until": 149.79,
+   "x": 160,
+   "y": 130,
+   "text": "STOREFRONT ✓",
+   "size": 58
+  },
+  {
+   "type": "pill",
+   "at": 141.36,
+   "until": 149.79,
+   "x": 900,
+   "y": 250,
+   "text": "REVIEWS · 2,341",
+   "size": 58
+  },
+  {
+   "type": "pill",
+   "at": 142.48,
+   "until": 149.79,
+   "x": 220,
+   "y": 420,
+   "text": "RATING ★ 4.9",
+   "size": 58
+  },
+  {
+   "type": "pill",
+   "at": 143.64,
+   "until": 149.79,
+   "x": 1100,
+   "y": 560,
+   "text": "BONUS +",
+   "size": 58
+  },
+  {
+   "type": "pill",
+   "at": 144.66,
+   "until": 149.79,
+   "x": 300,
+   "y": 690,
+   "text": "−15% FIRST ORDER",
+   "size": 58
+  },
+  {
+   "type": "kinetic",
+   "at": 146.66,
+   "until": 149.79,
+   "lines": [
+    {
+     "text": "like any *normal* online store.",
+     "style": "serif",
+     "size": 90,
+     "at": 147.54
+    }
+   ],
+   "x": 140,
+   "y": 900,
+   "color": "ink"
+  },
+  {
+   "type": "bg",
+   "color": "dark",
+   "at": 149.79,
+   "until": 160.09,
+   "z": 0
+  },
+  {
+   "type": "toast",
+   "at": 149.79,
+   "until": 160.09,
+   "x": 1220,
+   "y": 200,
+   "w": 600,
+   "z": 20,
+   "items": [
+    {
+     "at": 149.94,
+     "title": "Referral",
+     "body": "Bring a friend → −10%",
+     "icon": "★",
+     "iconBg": "acc",
+     "iconColor": "ink"
+    },
+    {
+     "at": 152.9,
+     "title": "Cashback",
+     "body": "+5% back",
+     "icon": "%"
+    },
+    {
+     "at": 153.44,
+     "title": "Giveaway",
+     "body": "Win a free order!",
+     "icon": "!"
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 153.98,
+   "until": 160.09,
+   "lines": [
+    {
+     "text": "marketers would be *jealous.*",
+     "style": "serif",
+     "size": 76,
+     "at": 153.98
+    },
+    {
+     "text": "END OF THE FUNNEL:",
+     "style": "mono",
+     "size": 30,
+     "at": 156.9
+    },
+    {
+     "text": "NOT A SUBSCRIPTION.",
+     "size": 90,
+     "at": 158.24
+    },
+    {
+     "text": "[PROBLEMS.]",
+     "style": "giant",
+     "size": 220,
+     "at": 158.94
+    }
+   ],
+   "x": 140,
+   "y": 180,
+   "color": "paper"
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 160.09,
+   "until": 162.85,
+   "z": 0
+  },
+  {
+   "type": "card",
+   "media": "pinkroom_c",
+   "at": 160.09,
+   "until": 162.85,
+   "x": 960,
+   "y": 140,
+   "w": 850,
+   "h": 800,
+   "t0": 2,
+   "enter": "wipe",
+   "cap": "IDEA · 03:12 AM"
+  },
+  {
+   "type": "kinetic",
+   "at": 160.29,
+   "until": 162.85,
+   "lines": [
+    {
+     "text": "HOW MUCH",
+     "size": 140,
+     "at": 161.64
+    },
+    {
+     "text": "TO *fake*",
+     "style": "sans",
+     "size": 140,
+     "at": 163.0
+    },
+    {
+     "text": "[TRUST?]",
+     "size": 140,
+     "at": 162.6
+    }
+   ],
+   "x": 140,
+   "y": 260,
+   "color": "ink"
+  },
+  {
+   "type": "bg",
+   "color": "dark",
+   "at": 162.85,
+   "until": 166.69,
+   "z": 0
+  },
+  {
+   "type": "aperture",
+   "at": 162.85,
+   "until": 166.69,
+   "text": "FAKE SHOP",
+   "color": "paper",
+   "media": "pinkroom_a",
+   "openAt": 166.26,
+   "dur": 1.1,
+   "size": 380
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 166.69,
+   "until": 181.07,
+   "z": 0
+  },
+  {
+   "type": "kinetic",
+   "at": 166.69,
+   "until": 170.52,
+   "lines": [
+    {
+     "text": "0 PRODUCT.",
+     "style": "giant",
+     "size": 200,
+     "at": 166.84
+    },
+    {
+     "text": "0 COURIERS.",
+     "style": "giant",
+     "size": 200,
+     "at": 167.92
+    },
+    {
+     "text": "[1 STOREFRONT.]",
+     "size": 120,
+     "at": 169.12
+    }
+   ],
+   "x": 140,
+   "y": 150,
+   "color": "ink"
+  },
+  {
+   "type": "card",
+   "media": "dubai_monkey_still",
+   "at": 170.52,
+   "until": 174.26,
+   "x": 1000,
+   "y": 160,
+   "w": 800,
+   "h": 760,
+   "enter": "scale",
+   "cap": "LOGO · A FUNNY MONKEY"
+  },
+  {
+   "type": "kinetic",
+   "at": 172.32,
+   "until": 174.26,
+   "lines": [
+    {
+     "text": "TOILET",
+     "style": "giant",
+     "size": 260,
+     "at": 172.82
+    },
+    {
+     "text": "<<PHARMA.>>",
+     "style": "giant",
+     "size": 260,
+     "at": 173.24
+    }
+   ],
+   "x": 140,
+   "y": 520,
+   "color": "ink"
+  },
+  {
+   "type": "browser",
+   "at": 174.26,
+   "until": 181.07,
+   "z": 10,
+   "x": 210,
+   "y": 110,
+   "w": 1500,
+   "h": 860,
+   "url": "toilet.pharma",
+   "site": "TOILET PHARMA",
+   "tab": "Toilet Pharma · trusted since yesterday",
+   "h1": "Trusted since *yesterday.*",
+   "sub": "0 products · 0 couriers · 100% fake",
+   "text": "",
+   "focusAt": 174.26,
+   "cursor": [
+    [
+     174.26,
+     1200,
+     800
+    ],
+    [
+     181.07,
+     1300,
+     700
+    ]
+   ],
+   "cam": [
+    [
+     174.26,
+     1,
+     50,
+     50
+    ],
+    [
+     181.07,
+     1.08,
+     50,
+     55
+    ]
+   ],
+   "rows": [
+    [
+     "AIR · premium",
+     "0 g",
+     "★ 4.9",
+     "OUT OF STOCK"
+    ],
+    [
+     "NOTHING · classic",
+     "0 g",
+     "★ 5.0",
+     "OUT OF STOCK"
+    ],
+    [
+     "PLACEBO deluxe",
+     "0 g",
+     "★ 4.8",
+     "OUT OF STOCK"
+    ],
+    [
+     "COMMON SENSE",
+     "free",
+     "★ —",
+     "IN STOCK"
+    ]
+   ]
+  },
+  {
+   "type": "toast",
+   "at": 176.3,
+   "until": 181.07,
+   "x": 1180,
+   "y": 150,
+   "w": 600,
+   "z": 50,
+   "items": [
+    {
+     "at": 176.3,
+     "title": "★★★★★",
+     "body": "best shop ever — anon",
+     "icon": "★",
+     "iconBg": "acc",
+     "iconColor": "ink"
+    },
+    {
+     "at": 176.82,
+     "title": "★★★★★",
+     "body": "fast & discreet!!! — anon",
+     "icon": "★",
+     "iconBg": "acc",
+     "iconColor": "ink"
+    },
+    {
+     "at": 178.66,
+     "title": "★★★★★",
+     "body": "10/10 would trust — anon",
+     "icon": "★",
+     "iconBg": "acc",
+     "iconColor": "ink"
+    }
+   ]
+  },
+  {
+   "type": "card",
+   "media": "toilet_a",
+   "at": 179.44,
+   "until": 181.07,
+   "x": 560,
+   "y": 200,
+   "w": 800,
+   "h": 680,
+   "t0": 0.5,
+   "enter": "scale",
+   "cap": "WRITTEN IN A TOILET",
+   "z": 60
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 181.07,
+   "until": 188.17,
+   "z": 0
+  },
+  {
+   "type": "browser",
+   "at": 181.07,
+   "until": 183.16,
+   "z": 10,
+   "x": 210,
+   "y": 110,
+   "w": 1500,
+   "h": 860,
+   "url": "toilet.pharma/order",
+   "site": "TOILET PHARMA",
+   "tab": "Checkout",
+   "h1": "Your *order.*",
+   "sub": "1 × AIR · premium",
+   "text": "",
+   "clickAt": 182.14,
+   "cursor": [
+    [
+     181.07,
+     700,
+     800
+    ],
+    [
+     182.14,
+     1340,
+     418
+    ],
+    [
+     183.16,
+     1342,
+     418
+    ]
+   ],
+   "cam": [
+    [
+     181.07,
+     1,
+     50,
+     50
+    ],
+    [
+     183.16,
+     1.25,
+     70,
+     45
+    ]
+   ],
+   "rows": [
+    [
+     "ITEM",
+     "AIR · premium",
+     "QTY 1",
+     "[ ORDER ]"
+    ]
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "alt",
+   "at": 183.16,
+   "until": 188.17,
+   "z": 15
+  },
+  {
+   "type": "kinetic",
+   "at": 183.16,
+   "until": 188.17,
+   "lines": [
+    {
+     "text": "YOU ALMOST",
+     "style": "giant",
+     "size": 250,
+     "at": 184.84
+    },
+    {
+     "text": "WENT TO *jail.*",
+     "style": "giant",
+     "size": 250,
+     "at": 185.28
+    },
+    {
+     "text": "[THINK.]",
+     "size": 130,
+     "at": 185.84
+    },
+    {
+     "text": "help line · free · anonymous",
+     "style": "mono",
+     "size": 30,
+     "at": 186.46
+    }
+   ],
+   "x": 140,
+   "y": 120,
+   "color": "paper",
+   "z": 20,
+   "sfx": [
+    {
+     "s": "hit",
+     "at": 185.28,
+     "gain": -4
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "dark",
+   "at": 188.17,
+   "until": 203.39,
+   "z": 0
+  },
+  {
+   "type": "kinetic",
+   "at": 188.17,
+   "until": 197.76,
+   "lines": [
+    {
+     "text": "RESULTS · 7 DAYS",
+     "style": "mono",
+     "size": 30,
+     "at": 188.26999999999998
+    }
+   ],
+   "x": 140,
+   "y": 110,
+   "color": "acc"
+  },
+  {
+   "type": "counter",
+   "at": 189.64,
+   "until": 197.76,
+   "from": 0,
+   "to": 1400,
+   "dur": 0.9,
+   "commas": true,
+   "size": 230,
+   "x": 140,
+   "y": 190,
+   "color": "paper",
+   "label": "VISITED THE STOREFRONT",
+   "labelColor": "acc"
+  },
+  {
+   "type": "counter",
+   "at": 192.74,
+   "until": 197.76,
+   "from": 0,
+   "to": 312,
+   "dur": 0.7,
+   "size": 230,
+   "x": 140,
+   "y": 500,
+   "color": "paper",
+   "label": "PRESSED ORDER",
+   "labelColor": "acc"
+  },
+  {
+   "type": "dots",
+   "at": 194.76,
+   "until": 197.76,
+   "from": 0,
+   "to": 47,
+   "dur": 0.8,
+   "right": 160,
+   "y": 240,
+   "cell": 60,
+   "color": "alt",
+   "label": "APPLIED TO BE A COURIER",
+   "labelColor": "alt",
+   "lightDur": 0.5
+  },
+  {
+   "type": "deal",
+   "at": 197.76,
+   "until": 203.39,
+   "cols": 3,
+   "step": 0.25,
+   "flight": 0.8,
+   "tint": "alt",
+   "aspect": 0.75,
+   "cards": [
+    {
+     "title": "#01 · *age 19*",
+     "text": "ready to start today"
+    },
+    {
+     "title": "#07 · *age 17*",
+     "text": "need money fast"
+    },
+    {
+     "title": "#12 · *age 22*",
+     "text": "any city"
+    },
+    {
+     "title": "#23 · *age 16*",
+     "text": "after school ok?"
+    },
+    {
+     "title": "#31 · *age 20*",
+     "text": "what do I carry?"
+    },
+    {
+     "title": "#47 · *age ?*",
+     "text": "knew nothing",
+     "bg": "alt"
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "dark",
+   "at": 203.39,
+   "until": 206.39,
+   "z": 0
+  },
+  {
+   "type": "kinetic",
+   "at": 203.58999999999997,
+   "until": 206.39,
+   "lines": [
+    {
+     "text": "THE YOUNGEST:",
+     "style": "mono",
+     "size": 34,
+     "at": 203.54
+    },
+    {
+     "text": "15.",
+     "style": "giant",
+     "size": 640,
+     "at": 204.94,
+     "color": "alt"
+    }
+   ],
+   "align": "center",
+   "y": 150,
+   "color": "paper",
+   "sfx": [
+    {
+     "s": "sub_drop",
+     "at": 204.94,
+     "gain": -6
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 206.39,
+   "until": 218.77,
+   "z": 0
+  },
+  {
+   "type": "toast",
+   "at": 206.39,
+   "until": 218.77,
+   "x": 1060,
+   "y": 160,
+   "w": 700,
+   "z": 20,
+   "items": [
+    {
+     "at": 208.58,
+     "title": "Applicant",
+     "body": "hi, is there work?",
+     "icon": "?"
+    },
+    {
+     "at": 210.34,
+     "title": "Applicant",
+     "body": "need money for a phone",
+     "icon": "?"
+    },
+    {
+     "at": 212.04,
+     "title": "Applicant",
+     "body": "mom won't find out?",
+     "icon": "?"
+    },
+    {
+     "at": 212.92,
+     "title": "Applicant",
+     "body": "how much per day?",
+     "icon": "?"
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 214.44,
+   "until": 218.77,
+   "lines": [
+    {
+     "text": "NOBODY ASKED:",
+     "size": 110,
+     "at": 215.86
+    },
+    {
+     "text": "*what if I get caught?*",
+     "style": "serif",
+     "size": 110,
+     "at": 217.18,
+     "color": "alt"
+    }
+   ],
+   "x": 140,
+   "y": 640,
+   "color": "ink"
+  },
+  {
+   "type": "card",
+   "media": "garden_b",
+   "at": 206.39,
+   "until": 214.44,
+   "x": 110,
+   "y": 160,
+   "w": 820,
+   "h": 760,
+   "t0": 3,
+   "enter": "rise",
+   "cap": "INBOX · 47 UNREAD"
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 218.77,
+   "until": 230.67,
+   "z": 0
+  },
+  {
+   "type": "card",
+   "media": "dolphin_e",
+   "at": 218.77,
+   "until": 228.26,
+   "x": 1000,
+   "y": 140,
+   "w": 810,
+   "h": 800,
+   "t0": 1,
+   "enter": "wipe",
+   "cap": "WHAT IT TOOK"
+  },
+  {
+   "type": "kinetic",
+   "at": 219.98,
+   "until": 228.26,
+   "lines": [
+    {
+     "text": "<<CONNECTIONS ✕>>",
+     "size": 100,
+     "at": 220.74
+    },
+    {
+     "text": "<<STASH ✕>>",
+     "size": 100,
+     "at": 221.14
+    },
+    {
+     "text": "<<LAB ✕>>",
+     "size": 100,
+     "at": 221.42
+    },
+    {
+     "text": "[PICTURES ✓]",
+     "size": 100,
+     "at": 223.06
+    },
+    {
+     "text": "[REVIEWS ✓]",
+     "size": 100,
+     "at": 223.6
+    }
+   ],
+   "x": 140,
+   "y": 160,
+   "color": "ink",
+   "gap": 10
+  },
+  {
+   "type": "bg",
+   "media": "dubai_monkey",
+   "at": 228.26,
+   "until": 230.67,
+   "z": 30,
+   "t0": 6
+  },
+  {
+   "type": "kinetic",
+   "at": 228.26,
+   "until": 230.67,
+   "lines": [
+    {
+     "text": "TO A STRANGE *monkey*",
+     "size": 100,
+     "at": 228.46
+    },
+    {
+     "text": "ON THE INTERNET.",
+     "size": 100,
+     "at": 229.44
+    }
+   ],
+   "x": 120,
+   "y": 760,
+   "color": "paper",
+   "z": 40
+  },
+  {
+   "type": "bg",
+   "color": "dark",
+   "at": 230.67,
+   "until": 244.45,
+   "z": 0
+  },
+  {
+   "type": "counter",
+   "at": 232.46,
+   "until": 236.98,
+   "from": 0,
+   "to": 50,
+   "dur": 0.6,
+   "suffix": "%",
+   "size": 420,
+   "x": 140,
+   "y": 170,
+   "color": "acc",
+   "label": "OF THESE SHOPS",
+   "labelColor": "paper"
+  },
+  {
+   "type": "kinetic",
+   "at": 233.58,
+   "until": 236.98,
+   "lines": [
+    {
+     "text": "= *SCAM.*",
+     "style": "giant",
+     "size": 300,
+     "at": 234.06
+    },
+    {
+     "text": "money taken. gone.",
+     "style": "mono",
+     "size": 30,
+     "at": 235.44
+    }
+   ],
+   "x": 1000,
+   "y": 220,
+   "color": "paper"
+  },
+  {
+   "type": "card",
+   "media": "toilet_b",
+   "at": 236.98,
+   "until": 244.45,
+   "x": 110,
+   "y": 140,
+   "w": 760,
+   "h": 800,
+   "t0": 1,
+   "enter": "rise",
+   "cap": "COMPLAINT DEPT."
+  },
+  {
+   "type": "kinetic",
+   "at": 239.3,
+   "until": 244.45,
+   "lines": [
+    {
+     "text": "“hello, I got *scammed*",
+     "style": "serif",
+     "size": 90,
+     "at": 239.3
+    },
+    {
+     "text": "buying *drugs.*”",
+     "style": "serif",
+     "size": 90,
+     "at": 240.68
+    }
+   ],
+   "x": 960,
+   "y": 300,
+   "color": "paper"
+  },
+  {
+   "type": "pill",
+   "at": 242.86,
+   "until": 244.45,
+   "x": 960,
+   "y": 640,
+   "text": "GREAT PLAN ✓",
+   "size": 52,
+   "dot": true
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 244.45,
+   "until": 257.25,
+   "z": 0
+  },
+  {
+   "type": "kinetic",
+   "at": 244.45,
+   "until": 257.25,
+   "lines": [
+    {
+     "text": "THE OTHER HALF:",
+     "size": 100,
+     "at": 244.8
+    },
+    {
+     "text": "[A TRAP.]",
+     "style": "giant",
+     "size": 260,
+     "at": 247.2
+    },
+    {
+     "text": "anyone can build a storefront like mine.",
+     "style": "sans-lc",
+     "size": 50,
+     "at": 252.02
+    }
+   ],
+   "x": 140,
+   "y": 200,
+   "color": "ink"
+  },
+  {
+   "type": "prop3d",
+   "at": 246.8,
+   "until": 257.25,
+   "z": 20,
+   "props": [
+    {
+     "id": "cctv_camera",
+     "at": 246.9,
+     "x": 1450,
+     "y": 420,
+     "size": 620,
+     "rot": [
+      8,
+      -40,
+      0
+     ],
+     "motion": "fly",
+     "spin": 0
+    }
+   ]
+  },
+  {
+   "type": "card",
+   "media": "garden_b",
+   "at": 253.66,
+   "until": 257.25,
+   "x": 1080,
+   "y": 520,
+   "w": 720,
+   "h": 430,
+   "t0": 5,
+   "enter": "scale",
+   "cap": "NOT ONLY A BLOGGER IN A MASK"
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 257.25,
+   "until": 268.97,
+   "z": 0
+  },
+  {
+   "type": "kinetic",
+   "at": 257.25,
+   "until": 268.97,
+   "lines": [
+    {
+     "text": "THE FULL",
+     "size": 100,
+     "at": 258.12
+    },
+    {
+     "text": "*business model.*",
+     "size": 100,
+     "at": 258.32
+    }
+   ],
+   "x": 140,
+   "y": 110,
+   "color": "ink"
+  },
+  {
+   "type": "printer",
+   "at": 257.55,
+   "until": 268.97,
+   "x": 1080,
+   "y": 40,
+   "w": 560,
+   "scale": 1.3,
+   "title": "WHO GETS WHAT",
+   "tearAt": 268.57000000000005,
+   "lines": [
+    {
+     "at": 259.16,
+     "l": "OWNER",
+     "r": "MONEY"
+    },
+    {
+     "at": 260.26,
+     "l": "OPERATOR",
+     "r": "%"
+    },
+    {
+     "at": 261.74,
+     "l": "COURIER",
+     "r": "PRISON TERM",
+     "big": true
+    },
+    {
+     "at": 262.9,
+     "rule": true
+    },
+    {
+     "at": 263.8,
+     "l": "BUYER",
+     "r": "SCAM"
+    },
+    {
+     "at": 264.56,
+     "l": "",
+     "r": "OR ADDICTION"
+    },
+    {
+     "at": 265.32,
+     "l": "",
+     "r": "OR CHARGES"
+    },
+    {
+     "at": 266.34,
+     "rule": true
+    },
+    {
+     "at": 267.22,
+     "l": "STATE",
+     "r": "CASE CLOSED ✓"
+    }
+   ]
+  },
+  {
+   "type": "prop3d",
+   "at": 259.16,
+   "until": 260.76,
+   "z": 20,
+   "rain": {
+    "ids": [
+     "banknote",
+     "dollar_stack",
+     "money_roll"
+    ],
+    "count": 20,
+    "size": [
+     110,
+     220
+    ],
+    "at": 259.92,
+    "dur": 2.4,
+    "spread": 1.2
+   }
+  },
+  {
+   "type": "card",
+   "media": "dolphin_d",
+   "at": 261.74,
+   "until": 268.97,
+   "x": 140,
+   "y": 380,
+   "w": 820,
+   "h": 600,
+   "t0": 2,
+   "enter": "rise",
+   "cap": "ROLES · OUTCOMES"
+  },
+  {
+   "type": "bg",
+   "color": "acc",
+   "at": 268.97,
+   "until": 273.71,
+   "z": 0
+  },
+  {
+   "type": "kinetic",
+   "at": 269.07000000000005,
+   "until": 273.71,
+   "lines": [
+    {
+     "text": "THE ONLY ONE IN PROFIT:",
+     "size": 80,
+     "at": 270.3
+    },
+    {
+     "text": "THE ONE WHO",
+     "style": "giant",
+     "size": 230,
+     "at": 271.66
+    },
+    {
+     "text": "DOESN'T PLAY.",
+     "style": "giant",
+     "size": 230,
+     "at": 272.2
+    }
+   ],
+   "x": 140,
+   "y": 200,
+   "color": "ink",
+   "sfx": [
+    {
+     "s": "hit",
+     "at": 272.2,
+     "gain": -4
+    }
+   ]
+  },
+  {
+   "type": "bg",
+   "color": "dark",
+   "at": 273.71,
+   "until": 288.55,
+   "z": 0
+  },
+  {
+   "type": "kinetic",
+   "at": 273.81,
+   "until": 275.74,
+   "lines": [
+    {
+     "text": "DAY 8 · SHOP _DELETED._",
+     "size": 100,
+     "at": 274.96
+    }
+   ],
+   "x": 140,
+   "y": 470,
+   "color": "paper"
+  },
+  {
+   "type": "dots",
+   "at": 275.74,
+   "until": 281.44,
+   "from": 0,
+   "to": 47,
+   "dur": 0.6,
+   "x": 140,
+   "y": 260,
+   "cell": 56,
+   "color": "alt",
+   "label": "APPLICATIONS · I STILL REMEMBER",
+   "labelColor": "alt",
+   "lightDur": 0.4
+  },
+  {
+   "type": "card",
+   "media": "lotus_c",
+   "at": 281.44,
+   "until": 288.55,
+   "x": 1000,
+   "y": 140,
+   "w": 810,
+   "h": 800,
+   "t0": 3,
+   "enter": "wipe",
+   "cap": "AFTER"
+  },
+  {
+   "type": "kinetic",
+   "at": 281.44,
+   "until": 288.55,
+   "lines": [
+    {
+     "text": "NOT GANGSTERS.",
+     "size": 100,
+     "at": 282.34
+    },
+    {
+     "text": "just *kids*",
+     "style": "serif",
+     "size": 140,
+     "at": 284.12
+    },
+    {
+     "text": "promised easy money.",
+     "style": "sans-lc",
+     "size": 60,
+     "at": 286.82
+    }
+   ],
+   "x": 140,
+   "y": 280,
+   "color": "paper"
+  },
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 288.55,
+   "until": 299.27,
+   "z": 0
+  },
+  {
+   "type": "panel",
+   "at": 288.55,
+   "until": 299.27,
+   "x": 110,
+   "y": 200,
+   "w": 760,
+   "head": "JOBS · Courier",
+   "headR": "● hiring",
+   "title": "Courier wanted",
+   "rows": [
+    {
+     "k": "Pay",
+     "v": "from 100k / mo",
+     "at": 291.1,
+     "color": "acc"
+    },
+    {
+     "k": "Actually",
+     "v": "a prison term",
+     "at": 294.76,
+     "color": "alt"
+    }
+   ]
+  },
+  {
+   "type": "kinetic",
+   "at": 293.0,
+   "until": 299.27,
+   "lines": [
+    {
+     "text": "NOT A JOB.",
+     "size": 120,
+     "at": 293.0
+    },
+    {
+     "text": "A SENTENCE.",
+     "size": 120,
+     "at": 295.5,
+     "color": "alt"
+    },
+    {
+     "text": "just a *nice font.*",
+     "style": "sweep",
+     "size": 150,
+     "at": 297.18
+    }
+   ],
+   "x": 960,
+   "y": 260,
+   "color": "ink"
+  },
+  {
+   "type": "bg",
+   "color": "acc",
+   "at": 299.27,
+   "until": 305.63,
+   "z": 0
+  },
+  {
+   "type": "card",
+   "media": "dubai_bts",
+   "at": 299.27,
+   "until": 305.63,
+   "x": 1100,
+   "y": 160,
+   "w": 720,
+   "h": 760,
+   "t0": 6,
+   "enter": "scale",
+   "cap": "BACKSTAGE · IT WAS ALL AN EXPERIMENT"
+  },
+  {
+   "type": "kinetic",
+   "at": 299.37,
+   "until": 305.63,
+   "lines": [
+    {
+     "text": "TOILET",
+     "style": "giant",
+     "size": 250,
+     "at": 300.0
+    },
+    {
+     "text": "ENTREPRENEUR",
+     "style": "giant",
+     "size": 138,
+     "at": 300.58
+    },
+    {
+     "text": "[SUBSCRIBE]",
+     "size": 70,
+     "at": 301.86
+    },
+    {
+     "text": "see you in the next *experiment.*",
+     "style": "serif",
+     "size": 70,
+     "at": 303.84
+    }
+   ],
+   "x": 120,
+   "y": 220,
+   "color": "ink"
+  }
+ ],
+ "audio": {
+  "src": "voice.wav",
+  "start": 0
+ },
+ "words": "words.json",
+ "duration": 305.63,
+ "music": {
+  "src": "music.wav",
+  "gain": -17,
+  "duck": 0.65,
+  "fadeIn": 1.5,
+  "fadeOut": 2.5
+ },
+ "crf": 16,
+ "theme": {
+  "paper": "#ECEBE6",
+  "ink": "#0A0A0A",
+  "acc": "#3DFF9A",
+  "alt": "#FF3B30",
+  "dark": "#0B0B0C"
+ },
+ "media": {
+  "dubai_a": "host:dubai_a",
+  "pinkroom_b": "host:pinkroom_b",
+  "garden_a": "host:garden_a",
+  "dolphin_a": "host:dolphin_a",
+  "pinkroom_a": "host:pinkroom_a",
+  "garden_b": "host:garden_b",
+  "dubai_c": "host:dubai_c",
+  "lotus_a": "host:lotus_a",
+  "toilet_a": "host:toilet_a",
+  "dolphin_d": "host:dolphin_d",
+  "pinkroom_c": "host:pinkroom_c",
+  "dolphin_b": "host:dolphin_b",
+  "dubai_monkey": "host:dubai_monkey",
+  "dolphin_c": "host:dolphin_c",
+  "dubai_monkey_still": "host:dubai_monkey_still",
+  "dolphin_e": "host:dolphin_e",
+  "toilet_b": "host:toilet_b",
+  "lotus_c": "host:lotus_c",
+  "dubai_bts": "host:dubai_bts"
+ }
+}

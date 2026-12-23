@@ -1,6 +1,8 @@
 {
   "name": "studio",
-  "version": "1.0.0",
-  "description": "UNRL STUDIO: Blender и Godot для Адрианы и Лизи, GSAP/Lottie/Rive для GoCrazy, Manim, Motion Canvas, мокап с видео, импорт анимаций, Rhubarb, захват лица ARKit.",
-  "author": { "name": "UNRL" }
+  "version": "2.0.0",
+  "description": "UNRL STUDIO: мокап с видео, импорт движений, лицо с айфона, липсинк, графики Manim, схемы Motion Canvas.",
+  "author": {
+    "name": "UNRL"
+  }
 }

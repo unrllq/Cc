@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SPIKE COVER — 3D-printable spike cover for AirPods Max · SEKTOR Ø</title>
+<meta name="description" content="Print-it-yourself TPU spike cover for AirPods Max. 185 spikes, snap-on, no glue. Free STL by SEKTOR Ø, Hamburg.">
+<style>
+@font-face{font-family:Anton;src:url(data:font/ttf;base64,__F_ANTON__) format('truetype');font-display:block}
+@font-face{font-family:Mono;src:url(data:font/ttf;base64,__F_MONO__) format('truetype');font-display:block}
+@font-face{font-family:Serif;src:url(data:font/ttf;base64,__F_SERIF__) format('truetype');font-display:block}
+:root{--bg:#f1eee8;--bg2:#e6e1d9;--ink:#0b0a0b;--mute:#6c666a;--card:#fffdf9;--line:rgba(11,10,11,.14);--pink:#ff2fb3;--hot:#ff2f9a;--acid:#39ff14;--yel:#ffe94a;--blue:#1e6bff;--shade:rgba(11,10,11,.04);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#060506;--bg2:#121012;--ink:#f6f1f3;--mute:#958b90;--card:#0e0c0e;--line:rgba(255,255,255,.14);--shade:rgba(255,255,255,.035);color-scheme:dark}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}
+body{background:var(--bg);color:var(--ink);font-family:Mono,ui-monospace,Menlo,monospace;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+.big{font-family:Anton,Impact,sans-serif;line-height:.88;letter-spacing:-.005em;text-transform:uppercase;transform:skewX(-9deg);display:inline-block}
+.pk{color:var(--pink)}.ac{color:var(--acid)}
+.plate{display:inline-block;font-size:13px;border:2px solid var(--ink);border-radius:7px;padding:5px 10px;background:var(--bg);white-space:nowrap}
+.grid-bg{background-image:linear-gradient(var(--shade) 1px,transparent 1px),linear-gradient(90deg,var(--shade) 1px,transparent 1px);background-size:44px 44px}
+.btn{display:inline-flex;align-items:center;gap:10px;font:inherit;font-size:16px;font-weight:700;border-radius:999px;padding:16px 24px;border:3px solid var(--ink);cursor:pointer;text-decoration:none;transition:transform .15s}
+.btn:active{transform:scale(.95)}
+.btn.acid{background:var(--acid);color:#060506;border-color:#060506}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:focus-visible,.chip:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+.chip{font:inherit;font-size:13px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 1px rgba(127,127,127,.5)}
+.win{border:2px solid var(--ink);border-radius:14px;overflow:hidden;background:var(--card)}
+.tabs{display:flex;border-bottom:2px solid var(--ink);font-size:12px}.tabs span{padding:7px 12px;border-right:2px solid var(--ink)}.tabs span.on{background:var(--ink);color:var(--bg)}
+section{position:relative;scroll-margin-top:64px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.kicker{font-size:13px;color:var(--mute);letter-spacing:.04em;text-transform:uppercase}
+
+/* header */
+header{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) 18px 12px;gap:12px;background:linear-gradient(var(--bg),transparent)}
+header nav{display:none;gap:18px;font-size:13px}
+header nav a{text-decoration:none}
+#clock{font-size:13px;color:var(--mute)}
+@media(min-width:860px){header nav{display:flex}}
+
+/* hero */
+#hero{min-height:100svh;overflow:hidden;padding:68px 0 22px;position:relative}
+.heroIn{position:relative;z-index:2;min-height:calc(100svh - 90px);display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 18px}
+.heroIn>.plate{align-self:flex-start}
+.stage{position:relative;width:100%;flex:1;display:grid;place-items:center;min-height:min(112vw,560px)}
+.sculpt{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;overflow:hidden}
+.sculpt .lay{position:relative;display:block;font-size:clamp(104px,30vw,300px);transform:skewX(-9deg) scaleY(1.95);transform-origin:50% 50%}
+.sculpt .lay span{position:absolute;left:0;top:0}
+#heroCv{position:relative;width:min(90vw,560px);aspect-ratio:1;touch-action:pan-y;cursor:grab;z-index:2}
+.heroTxt{text-align:center;width:100%}
+.heroTxt h1{font-size:clamp(30px,8.4vw,60px);line-height:1;margin-bottom:10px}
+.heroTxt p{font-size:14px;line-height:1.5;margin:0 auto 16px;max-width:44ch;color:var(--mute)}
+.heroTxt .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.halo{position:absolute;left:50%;top:44%;width:min(100vw,780px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:conic-gradient(from 0deg,#ff2fb3,#ffe94a,#39ff14,#1e6bff,#ff8fdc,#ff2fb3);filter:blur(80px);opacity:.34;animation:spin 14s linear infinite}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.star{position:absolute;z-index:3;animation:twk 3s ease-in-out infinite}
+@keyframes twk{50%{transform:scale(.6) rotate(45deg)}}
+
+/* ticker */
+.bandWrap{overflow:hidden;padding:16px 0}
+.band{background:var(--pink);color:#060506;transform:rotate(-2deg);margin:0 -20px;overflow:hidden;white-space:nowrap;box-shadow:0 10px 30px rgba(255,47,179,.3);position:relative;z-index:5}
+.band div{display:inline-block;font-family:Anton;font-size:30px;padding:10px 0;animation:mq 22s linear infinite}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* hook */
+#hook{padding:110px 0 80px}
+#boot{color:var(--acid);font-size:15px;line-height:1.7;min-height:5.1em;margin-bottom:22px}
+@media (prefers-color-scheme:light){#boot{color:#0a8f00}}
+.slam{opacity:0;transform:skewX(-9deg) scale(2.1)}
+.in .slam{animation:slam .5s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes slam{to{opacity:1;transform:skewX(-9deg) scale(1)}}
+.hookT{font-size:clamp(64px,17vw,210px);display:block}
+.hookSub{max-width:52ch;font-size:15px;line-height:1.6;margin-top:28px;color:var(--mute)}
+
+/* film */
+#film{padding:60px 0 90px}
+.filmGrid{display:grid;gap:28px;align-items:center;grid-template-columns:minmax(0,1fr)}.filmTxt{min-width:0}
+main,footer,section{overflow-x:clip}
+@media(min-width:900px){.filmGrid{grid-template-columns:420px minmax(0,1fr)}}
+.phone{position:relative;border-radius:34px;border:3px solid var(--ink);overflow:hidden;background:#000;aspect-ratio:9/16;max-width:420px;width:100%;margin:0 auto;box-shadow:0 30px 80px rgba(255,47,179,.25)}
+.phone video{width:100%;height:100%;object-fit:cover;display:block}
+.loops{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 14px}
+.loop{flex:0 0 min(46vw,220px);scroll-snap-align:start}
+.loop .vid{border-radius:18px;overflow:hidden;border:2px solid var(--ink);aspect-ratio:9/16;background:#000}
+.loop video{width:100%;height:100%;object-fit:cover;display:block}
+.loop .plate{margin-top:8px}
+.filmTxt h2{font-size:clamp(56px,10vw,120px)}
+.filmTxt p{font-size:15px;line-height:1.6;color:var(--mute);margin:18px 0 22px;max-width:46ch}
+
+/* print (auto-plays, drag/slider to scrub) */
+#print{padding:20px 0 60px}
+.printBox{position:relative;height:min(92svh,820px);overflow:hidden;border-top:2px solid var(--line);border-bottom:2px solid var(--line)}
+#printCv{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:ew-resize}
+.hud{position:absolute;left:16px;top:16px;width:min(360px,calc(100% - 32px));z-index:2;font-size:15px}
+.hud .ln{padding:6px 14px;white-space:nowrap}
+.ctl{display:flex;align-items:center;gap:10px;padding:6px 14px 12px}
+.ctl button{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font:inherit;font-size:15px;cursor:pointer}
+.ctl input{flex:1;accent-color:#ff2fb3;height:28px;min-width:0}
+.printT{position:absolute;left:16px;bottom:18px;z-index:2;pointer-events:none}
+.printT .big{font-size:clamp(64px,15vw,170px);display:block;transition:opacity .3s,transform .5s cubic-bezier(.2,1.6,.4,1)}
+.printT .big.off{opacity:0;transform:skewX(-9deg) scale(1.8)}
+.printHint{position:absolute;right:16px;bottom:22px;font-size:12px;color:var(--mute);z-index:2}
+
+/* config */
+#config{padding:90px 0}
+.cfg{display:grid;gap:20px}
+@media(min-width:900px){.cfg{grid-template-columns:1fr 360px;align-items:center}}
+.cfgView{position:relative;aspect-ratio:1;max-height:76svh;width:100%;border:2px solid var(--ink);border-radius:22px;overflow:hidden}
+#cfgCv{width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+.corners{position:absolute;inset:14px;pointer-events:none;border:0}
+.corners:before,.corners:after{content:"";position:absolute;width:30px;height:30px;border:3px solid var(--ink);opacity:.5}
+.corners:before{left:0;top:0;border-right:0;border-bottom:0}.corners:after{right:0;bottom:0;border-left:0;border-top:0}
+.cfgView .plate{position:absolute;left:14px;top:14px}
+.cfgView .hint{position:absolute;right:16px;top:18px;font-size:12px;color:var(--mute)}
+.ctrl h3{font-family:Anton;font-size:22px;letter-spacing:.02em;margin:14px 0 10px;font-weight:400}
+.ctrl .row{display:flex;flex-wrap:wrap;gap:8px}
+.ctrl p{font-size:14px;line-height:1.6;color:var(--mute);margin-top:16px}
+
+/* specs */
+#specs{padding:70px 0 90px}
+.bento{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:26px}
+@media(min-width:900px){.bento{grid-template-columns:repeat(4,1fr)}}
+.cell{border:2px solid var(--ink);border-radius:18px;padding:18px;background:var(--card);min-height:150px;display:flex;flex-direction:column;justify-content:space-between}
+.cell .n{font-family:Anton;font-size:clamp(48px,11vw,84px);line-height:.9;transform:skewX(-9deg);display:inline-block}
+.cell .l{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.cell.pink{background:var(--pink);color:#060506;border-color:#060506}.cell.pink .l{color:#3a0024}
+.cell.acid{background:var(--acid);color:#060506;border-color:#060506}.cell.acid .l{color:#0d3a00}
+.cell.wide{grid-column:span 2}
+.receipt{background:#fffdf9;color:#060506;padding:24px 22px 34px;font-size:14px;line-height:1.75;white-space:pre;overflow:hidden;transform:rotate(-1.5deg);box-shadow:0 24px 60px rgba(255,47,179,.2);clip-path:polygon(0 0,100% 0,100% 100%,95% 98%,90% 100%,85% 98%,80% 100%,75% 98%,70% 100%,65% 98%,60% 100%,55% 98%,50% 100%,45% 98%,40% 100%,35% 98%,30% 100%,25% 98%,20% 100%,15% 98%,10% 100%,5% 98%,0 100%)}
+
+/* steps */
+#how{padding:60px 0 90px}
+.steps{display:grid;gap:14px;margin-top:26px}
+@media(min-width:900px){.steps{grid-template-columns:repeat(3,1fr)}}
+.step{border:2px solid var(--ink);border-radius:18px;padding:20px;background:var(--card)}
+.step .no{font-family:Anton;font-size:64px;color:var(--pink);line-height:.9}
+.step h3{font-family:Anton;font-weight:400;font-size:28px;margin:10px 0 8px;letter-spacing:.01em}
+.step p{font-size:14px;line-height:1.6;color:var(--mute)}
+
+/* files */
+#files{padding:60px 0 90px}
+.files{display:grid;gap:12px;margin-top:26px}
+@media(min-width:900px){.files{grid-template-columns:repeat(3,1fr)}}
+.file .body{padding:16px}
+.file .name{font-size:20px;font-weight:700}
+.file .meta{font-size:13px;color:var(--mute);margin:6px 0 16px}
+.file .btn{padding:12px 18px;font-size:14px}
+.note{font-size:13px;color:var(--mute);margin-top:16px;line-height:1.6}
+.slicer{margin-top:20px;display:flex;flex-wrap:wrap;gap:8px}
+.slicer span{font-size:12px;border:2px solid var(--ink);border-radius:999px;padding:7px 12px}
+
+/* faq */
+#faq{padding:40px 0 90px}
+details{border-top:2px solid var(--ink);padding:18px 0}
+details:last-child{border-bottom:2px solid var(--ink)}
+summary{font-family:Anton;font-size:26px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::after{content:"+";color:var(--pink)}
+details[open] summary::after{content:"–"}
+details p{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px;max-width:62ch}
+
+/* footer */
+footer{padding:80px 0 calc(60px + env(safe-area-inset-bottom));text-align:center;overflow:hidden}
+footer .big{font-size:clamp(90px,24vw,300px)}
+footer .serif{font-family:Serif;font-size:clamp(34px,7vw,64px);margin:16px 0 26px;display:block}
+#pxFoot{display:block;margin:40px auto 10px;max-width:90%;image-rendering:pixelated}
+.small{font-size:12px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:14px;z-index:60;transition:transform .35s cubic-bezier(.2,1.6,.4,1)}
+#toast.on{transform:translate(-50%,0)}
+#err{display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:70;padding:12px;border-radius:12px;background:#3a1420;color:#ffd0df;font-size:12px;white-space:pre-wrap}
+
+/* ===== community layer ===== */
+.av{width:30px;height:30px;border-radius:50%;object-fit:cover;border:2px solid var(--bg);display:inline-block;background:#333;flex:0 0 auto}
+.stack{display:flex}.stack .av{margin-left:-10px}.stack .av:first-child{margin-left:0}
+.livePill{display:flex;align-items:center;gap:8px;border:2px solid var(--ink);border-radius:999px;padding:3px 12px 3px 4px;background:var(--bg);font-size:12px;white-space:nowrap}
+.livePill b{font-weight:700}
+.ldot{width:8px;height:8px;border-radius:50%;background:#ff2b2b;box-shadow:0 0 0 0 rgba(255,43,43,.6);animation:pulse 1.4s infinite;display:inline-block}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(255,43,43,0)}100%{box-shadow:0 0 0 0 rgba(255,43,43,0)}}
+@media(max-width:600px){#clock{display:none}.livePill .lbl{display:none}}
+.dropBadge{position:absolute;left:2%;top:4%;z-index:4;background:var(--yel);color:#060506;font-family:Anton;font-size:20px;padding:8px 14px;border:3px solid #060506;border-radius:12px;transform:rotate(-7deg);box-shadow:4px 4px 0 #060506}
+.priceTag{position:absolute;right:2%;top:6%;z-index:4;background:var(--ink);color:var(--bg);font-size:12px;padding:8px 12px;border-radius:10px;transform:rotate(4deg);text-align:right;line-height:1.35}
+.priceTag b{font-family:Anton;font-size:24px;display:block;font-weight:400}
+.track{position:absolute;z-index:5;display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:7px 12px 7px 7px;font-size:12px;max-width:230px;line-height:1.35;opacity:0;transform:scale(.6);transition:opacity .3s,transform .45s cubic-bezier(.2,1.6,.4,1);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.track.on{opacity:1;transform:scale(1)}
+.track .av{width:34px;height:34px}
+.track small{color:var(--mute);display:block}
+#trackLine{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:visible}
+.scarce{margin:14px auto 0;max-width:420px;font-size:12px;text-align:left}
+.scarce .bar{height:10px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;margin:6px 0}
+.scarce .bar i{display:block;height:100%;background:repeating-linear-gradient(-45deg,var(--pink) 0 8px,#ff7fd0 8px 16px);transition:width .6s}
+.scarce .row2{display:flex;justify-content:space-between;gap:10px}
+.btn.pay{background:#000;color:#fff;border-color:#000}
+@media (prefers-color-scheme:dark){.btn.pay{background:#fff;color:#000;border-color:#fff}}
+.stlLink{display:block;margin-top:10px;font-size:12px;color:var(--mute)}
+
+/* live toasts */
+#feedToasts{position:fixed;left:12px;bottom:84px;z-index:55;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:min(320px,calc(100vw - 90px))}
+.ft{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:7px 12px 7px 7px;font-size:12px;line-height:1.35;animation:ftIn .45s cubic-bezier(.2,1.6,.4,1);box-shadow:0 10px 26px rgba(0,0,0,.2)}
+.ft.out{animation:ftOut .35s forwards}
+.ft .av{width:32px;height:32px}.ft small{color:var(--mute)}
+@keyframes ftIn{from{opacity:0;transform:translateX(-40px) scale(.8)}}
+@keyframes ftOut{to{opacity:0;transform:translateX(-40px)}}
+
+/* sticky buy bar */
+#buyBar{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));z-index:56;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);border-radius:18px;padding:8px 8px 8px 14px;transform:translateY(140%);transition:transform .4s cubic-bezier(.2,1.4,.4,1);max-width:720px;margin:0 auto}
+#buyBar.on{transform:none}
+#buyBar .t{flex:1;min-width:0;font-size:12px;line-height:1.3}
+#buyBar .t b{font-family:Anton;font-size:18px;font-weight:400;display:block}
+#buyBar .left{color:var(--pink)}
+#buyBar .btn{padding:12px 18px;font-size:14px}
+body.barOn #toast{bottom:90px}
+#feedToasts,#chatFab{opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;transform:translateY(20px)}
+body.barOn #feedToasts{opacity:1;transform:none}body.barOn #chatFab{opacity:1;pointer-events:auto;transform:none}
+
+/* chat */
+#chatFab{position:fixed;right:14px;bottom:84px;z-index:57;width:58px;height:58px;border-radius:50%;background:var(--pink);border:3px solid #060506;display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 30px rgba(255,47,179,.45)}
+#chatFab .n{position:absolute;top:-6px;right:-6px;background:var(--acid);color:#060506;border:2px solid #060506;border-radius:999px;font-size:12px;font-weight:700;padding:1px 7px}
+#chat{position:fixed;right:10px;bottom:150px;z-index:58;width:min(360px,calc(100vw - 20px));height:min(460px,60svh);background:var(--card);border:2px solid var(--ink);border-radius:20px;display:flex;flex-direction:column;overflow:hidden;transform:translateY(20px) scale(.9);opacity:0;pointer-events:none;transition:all .3s cubic-bezier(.2,1.4,.4,1);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#chat.open{transform:none;opacity:1;pointer-events:auto}
+#chat .hd{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:2px solid var(--ink);font-size:13px}
+#chat .hd b{font-family:Anton;font-weight:400;font-size:18px}
+#chat .hd button{margin-left:auto;background:none;border:0;color:var(--ink);font-size:20px;cursor:pointer}
+#chatLog{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.msg{display:flex;gap:8px;align-items:flex-end;animation:ftIn .35s}
+.msg .bb{background:var(--bg2);border-radius:14px 14px 14px 4px;padding:7px 11px;line-height:1.4;max-width:78%}
+.msg .bb small{display:block;color:var(--pink);font-size:11px;margin-bottom:2px}
+.msg.me{flex-direction:row-reverse}.msg.me .bb{background:var(--pink);color:#060506;border-radius:14px 14px 4px 14px}
+.typing{font-size:11px;color:var(--mute);padding:0 12px 6px}
+#chat form,.cform{display:flex;gap:8px;padding:10px;border-top:2px solid var(--ink)}
+#chat input,.cform input{flex:1;min-width:0;font:inherit;font-size:14px;border:2px solid var(--ink);border-radius:999px;padding:10px 14px;background:var(--bg);color:var(--ink)}
+#chat form button,.cform button{font:inherit;font-weight:700;border:2px solid #060506;background:var(--acid);color:#060506;border-radius:999px;padding:0 16px;cursor:pointer}
+
+/* cult section */
+#cult{padding:70px 0 90px}
+.cultHead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
+.ugc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+@media(min-width:900px){.ugc{grid-template-columns:repeat(3,1fr)}}
+.post{position:relative;border:2px solid var(--ink);border-radius:18px;overflow:hidden;background:#000;aspect-ratio:4/5}
+.post img{width:100%;height:100%;object-fit:cover;display:block}
+.post .who{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:6px;background:rgba(6,5,6,.7);color:#fff;border-radius:999px;padding:3px 10px 3px 3px;font-size:11px;backdrop-filter:blur(8px)}
+.post .who .av{width:24px;height:24px;border:0}
+.post .tag{position:absolute;right:8px;top:8px;background:var(--pink);color:#060506;font-family:Anton;font-size:13px;padding:3px 8px;border-radius:7px;transform:rotate(4deg)}
+.post .act{position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;padding:8px;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.post .act button{font:inherit;font-size:12px;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 10px;cursor:pointer;backdrop-filter:blur(8px)}
+.post .act button.liked{background:var(--pink);color:#060506;border-color:var(--pink)}
+.burstH{position:absolute;font-size:22px;pointer-events:none;animation:fly 1s ease-out forwards}
+@keyframes fly{to{transform:translateY(-90px) scale(1.6);opacity:0}}
+.cultGrid{display:grid;gap:14px;margin-top:18px}
+@media(min-width:900px){.cultGrid{grid-template-columns:1.3fr 1fr}}
+.panel{border:2px solid var(--ink);border-radius:18px;background:var(--card);overflow:hidden}
+.panel .ph{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:2px solid var(--ink);font-family:Anton;font-size:20px}
+.panel .ph small{font-family:Mono;font-size:12px;color:var(--mute);margin-left:auto}
+#comments{max-height:430px;overflow-y:auto;padding:6px 14px}
+.cm{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);animation:ftIn .4s}
+.cm .av{width:36px;height:36px}
+.cm .body{flex:1;min-width:0;font-size:13px;line-height:1.45}
+.cm .meta{font-size:11px;color:var(--mute);display:flex;gap:10px;margin-top:4px;align-items:center}
+.cm .meta button{font:inherit;font-size:11px;background:none;border:0;color:var(--mute);cursor:pointer;padding:0}
+.cm .meta button.liked{color:var(--pink)}
+.cm .nm{font-weight:700}.cm .nm .badge{font-size:10px;background:var(--acid);color:#060506;border-radius:5px;padding:1px 5px;margin-left:6px;font-weight:700}
+.lb .rw{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.lb .rk{font-family:Anton;font-size:20px;width:26px;color:var(--pink)}
+.lb .xp{margin-left:auto;font-weight:700}
+.lb .rw.me{background:var(--pink);color:#060506}.lb .rw.me .rk{color:#060506}
+.perks{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px}
+.perks span{font-size:11px;border:2px solid var(--ink);border-radius:999px;padding:6px 10px}
+
+/* checkout sheet */
+#sheetBg{position:fixed;inset:0;z-index:80;background:rgba(6,5,6,.55);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s}
+#sheetBg.on{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:81;background:var(--card);border-top:2px solid var(--ink);border-radius:24px 24px 0 0;padding:18px 18px max(22px,env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .4s cubic-bezier(.2,1.2,.4,1);max-width:560px;margin:0 auto}
+#sheet.on{transform:none}
+#sheet h3{font-family:Anton;font-weight:400;font-size:34px;transform:skewX(-9deg);display:inline-block}
+#sheet .grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 12px}
+#sheet .ln{display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-bottom:1px solid var(--line)}
+#sheet .pays{display:grid;gap:10px;margin-top:16px}
+#sheet .pays .btn{justify-content:center;width:100%}
+#sheet .fine{font-size:11px;color:var(--mute);text-align:center;margin-top:12px}
+.done{text-align:center;padding:10px 0}
+.done .big{font-size:58px}
+.spark{position:fixed;z-index:90;pointer-events:none;font-size:24px;animation:boom 1.1s ease-out forwards}
+@keyframes boom{to{transform:translate(var(--dx),var(--dy)) rotate(260deg);opacity:0}}
+.xpPop{position:fixed;z-index:91;pointer-events:none;font-family:Anton;font-size:26px;color:var(--acid);-webkit-text-stroke:1.5px #060506;animation:xp 1s ease-out forwards}
+@keyframes xp{to{transform:translateY(-60px);opacity:0}}
+.demo{font-size:11px;color:var(--mute);margin-top:6px}
+
+@media (prefers-reduced-motion:reduce){.ft,.msg,.cm{animation:none}.halo,.band div,.star{animation:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <a href="#hero" aria-label="SEKTOR Ø home"><canvas id="pxLogo" height="1" width="1"></canvas></a>
+  <nav><a href="#film">FILM</a><a href="#cult">CULT</a><a href="#print">PRINT</a><a href="#config">3D</a><a href="#files">FILES</a></nav>
+  <div class="livePill" aria-live="off"><div class="stack" id="liveStack"></div><span class="ldot"></span><b id="online">1 024</b><span class="lbl">online now</span></div><span id="clock">00:00:00</span>
+</header>
+
+<main>
+<section id="hero" class="grid-bg">
+  <div class="halo" aria-hidden="true"></div>
+  <div class="heroIn">
+    <span class="plate">Scene_01 · hero.glb</span>
+    <div class="stage">
+      <div class="sculpt" aria-hidden="true"><span class="lay big" id="sc1"></span></div>
+      <canvas id="heroCv" aria-label="3D model of the spike cover — drag to rotate"></canvas>
+      <div class="dropBadge">DROP 001 🔥</div><div class="priceTag">printed &amp; shipped<b>€39</b>STL free</div>
+      <svg id="trackLine" aria-hidden="true"><path d="" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 5"/><circle r="6" fill="#39ff14" stroke="#060506" stroke-width="2"/></svg>
+      <div class="track" id="trk" aria-live="polite"></div>
+    </div>
+    <div class="heroTxt">
+      <h1 class="big">Spike cover <span class="pk">for AirPods Max</span></h1>
+      <p>185 TPU spikes. Snaps on, no glue. A free STL by SEKTOR Ø, Hamburg.</p>
+      <div class="row"><button class="btn acid" data-buy>BUY NOW · €39</button><button class="btn pay" data-buy>Apple Pay</button></div>
+      <div class="scarce"><div class="row2"><span>🔥 <b id="leftN">7</b> of 214 left in DROP 001</span><span>closes <b id="cd">02:14:33</b></span></div><div class="bar"><i id="leftBar" style="width:6%"></i></div><span id="viewing">87 people have this in their cart</span></div>
+      <a class="stlLink" href="#files">or download the free STL ↓</a>
+    </div>
+  </div>
+  <svg class="star" style="left:7%;top:26%" width="40" height="40" viewBox="-50 -50 100 100" aria-hidden="true"><path d="M0-50C6-10 10-6 50 0 10 6 6 10 0 50-6 10-10 6-50 0-10-6-6-10 0-50Z" fill="#ffe94a"/></svg>
+  <svg class="star" style="left:10%;top:56%;animation-delay:-1s" width="30" height="30" viewBox="-50 -50 100 100" aria-hidden="true"><path d="M0-50C6-10 10-6 50 0 10 6 6 10 0 50-6 10-10 6-50 0-10-6-6-10 0-50Z" fill="#ff2fb3"/></svg>
+  <svg class="star" style="right:10%;top:58%;animation-delay:-2s" width="34" height="34" viewBox="-50 -50 100 100" aria-hidden="true"><path d="M0-50C6-10 10-6 50 0 10 6 6 10 0 50-6 10-10 6-50 0-10-6-6-10 0-50Z" fill="#39ff14"/></svg>
+</section>
+
+<div class="bandWrap" aria-hidden="true"><div class="band"><div>SPIKE COVER ✦ TPU 95A ✦ 185 SPIKES ✦ AIRPODS MAX ✦ STL OUT NOW ✦ PRINTED NOT BOUGHT ✦ SPIKE COVER ✦ TPU 95A ✦ 185 SPIKES ✦ AIRPODS MAX ✦ STL OUT NOW ✦ PRINTED NOT BOUGHT ✦&nbsp;</div></div></div>
+
+<section id="hook" class="rv">
+  <div class="wrap">
+    <span class="plate">Scene_02 · boot.log</span>
+    <pre id="boot" style="margin-top:22px" aria-label="load spike_cover_R.stl, spikes found: 185, politeness: 0%"></pre>
+    <span class="big hookT slam" style="animation-delay:.1s">Your headphones</span>
+    <span class="big hookT slam" style="animation-delay:.35s">are too</span>
+    <span class="big hookT slam pk" style="animation-delay:.6s">polite.</span>
+    <p class="hookSub">Download. Print in TPU. Click it on. One evening.</p>
+  </div>
+</section>
+
+<section id="film">
+  <div class="wrap filmGrid">
+    <div class="phone"><video id="film" src="data:video/mp4;base64,__V_REVIEW__" poster="data:image/jpeg;base64,__P_POSTER__" controls playsinline preload="metadata"></video></div>
+    <div class="filmTxt">
+      <span class="plate">Scene_03 · launch.mp4</span>
+      <h2 class="big" style="margin-top:16px">The <span class="pk">launch</span> film</h2>
+      <p>28 seconds: unboxing, a print, a snap and a day out in the wild. Sound on.</p>
+      <div class="loops">
+        <figure class="loop"><div class="vid"><video src="data:video/mp4;base64,__V_L1__" muted loop playsinline autoplay></video></div><figcaption class="plate">unboxing.mov</figcaption></figure>
+        <figure class="loop"><div class="vid"><video src="data:video/mp4;base64,__V_L3__" muted loop playsinline autoplay></video></div><figcaption class="plate">hero.glb</figcaption></figure>
+        <figure class="loop"><div class="vid"><video src="data:video/mp4;base64,__V_L2__" muted loop playsinline autoplay></video></div><figcaption class="plate">in_the_wild.mp4</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="cult">
+  <div class="wrap">
+    <div class="cultHead"><div><span class="plate">Scene_04 · cult.feed</span><h2 class="big" style="font-size:clamp(56px,12vw,140px);margin-top:16px">The <span class="pk">cult</span></h2></div>
+      <div class="livePill"><div class="stack" id="cultStack"></div><span class="ldot"></span><b id="members">12 480</b>&nbsp;members</div></div>
+    <div class="ugc" id="ugc"></div>
+    <div class="cultGrid">
+      <div class="panel"><div class="ph">LIVE COMMENTS <small id="typingC">someone is typing…</small></div><div id="comments" aria-live="polite"></div>
+        <form class="cform" id="cform"><input id="cin" placeholder="say something spiky…" maxlength="140" aria-label="Write a comment"><button>POST</button></form></div>
+      <div class="panel lb"><div class="ph">TOP SPIKERS <small>this week</small></div><div id="lb"></div>
+        <div class="perks"><span>+5 XP like</span><span>+20 XP comment</span><span>+500 XP buy</span><span>TOP 3 → free set</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="print">
+  <div class="printBox grid-bg">
+    <canvas id="printCv" aria-label="The cover being 3D printed layer by layer — drag sideways to scrub"></canvas>
+    <div class="win hud">
+      <div class="tabs"><span class="on">PRINT</span><span>LAYERS</span><span>TEMP</span></div>
+      <div class="ln" id="lyr">LAYER 000/260</div><div class="ln" id="noz">NOZZLE 228°C · BED 50°C</div>
+      <div class="ctl"><button id="play" aria-label="Pause">❚❚</button><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Print progress"></div>
+    </div>
+    <div class="printT"><span class="big off" id="pt1">Printed.</span><span class="big pk off" id="pt2">Not bought.</span></div>
+    <span class="printHint">drag ⟷ to scrub</span>
+  </div>
+</section>
+
+<section id="config">
+  <div class="wrap cfg">
+    <div class="cfgView grid-bg"><canvas id="cfgCv" aria-label="Interactive 3D configurator — drag to rotate"></canvas><div class="corners"></div><span class="plate">Scene_06 · config.glb</span><span class="hint">drag ↻</span></div>
+    <div class="ctrl">
+      <h2 class="big" style="font-size:clamp(54px,9vw,96px)">Spin it. <span class="pk">Snap it.</span></h2>
+      <h3>VIEW</h3>
+      <div class="row" id="modes"><button class="chip" data-m="on" aria-pressed="true">On the cup</button><button class="chip" data-m="exp" aria-pressed="false">Exploded</button><button class="chip" data-m="cover" aria-pressed="false">Cover only</button></div>
+      <h3>COLOUR</h3>
+      <div class="row" id="cols"><button class="chip" data-c="0" aria-pressed="true"><span class="dot" style="background:#ff2f9a"></span>Neon pink</button><button class="chip" data-c="1" aria-pressed="false"><span class="dot" style="background:#ece5da"></span>Bone</button><button class="chip" data-c="2" aria-pressed="false"><span class="dot" style="background:#151517"></span>Void</button></div>
+      <p>Six nubs inside click behind the cup's rim. That's the whole mount.</p>
+    </div>
+  </div>
+</section>
+
+<section id="specs">
+  <div class="wrap">
+    <span class="plate">Scene_07 · spec.txt</span>
+    <h2 class="big" style="font-size:clamp(56px,11vw,130px);margin-top:16px">The <span class="pk">numbers</span></h2>
+    <div class="bento">
+      <div class="cell pink"><span class="n" data-count="185">0</span><span class="l">spikes, each one a filleted cone</span></div>
+      <div class="cell"><span class="n">6–12</span><span class="l">mm spike height · blunt 0.5 mm tips</span></div>
+      <div class="cell"><span class="n" data-count="2.4" data-dec="1">0</span><span class="l">mm wall · TPU 95A</span></div>
+      <div class="cell acid"><span class="n">0</span><span class="l">glue, screws or tools</span></div>
+      <div class="cell"><span class="n" style="font-size:clamp(38px,8vw,72px)">104×87</span><span class="l">mm — sized for the AirPods Max ear cup</span></div>
+      <div class="cell"><span class="n">≈55</span><span class="l">grams per cover</span></div>
+      <div class="cell pink"><span class="n">6</span><span class="l">snap nubs inside the lip</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="files">
+  <div class="wrap">
+    <span class="plate">Scene_08 · files.zip</span>
+    <h2 class="big" style="font-size:clamp(54px,11vw,130px);margin-top:16px">Print it <span class="pk">yourself</span></h2>
+    <div class="files">
+      <div class="win file"><div class="tabs"><span class="on">01</span><span>FIRST</span></div><div class="body"><div class="name">fit_test.stl</div><div class="meta">14 g ring · ~40 min. Should click on firmly.</div><button class="btn acid" data-dl="fit">DOWNLOAD ▸</button></div></div>
+      <div class="win file"><div class="tabs"><span class="on">02</span><span>RIGHT</span></div><div class="body"><div class="name">cover_right.stl</div><div class="meta">Crown, button &amp; port stay open.</div><button class="btn acid" data-dl="right">DOWNLOAD ▸</button></div></div>
+      <div class="win file"><div class="tabs"><span class="on">03</span><span>LEFT</span></div><div class="body"><div class="name">cover_left.stl</div><div class="meta">Stem slot only.</div><button class="btn acid" data-dl="left">DOWNLOAD ▸</button></div></div>
+    </div>
+    <div class="slicer"><span>TPU 95A</span><span>0.16 MM</span><span>20–30 MM/S</span><span>100% INFILL</span><span>TREE SUPPORTS</span><span>OPENING DOWN</span></div>
+    <p class="note">Lite meshes (0.9 mm), built in your browser. Full 0.4 mm files or a resize for your cup: <a href="mailto:unrealitysergey@gmail.com?subject=SPIKE%20COVER%20files">unrealitysergey@gmail.com</a></p>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <details><summary>Will it hurt the noise cancelling?</summary><p>It covers some of the cup's microphones, so ANC and calls can get a bit worse. Pop it off for important calls.</p></details>
+    <details><summary>I don't have a printer</summary><p>Upload the STL to a print service, choose TPU (SLS if offered — cleanest spikes).</p></details>
+    <details><summary>Does it fit every AirPods Max?</summary><p>Modelled on the 104 × 87 × 34 mm cup. That's what the fit-test ring is for.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <span class="big">Spike <span class="pk">cover</span></span>
+  <span class="serif">by SEKTOR Ø</span>
+  <a class="btn acid" href="#files">STL OUT NOW ▸</a>
+  <canvas id="pxFoot" width="1" height="1" aria-label="SEKTOR Ø"></canvas>
+  <p class="small">Hamburg · 2026 · not affiliated with Apple</p><p class="demo">Concept demo — community activity, stock and checkout are simulated.</p>
+</footer>
+<div id="toast" role="status"></div>
+<div id="feedToasts" aria-live="polite"></div>
+<div id="buyBar"><div class="t"><b>SPIKE COVER · €39</b><span class="left">● <span id="leftN2">7</span> left</span> · <span id="cd2">02:14:33</span></div><button class="btn acid" data-buy>BUY NOW</button></div>
+<button id="chatFab" aria-label="Open live chat"><svg width="26" height="26" viewBox="0 0 24 24" fill="#060506"><path d="M4 4h16v11H8l-4 4z"/></svg><span class="n" id="unread">3</span></button>
+<div id="chat" role="dialog" aria-label="Live chat"><div class="hd"><div class="stack" id="chatStack"></div><div><b>#spike-cult</b><br><span style="color:var(--mute);font-size:11px"><span id="chatOn">214</span> in chat</span></div><button id="chatX" aria-label="Close chat">✕</button></div>
+  <div id="chatLog"></div><div class="typing" id="typing"></div><form id="cf"><input id="ci" placeholder="message the cult…" maxlength="120" aria-label="Chat message"><button>SEND</button></form></div>
+<div id="sheetBg"></div><div id="sheet" role="dialog" aria-label="Checkout"></div>
+<div id="err"></div>
+
+<script type="application/json" id="meshData">__MESH__</script>
+<script type="application/json" id="ppl">__PPL__</script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const errBox=$('#err');window.addEventListener('error',e=>{errBox.style.display='block';errBox.textContent='Error: '+e.message;});
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t;
+const eOut=t=>1-Math.pow(1-clamp(t),3),eIO=t=>{t=clamp(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dark=()=>matchMedia('(prefers-color-scheme: dark)').matches;
+const inkCol=()=>getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()||'#fff';
+
+/* ---------- pixel text (dot-matrix, like the film) ---------- */
+function pixel(cv,text,cell,color){const t=document.createElement('canvas'),x=t.getContext('2d');x.font='bold 11px Mono';const w=Math.ceil(x.measureText(text).width)+2;t.width=w;t.height=14;
+  x.font='bold 11px Mono';x.textBaseline='top';x.fillText(text,1,1);const d=x.getImageData(0,0,w,14).data;cv.width=w*cell;cv.height=14*cell;const y=cv.getContext('2d');y.fillStyle=color;
+  for(let j=0;j<14;j++)for(let i=0;i<w;i++)if(d[(j*w+i)*4+3]>110)y.fillRect(i*cell,j*cell,cell-1,cell-1);return cv;}
+
+/* ---------- layered type sculpture (hero) ---------- */
+function sculpt(el,text,layers){el.textContent='';el.style.color='transparent';el.appendChild(document.createTextNode(text));
+  const out=[];for(let i=0;i<layers;i++){const s=document.createElement('span');s.textContent=text;const t=i/(layers-1);
+    s.style.color=`rgb(${Math.round(lerp(42,255,t))},${Math.round(lerp(0,47,t))},${Math.round(lerp(24,179,t))})`;el.appendChild(s);out.push(s);}
+  const top=document.createElement('span');top.textContent=text;top.style.color='var(--ink)';el.appendChild(top);out.push(top);return out;}
+const scl=sculpt($('#sc1'),'SPIKE',14);
+
+/* ---------- mat4 ---------- */
+const M={mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;},
+ id(){const o=new Float32Array(16);o[0]=o[5]=o[10]=o[15]=1;return o;},T(x,y,z){const o=M.id();o[12]=x;o[13]=y;o[14]=z;return o;},Sc(s){const o=M.id();o[0]=o[5]=o[10]=s;return o;},
+ RX(a){const o=M.id(),c=Math.cos(a),s=Math.sin(a);o[5]=c;o[6]=s;o[9]=-s;o[10]=c;return o;},RY(a){const o=M.id(),c=Math.cos(a),s=Math.sin(a);o[0]=c;o[2]=-s;o[8]=s;o[10]=c;return o;},
+ chain(...m){return m.reduce((a,b)=>M.mul(a,b));},
+ persp(fy,as,n,f){const t=1/Math.tan(fy/2),o=new Float32Array(16);o[0]=t/as;o[5]=t;o[10]=(f+n)/(n-f);o[11]=-1;o[14]=2*f*n/(n-f);return o;},
+ look(e,c,u){let z=[e[0]-c[0],e[1]-c[1],e[2]-c[2]];let l=Math.hypot(...z);z=z.map(v=>v/l);let x=[u[1]*z[2]-u[2]*z[1],u[2]*z[0]-u[0]*z[2],u[0]*z[1]-u[1]*z[0]];l=Math.hypot(...x);x=x.map(v=>v/l);
+  const y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-(x[0]*e[0]+x[1]*e[1]+x[2]*e[2]),-(y[0]*e[0]+y[1]*e[1]+y[2]*e[2]),-(z[0]*e[0]+z[1]*e[1]+z[2]*e[2]),1]);}};
+
+/* ---------- geometry ---------- */
+function normals(pos,idx){const n=new Float32Array(pos.length);for(let i=0;i<idx.length;i+=3){const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3;
+  const ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2],vx=pos[c]-pos[a],vy=pos[c+1]-pos[a+1],vz=pos[c+2]-pos[a+2];const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+  for(const k of[a,b,c]){n[k]+=nx;n[k+1]+=ny;n[k+2]+=nz;}}for(let i=0;i<n.length;i+=3){const l=Math.hypot(n[i],n[i+1],n[i+2])||1;n[i]/=l;n[i+1]/=l;n[i+2]/=l;}return n;}
+function se(t,p){const c=Math.cos(t),s=Math.sin(t);return[Math.sign(c)*Math.pow(Math.abs(c),2/p),Math.sign(s)*Math.pow(Math.abs(s),2/p)];}
+function supGrid(A,B,D,zc,p,nu,nv){const pos=[],idx=[];for(let j=0;j<=nv;j++){const be=-Math.PI/2+Math.PI*j/nv,c=Math.max(0,Math.cos(be)),s=Math.sin(be),k=Math.pow(c,2/3),z=zc+D*Math.sign(s)*Math.pow(Math.abs(s),2/3);
+  for(let i=0;i<nu;i++){const e=se(i/nu*Math.PI*2,p);pos.push(A*e[0]*k,B*e[1]*k,z);}}for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*nu+i,b=j*nu+(i+1)%nu;idx.push(a,b,a+nu,b,b+nu,a+nu);}
+  const P=new Float32Array(pos),I=new Uint32Array(idx);return{pos:P,idx:I,nrm:normals(P,I)};}
+const GEO={};
+async function decode(d){const bin=Uint8Array.from(atob(d.b),c=>c.charCodeAt(0));
+  const buf=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const q=new Int16Array(buf,0,d.nv*3),pos=new Float32Array(d.nv*3);for(let i=0;i<pos.length;i++)pos[i]=q[i]/200;const idx=new Uint32Array(buf.slice(d.nv*6),0,d.nf*3);return{pos,idx};}
+
+/* ---------- WebGL viewer ---------- */
+const hexLin=h=>{const n=parseInt(h.slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255].map(v=>Math.pow(v,2.2));};
+const MAT={pink:{c:'#ff2f9a',m:0,r:.55,rc:'#ffb3df',s:22,k:.18},bone:{c:'#ece5da',m:0,r:.35,rc:'#ffffff',s:22,k:.15},void:{c:'#151517',m:0,r:1.3,rc:'#ff2fb3',s:40,k:.35},
+ alu:{c:'#c4c6cb',m:1,r:.15,rc:'#ffffff',s:60,k:.6},knit:{c:'#6d6c70',m:0,r:.1,rc:'#ffffff',s:4,k:.02},bed:{c:'#1b1b1e',m:0,r:0,rc:'#000000',s:10,k:.05,g:1}};
+for(const k in MAT){MAT[k].cl=hexLin(MAT[k].c);MAT[k].rcl=hexLin(MAT[k].rc);}
+const VS=`attribute vec3 aP;attribute vec3 aN;uniform mat4 uM,uVP;varying vec3 vW,vN,vL;void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=(uM*vec4(aN,0.)).xyz;vL=aP;gl_Position=uVP*w;}`;
+const FS=`precision highp float;uniform vec3 uCol,uRimCol,uEdge,uCam;uniform float uMetal,uRim,uShin,uSpec,uRevealOn,uReveal,uGrid;varying vec3 vW,vN,vL;
+void main(){if(uRevealOn>.5&&vL.z>uReveal)discard;vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 V=normalize(uCam-vW);
+vec3 L1=normalize(vec3(.45,.8,.65)),L2=normalize(vec3(-.8,.15,.35));float d1=max(dot(N,L1),0.),d2=max(dot(N,L2),0.),hemi=.5+.5*N.y;vec3 base=uCol;
+if(uGrid>.5){vec2 g=abs(fract(vW.xz/10.)-.5);float l=step(.46,max(g.x,g.y));base=mix(base,vec3(.06),l*.8);base*=1.-smoothstep(60.,115.,length(vW.xz))*.7;}
+vec3 H=normalize(L1+V);float sp=pow(max(dot(N,H),0.),uShin)*uSpec;vec3 diff=base*(.14+.2*hemi+.78*d1+.28*d2)+vec3(sp);vec3 R=reflect(-V,N);
+float env=.12+.75*smoothstep(-.3,.9,R.y)+1.1*exp(-pow((R.x-.55)*5.,2.))+.6*exp(-pow((R.x+.7)*6.,2.));vec3 c=mix(diff,base*env+vec3(sp*1.5),uMetal);
+float fr=pow(1.-max(dot(N,V),0.),3.);c+=uRimCol*fr*uRim;if(uRevealOn>.5){float e=smoothstep(uReveal-1.4,uReveal,vL.z);c=mix(c,uEdge*1.8,e);}
+c=c/(1.+c*.3);gl_FragColor=vec4(pow(c,vec3(1./2.2)),1.);}`;
+function Viewer(cv){
+  const gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:true});if(!gl)throw new Error('WebGL unavailable');gl.getExtension('OES_element_index_uint');
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;};
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+  const U={};['uM','uVP','uCol','uRimCol','uEdge','uCam','uMetal','uRim','uShin','uSpec','uRevealOn','uReveal','uGrid'].forEach(k=>U[k]=gl.getUniformLocation(pr,k));
+  const aP=gl.getAttribLocation(pr,'aP'),aN=gl.getAttribLocation(pr,'aN');const meshes={};
+  function up(g){const m={n:g.idx.length};m.p=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.p);gl.bufferData(gl.ARRAY_BUFFER,g.pos,gl.STATIC_DRAW);
+    m.nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.nb);gl.bufferData(gl.ARRAY_BUFFER,g.nrm,gl.STATIC_DRAW);m.i=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,g.idx,gl.STATIC_DRAW);return m;}
+  for(const k of['cover','cup','cush','bed'])meshes[k]=up(GEO[k]);
+  let VP,CAM;
+  return{cv,
+    begin(eye,tgt,fov){const dpr=Math.min(devicePixelRatio||1,2),w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+      gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);CAM=eye;VP=M.mul(M.persp(fov*Math.PI/180,w/h,5,5000),M.look(eye,tgt,[0,1,0]));},
+    draw(k,model,mat,reveal){const m=meshes[k];gl.uniformMatrix4fv(U.uM,false,model);gl.uniformMatrix4fv(U.uVP,false,VP);gl.uniform3fv(U.uCam,CAM);gl.uniform3fv(U.uCol,mat.cl);gl.uniform3fv(U.uRimCol,mat.rcl);
+      gl.uniform1f(U.uMetal,mat.m);gl.uniform1f(U.uRim,mat.r);gl.uniform1f(U.uShin,mat.s);gl.uniform1f(U.uSpec,mat.k);gl.uniform1f(U.uGrid,mat.g||0);gl.uniform1f(U.uRevealOn,reveal!==undefined?1:0);gl.uniform1f(U.uReveal,reveal||0);gl.uniform3fv(U.uEdge,hexLin('#39ff14'));
+      gl.bindBuffer(gl.ARRAY_BUFFER,m.p);gl.enableVertexAttribArray(aP);gl.vertexAttribPointer(aP,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.nb);gl.enableVertexAttribArray(aN);gl.vertexAttribPointer(aN,3,gl.FLOAT,false,0,0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.i);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0);},
+    proj(model,p){const m=M.mul(VP,model),x=p[0],y=p[1],z=p[2];const c=[m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[3]*x+m[7]*y+m[11]*z+m[15]];
+      return[(c[0]/c[2]*.5+.5)*cv.clientWidth,(1-(c[1]/c[2]*.5+.5))*cv.clientHeight];}};
+}
+const COVER_IN_CUP=M.T(0,0,-10);
+
+/* ---------- drag-rotate helper ---------- */
+function dragger(el){const s={rx:0,ry:0,vx:0,vy:0,last:-1e9,down:false,px:0,py:0};
+  el.addEventListener('pointerdown',e=>{s.down=true;s.px=e.clientX;s.py=e.clientY;s.last=performance.now();el.setPointerCapture(e.pointerId);});
+  el.addEventListener('pointermove',e=>{if(!s.down)return;const dx=e.clientX-s.px,dy=e.clientY-s.py;s.px=e.clientX;s.py=e.clientY;s.vy=dx*.008;s.vx=dy*.006;s.last=performance.now();});
+  const up=()=>{s.down=false;};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  s.step=auto=>{s.ry+=s.vy;s.rx=clamp(s.rx+s.vx,-.9,.9);s.vy*=.92;s.vx*=.85;if(!s.down&&performance.now()-s.last>2000&&!reduce)s.ry+=auto;};return s;}
+
+/* ---------- visibility ---------- */
+const vis=new Map();const io=new IntersectionObserver(es=>es.forEach(e=>{vis.set(e.target,e.isIntersecting);if(e.isIntersecting&&e.target.classList.contains('rv'))e.target.classList.add('in');}),{threshold:.12});
+$$('section,.rv').forEach(s=>io.observe(s));
+
+/* ---------- boot log ---------- */
+const bootLines=['> load spike_cover_R.stl','> spikes found: 185','> politeness: 0%'];let bootT=null;
+new IntersectionObserver(es=>{if(es[0].isIntersecting&&bootT===null)bootT=performance.now();},{threshold:.3}).observe($('#hook'));
+
+/* ---------- counters ---------- */
+const cio=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting||e.target.dataset.done)return;e.target.dataset.done=1;const el=e.target,to=+el.dataset.count,dec=+(el.dataset.dec||0),t0=performance.now();
+  (function f(){const k=reduce?1:eOut((performance.now()-t0)/1400);el.textContent=(to*k).toFixed(dec);if(k<1)requestAnimationFrame(f);})();}),{threshold:.5});
+$$('[data-count]').forEach(e=>cio.observe(e));
+
+/* ---------- STL download (built in the browser from the embedded mesh) ---------- */
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200);};
+function stl(g,name){const n=g.idx.length/3,buf=new ArrayBuffer(84+n*50),dv=new DataView(buf);const hd='SPIKE COVER by SEKTOR O';for(let i=0;i<hd.length;i++)dv.setUint8(i,hd.charCodeAt(i));dv.setUint32(80,n,true);
+  let o=84;const P=g.pos,I=g.idx;for(let t=0;t<n;t++){const a=I[t*3]*3,b=I[t*3+1]*3,c=I[t*3+2]*3;const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;dv.setFloat32(o,nx/l,true);dv.setFloat32(o+4,ny/l,true);dv.setFloat32(o+8,nz/l,true);o+=12;
+    for(const k of[a,b,c]){dv.setFloat32(o,P[k],true);dv.setFloat32(o+4,P[k+1],true);dv.setFloat32(o+8,P[k+2],true);o+=12;}o+=2;}
+  const url=URL.createObjectURL(new Blob([buf],{type:'model/stl'})),el=document.createElement('a');el.href=url;el.download=name;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('✓ '+name+' saved');}
+$$('[data-dl]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.dl;if(!GEO['dl_'+k])return toast('loading mesh…');stl(GEO['dl_'+k],k==='fit'?'fit_test.stl':`cover_${k}.stl`);}));
+
+/* ---------- print controls ---------- */
+const PR={p:0,play:!reduce,ang:0};if(reduce)PR.p=1;
+function setPlay(v){PR.play=v;const b=$('#play');b.textContent=v?'❚❚':'▶';b.setAttribute('aria-label',v?'Pause':'Play');}
+setPlay(PR.play);
+$('#play').addEventListener('click',()=>{if(PR.p>=1)PR.p=0;setPlay(!PR.play);});
+$('#scrub').addEventListener('input',e=>{setPlay(false);PR.p=e.target.value/1000;});
+{const c=$('#printCv');let d=null;c.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,lock:null};});
+ c.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(d.lock===null&&Math.hypot(dx,dy)>6){d.lock=Math.abs(dx)>Math.abs(dy);if(d.lock)c.setPointerCapture(e.pointerId);}
+   if(d.lock){setPlay(false);PR.p=clamp(PR.p+dx/(c.clientWidth*.9));d.x=e.clientX;}});
+ const end=()=>{d=null;};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);}
+
+/* ---------- main ---------- */
+(async()=>{
+  await document.fonts.ready;
+  pixel($('#pxLogo'),'SEKTOR Ø',3,inkCol());pixel($('#pxFoot'),'SEKTOR Ø',10,inkCol());
+  if(!('DecompressionStream' in window)){errBox.style.display='block';errBox.textContent='This browser cannot unpack the 3D model (needs iOS 16.4+ or a current Chrome/Firefox). The rest of the page works.';}
+  const D=JSON.parse($('#meshData').textContent);
+  const right=await decode(D.right);
+  // display mesh: same file, normals once
+  GEO.cover={pos:right.pos,idx:right.idx,nrm:normals(right.pos,right.idx)};GEO.dl_right=right;
+  Object.assign(GEO,{cup:supGrid(43.5,52,17,0,4.2,140,70),cush:supGrid(40.5,49,11,-24,4.0,120,36)});
+  const bp=new Float32Array([-130,0,-130,130,0,-130,130,0,130,-130,0,130]),bi=new Uint32Array([0,2,1,0,3,2]);GEO.bed={pos:bp,idx:bi,nrm:normals(bp,bi)};
+  decode(D.left).then(g=>GEO.dl_left=g);decode(D.fit).then(g=>GEO.dl_fit=g);
+
+  const hero=Viewer($('#heroCv')),pv=Viewer($('#printCv')),cfg=Viewer($('#cfgCv'));
+  const hd=dragger($('#heroCv')),cd=dragger($('#cfgCv'));hd.ry=0;cd.ry=-.6;
+  let mode='on',col='pink',ex=0;
+  $('#modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;$$('#modes button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+  $('#cols').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;col=['pink','bone','void'][+b.dataset.c];$$('#cols button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+  const t0=performance.now();
+  function frame(now){
+    const t=(now-t0)/1000;
+    $('#clock').textContent=[Math.floor(t/3600),Math.floor(t/60)%60,Math.floor(t)%60].map(v=>String(v).padStart(2,'0')).join(':');
+    // boot log
+    if(bootT!==null){const k=(now-bootT)/1000;$('#boot').textContent=bootLines.map((l,i)=>l.slice(0,Math.max(0,Math.floor((k-i*.55)*40)))).join('\n');}
+    // hero
+    if(vis.get($('#hero'))){
+      hd.step(0);const bob=reduce?0:Math.sin(t*1.3)*3,sway=reduce?0:Math.sin(t*.6)*.55;
+      hero.begin([0,0,320],[0,0,0],38);const m=M.chain(M.T(0,bob,0),M.RX(.14+hd.rx),M.RY(hd.ry+sway));hero.draw('cover',M.mul(m,COVER_IN_CUP),MAT.pink);
+      const k=reduce?1:.5+.5*Math.sin(t*1.1);scl.forEach((s,i)=>{const d=i/(scl.length-1)*(7+6*k);s.style.transform=`translate(${Math.cos(-.9)*d}px,${Math.sin(-.9)*d}px)`;});
+    }
+    // print: plays by itself; drag / slider scrubs; ▶ resumes
+    const dt=Math.min(.05,(now-(frame.last||now))/1000);frame.last=now;
+    if(PR.play&&!reduce){PR.p+=dt/7.5;if(PR.p>1.25)PR.p=0;}
+    if(vis.get($('#print'))){const pr=eIO(clamp(PR.p));PR.ang+=dt*.18;
+      const a=.6+PR.ang,dist=innerWidth<innerHeight?430:330;pv.begin([dist*Math.sin(a),dist*.62,dist*Math.cos(a)],[0,12,0],40);
+      pv.draw('bed',M.id(),MAT.bed);pv.draw('cover',M.RX(-Math.PI/2),MAT.pink,.3+42.2*pr);
+      $('#lyr').innerHTML=`LAYER <b class="ac">${String(Math.round(pr*260)).padStart(3,'0')}</b>/260`;$('#noz').textContent=`NOZZLE ${228+Math.round(Math.sin(t*4)*2)}°C · BED 50°C`;
+      if(document.activeElement!==$('#scrub'))$('#scrub').value=Math.round(clamp(PR.p)*1000);
+      $('#pt1').classList.toggle('off',PR.p<.86);$('#pt2').classList.toggle('off',PR.p<.93);}
+    // configurator
+    if(vis.get($('#config'))){cd.step(.004);ex+=((mode==='exp'?1:0)-ex)*.08;
+      cfg.begin([0,0,mode==='on'?330:mode==='exp'?420:280],[0,0,mode==='exp'?40*ex:0],38);const base=M.chain(M.RX(.18+cd.rx),M.RY(cd.ry));
+      if(mode!=='cover'){cfg.draw('cup',base,MAT.alu);cfg.draw('cush',base,MAT.knit);}
+      cfg.draw('cover',M.chain(base,M.T(0,0,110*ex),COVER_IN_CUP),MAT[col]);}
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})().catch(e=>{errBox.style.display='block';errBox.textContent='3D could not start: '+e.message;});
+
+/* autoplay loops only when visible (battery) */
+const vio=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting)v.play().catch(()=>{});else v.pause();}),{threshold:.2});
+$$('.loop video').forEach(v=>vio.observe(v));
+
+/* ================= community layer (concept demo — simulated) ================= */
+(()=>{
+const P=JSON.parse($('#ppl').textContent);const img=i=>'data:image/jpeg;base64,'+P.av[i];
+const U=[['vika.wild','Berlin'],['dj.omar','Hamburg'],['lu.pout','Paris'],['blondie.hh','Hamburg'],['sasha.zzz','Wien'],['marina.pool','Barcelona'],['kissy.k','London'],['mask.girl','Dubai'],['gym.chimp','Dubai'],['chef.nina','Milano'],['chips.queen','Berlin'],['linen.lea','Ibiza'],['office.anna','Warsaw']].map((u,i)=>({n:u[0],c:u[1],i}));
+const rnd=a=>a[Math.floor(Math.random()*a.length)],ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const avEl=(u,cls)=>`<img class="av ${cls||''}" src="${img(u.i)}" alt="">`;
+const COLS=['NEON PINK','BONE','VOID'];
+let ME={xp:0,name:'you'};
+function xp(n,el){ME.xp+=n;renderLB();const r=(el||document.body).getBoundingClientRect();const p=document.createElement('div');p.className='xpPop';p.textContent='+'+n+' XP';
+  p.style.left=(r.left+r.width/2-30)+'px';p.style.top=(el?r.top:innerHeight/2)+'px';document.body.appendChild(p);setTimeout(()=>p.remove(),1000);}
+// stacks
+const stack=(el,n,off)=>{$(el).innerHTML=U.slice(off,off+n).map(u=>avEl(u)).join('');};
+stack('#liveStack',3,0);stack('#cultStack',5,4);stack('#chatStack',3,8);
+// online counter random walk
+let online=1024,members=12480;setInterval(()=>{online=clamp(online+ri(-9,12),960,1120);$('#online').textContent=online.toLocaleString('de-DE').replace('.',' ');
+  $('#chatOn').textContent=Math.round(online/4.8);if(Math.random()<.3){members+=ri(1,3);$('#members').textContent=members.toLocaleString('de-DE').replace('.',' ');}},1600);
+// countdown + stock
+const end=Date.now()+(2*3600+14*60+33)*1000;let left=7;
+setInterval(()=>{const d=Math.max(0,end-Date.now())/1000,t=[Math.floor(d/3600),Math.floor(d/60)%60,Math.floor(d)%60].map(v=>String(v).padStart(2,'0')).join(':');$('#cd').textContent=$('#cd2').textContent=t;},1000);
+function setLeft(n){left=n;$('#leftN').textContent=$('#leftN2').textContent=n;$('#leftBar').style.width=(n/214*100*6)+'%';}
+setLeft(7);setInterval(()=>{$('#viewing').textContent=`${ri(64,118)} people have this in their cart`;},4000);
+// hero tracker popups pointing at the model
+const TR=[u=>`<b>${u.n}</b> just copped ${rnd(COLS)}<small>${u.c} · just now</small>`,u=>`<b>+${ri(12,60)} ❤</b> on this colourway<small>last 60 sec</small>`,u=>`<b>${u.n}:</b> "${rnd(['need this rn','printing tonight','my ears are ready','185 reasons to live'])}"<small>${u.c}</small>`,u=>`<b>${ri(3,9)} printers</b> running this file<small>right now</small>`];
+let ti=0;function track(){const st=$('.stage'),trk=$('#trk');if(!st)return;const u=rnd(U);trk.innerHTML=avEl(u)+'<div>'+TR[ti%TR.length](u)+'</div>';
+  const side=ti%2;const W=st.clientWidth,H=st.clientHeight;trk.style.left=side?'':'2%';trk.style.right=side?'2%':'';trk.style.top=side?'':(H*.22)+'px';trk.style.bottom=side?(H*.12)+'px':'';
+  trk.classList.add('on');requestAnimationFrame(()=>{const r=trk.getBoundingClientRect(),sr=st.getBoundingClientRect();const x1=(side?r.left:r.right)-sr.left,y1=r.top+r.height/2-sr.top,x2=W/2+(side?30:-30),y2=H/2+(side?20:-20);
+    const ln=$('#trackLine');ln.querySelector('path').setAttribute('d',`M${x1} ${y1} C ${(x1+x2)/2} ${y1}, ${(x1+x2)/2} ${y2}, ${x2} ${y2}`);ln.querySelector('circle').setAttribute('cx',x2);ln.querySelector('circle').setAttribute('cy',y2);ln.style.opacity=1;});
+  ti++;setTimeout(()=>{trk.classList.remove('on');$('#trackLine').style.opacity=0;},2600);}
+$('#trackLine').style.transition='opacity .3s';setTimeout(track,1200);setInterval(track,3600);
+// feed toasts
+const EV=[u=>{if(left>2&&Math.random()<.5)setLeft(left-1);return `🛒 <b>${u.n}</b> (${u.c}) bought <b>${rnd(COLS)}</b><br><small>${ri(2,40)}s ago</small>`},u=>`❤ <b>${u.n}</b> liked a post<br><small>the cult · now</small>`,u=>`💬 <b>${u.n}</b> commented<br><small>"${rnd(CM).slice(0,34)}…"</small>`,u=>`🖤 <b>${u.n}</b> joined the cult<br><small>member #${members+1}</small>`,u=>`🖨 <b>${u.n}</b> started a print<br><small>fit_test.stl · ${ri(8,40)} min left</small>`];
+function ft(){const box=$('#feedToasts');const u=rnd(U);const d=document.createElement('div');d.className='ft';d.innerHTML=avEl(u)+'<div>'+rnd(EV)(u)+'</div>';box.appendChild(d);
+  if(box.children.length>2)box.firstChild.remove();setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),400);},4200);}
+setTimeout(ft,3000);setInterval(ft,6500);
+// sticky buy bar after hero
+new IntersectionObserver(es=>{const on=!es[0].isIntersecting;$('#buyBar').classList.toggle('on',on);document.body.classList.toggle('barOn',on);}).observe($('#hero'));
+// UGC posts
+const CAP=['spike night 🖤','pink is a personality','dubai heat test ✓','chef mode, spikes on','pool day, ANC off','office? never heard of her'];
+$('#ugc').innerHTML=P.card.map((c,i)=>{const u=U[[0,7,9,11,2,12][i]];const L=ri(180,2400);
+  return `<div class="post"><img src="data:image/jpeg;base64,${c}" alt="${u.n} wearing the cult look" loading="lazy"><div class="who">${avEl(u)}${u.n}</div><span class="tag">${rnd(COLS)}</span>
+  <div class="act"><button data-like="${L}" aria-label="Like">❤ <span>${L}</span></button><button aria-label="Comments">💬 ${ri(8,90)}</button></div></div>`}).join('');
+$$('#ugc [data-like]').forEach(b=>b.addEventListener('click',e=>{const on=b.classList.toggle('liked');const s=b.querySelector('span');s.textContent=+s.textContent+(on?1:-1);if(on){xp(5,b);hearts(b);}}));
+setInterval(()=>{const bs=$$('#ugc [data-like] span');const s=rnd(bs);s.textContent=+s.textContent+ri(1,4);},900);
+function hearts(el){const p=el.closest('.post');for(let k=0;k<5;k++){const h=document.createElement('span');h.className='burstH';h.textContent=rnd(['❤','🖤','💗']);h.style.left=(20+Math.random()*60)+'%';h.style.bottom=(30+Math.random()*20)+'px';h.style.animationDelay=k*.08+'s';p.appendChild(h);setTimeout(()=>h.remove(),1300);}}
+// live comments
+var CM=['my AirPods finally have a personality','printed mine in void, my cat is scared of me now','bus driver asked if they are legal','the snap sound >>>','fit test ring = best 14 g of my life','neon pink or nothing','wore them to a funeral. no regrets','my ex texted me after seeing these','printing set #3 for the whole squad','bone colourway is criminally underrated','ANC slightly worse, aura 1000% better','SEKTOR Ø please drop a phone case next','Berghain bouncer nodded. first time ever','first print failed, second one ate the bed. worth it','is this a cult? asking for a friend… already joined','my printer screamed for 6 hours. legend','they stab back 🗡','TPU 95A supremacy','wearing them on the U-Bahn = personal space x3','grandma asked for a pair'];
+const cbox=$('#comments');function addC(u,txt,me){const d=document.createElement('div');d.className='cm';const L=me?0:ri(0,60);
+  d.innerHTML=(me?`<span class="av" style="background:var(--acid)"></span>`:avEl(u))+`<div class="body"><span class="nm">${me?'you':u.n}${me||Math.random()<.25?'<span class="badge">'+(me?'NEW CULTIST':'TOP SPIKER')+'</span>':''}</span> ${txt.replace(/</g,'&lt;')}
+  <div class="meta"><span>${me?'now':ri(1,59)+'s'}</span><button aria-label="Like comment">❤ <span>${L}</span></button><button>reply</button></div></div>`;
+  cbox.prepend(d);if(cbox.children.length>30)cbox.lastChild.remove();const lb=d.querySelector('.meta button');lb.addEventListener('click',()=>{const on=lb.classList.toggle('liked');const s=lb.querySelector('span');s.textContent=+s.textContent+(on?1:-1);if(on)xp(5,lb);});}
+CM.slice(0,6).forEach(c=>addC(rnd(U),c));
+setInterval(()=>{$('#typingC').textContent=rnd(U).n+' is typing…';setTimeout(()=>addC(rnd(U),rnd(CM)),1400);},5200);
+setInterval(()=>{const s=rnd($$('#comments .meta button span'));if(s)s.textContent=+s.textContent+1;},700);
+$('#cform').addEventListener('submit',e=>{e.preventDefault();const v=$('#cin').value.trim();if(!v)return;addC(null,v,true);$('#cin').value='';xp(20,$('#cform'));
+  setTimeout(()=>addC(rnd(U),rnd(['welcome to the cult 🖤','based','this ^','real one','spike gang says hi'])),1800);});
+// leaderboard
+const LB=[[7,9840],[3,8710],[10,7655],[1,6120],[5,5980]];
+function renderLB(){const rows=LB.map(([i,x])=>({u:U[i],x})).concat([{me:1,x:ME.xp}]).sort((a,b)=>b.x-a.x);
+  $('#lb').innerHTML=rows.map((r,k)=>`<div class="rw ${r.me?'me':''}"><span class="rk">${k+1}</span>${r.me?'<span class="av" style="background:var(--acid)"></span>':avEl(r.u)}<span>${r.me?'YOU':r.u.n}</span><span class="xp">${r.x.toLocaleString('de-DE')} XP</span></div>`).join('');}
+renderLB();setInterval(()=>{const r=rnd(LB);r[1]+=ri(5,40);renderLB();},3000);
+// chat
+const CH=['who is printing tonight?','drop closes soon 😮‍💨','just copped pink','void gang 🖤','tree supports or die','pics or it didn\'t happen','anyone in hamburg wanna meet?','they look insane irl','my printer is at layer 180/260 lets gooo','bone > everything','ok i\'m buying two','who else got stopped on the street lol','someone made a matching keychain 👀','SEKTOR Ø when merch'];
+const log=$('#chatLog');let unread=3;
+function cmsg(u,t,me){const d=document.createElement('div');d.className='msg'+(me?' me':'');d.innerHTML=(me?'':avEl(u))+`<div class="bb">${me?'':'<small>'+u.n+'</small>'}${t.replace(/</g,'&lt;')}</div>`;log.appendChild(d);
+  if(log.children.length>60)log.firstChild.remove();log.scrollTop=log.scrollHeight;if(!me&&!$('#chat').classList.contains('open')){unread++;$('#unread').textContent=unread;}}
+for(let k=0;k<5;k++)cmsg(rnd(U),rnd(CH));unread=3;$('#unread').textContent=3;
+setInterval(()=>{const u=rnd(U);$('#typing').textContent=u.n+' is typing…';setTimeout(()=>{$('#typing').textContent='';cmsg(u,rnd(CH));},1200);},3800);
+$('#chatFab').addEventListener('click',()=>{const o=$('#chat').classList.toggle('open');if(o){unread=0;$('#unread').textContent=0;log.scrollTop=log.scrollHeight;}});
+$('#chatX').addEventListener('click',()=>$('#chat').classList.remove('open'));
+$('#cf').addEventListener('submit',e=>{e.preventDefault();const v=$('#ci').value.trim();if(!v)return;cmsg(null,v,true);$('#ci').value='';xp(20,$('#cf'));
+  setTimeout(()=>cmsg(rnd(U),rnd(['haha yes','welcome in 🖤','which colour?','facts','+1','send pics'])),1500);});
+// checkout sheet (simulated)
+const sheet=$('#sheet'),bg=$('#sheetBg');let col=0;
+function openSheet(){col=0;sheet.innerHTML=`<div class="grab"></div><h3>DROP 001 <span class="pk">checkout</span></h3>
+  <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0" id="sc">${COLS.map((c,i)=>`<button class="chip" aria-pressed="${i===0}" data-i="${i}"><span class="dot" style="background:${['#ff2f9a','#ece5da','#151517'][i]}"></span>${c}</button>`).join('')}</div>
+  <div class="ln"><span>SPIKE COVER · pair</span><span>€39</span></div><div class="ln"><span>Shipping · Hamburg print farm</span><span>€0</span></div><div class="ln"><b>TOTAL</b><b>€39</b></div>
+  <div class="ln" style="border:0;color:var(--pink)"><span>🔥 only ${left} left · ${ri(40,90)} people checking out</span></div>
+  <div class="pays"><button class="btn pay" data-p>Apple Pay</button><button class="btn ghost" data-p>Card</button></div><p class="fine">Concept demo — no payment is taken.</p>`;
+  sheet.classList.add('on');bg.classList.add('on');
+  sheet.querySelector('#sc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;col=+b.dataset.i;sheet.querySelectorAll('#sc button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+  sheet.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{b.textContent='processing…';setTimeout(done,1100);}));}
+function done(){setLeft(Math.max(1,left-1));members++;sheet.innerHTML=`<div class="grab"></div><div class="done"><span class="big">You're <span class="pk">in.</span></span><p style="margin:12px 0 18px">Cult member <b>#${members.toLocaleString('de-DE')}</b> · ${COLS[col]} pair is in the print queue.</p><button class="btn acid" id="sx">BACK TO THE CULT</button><p class="fine">Concept demo — no payment is taken.</p></div>`;
+  $('#sx').addEventListener('click',closeSheet);xp(500,$('#sx'));boom();addC(null,'just joined DROP 001 🖤 '+COLS[col],true);}
+function closeSheet(){sheet.classList.remove('on');bg.classList.remove('on');}
+bg.addEventListener('click',closeSheet);document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();$('#chat').classList.remove('open');}});
+$$('[data-buy]').forEach(b=>b.addEventListener('click',openSheet));
+function boom(){if(reduce)return;for(let k=0;k<28;k++){const s=document.createElement('div');s.className='spark';s.textContent=rnd(['✦','🖤','💗','✶']);s.style.left=innerWidth/2+'px';s.style.top=innerHeight*.45+'px';
+  const a=Math.random()*6.28,r=120+Math.random()*220;s.style.setProperty('--dx',Math.cos(a)*r+'px');s.style.setProperty('--dy',Math.sin(a)*r+'px');s.style.color=rnd(['#ff2fb3','#39ff14','#ffe94a']);document.body.appendChild(s);setTimeout(()=>s.remove(),1200);}}
+})();
+
+</script>
+</body>
+</html>

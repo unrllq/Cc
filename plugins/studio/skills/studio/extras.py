@@ -1,4 +1,4 @@
-"""moves / mocap / import-anim / manim / mc / gocrazy — commands behind studio.py"""
+"""moves / mocap / import-anim / manim / mc — commands behind studio.py"""
 import glob, json, os, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.realpath(__file__))
 MOVES = os.path.expanduser(os.environ.get('STUDIO_MOVES', os.path.join(HERE, 'moves')))
@@ -12,6 +12,30 @@ def merged_body(S, kitdir):
     p = S.HOME + '/body.json'
     json.dump(b, open(p, 'w'), separators=(',', ':'))
     return p, b
+
+
+def with_moves(S, kitdir, face=False):
+    """own moves present → a mirror of the kit (links) with the merged body.json; the kit itself stays untouched"""
+    if not glob.glob(MOVES + '/*.json') and not face:
+        return kitdir
+    d = S.HOME + '/adriana-moves'
+    shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(d + '/assets')
+    for f in os.listdir(kitdir):
+        if f not in ('assets', '.git', '__pycache__'):
+            (shutil.copy if f.endswith('.py') else os.symlink)(f'{kitdir}/{f}', f'{d}/{f}')
+    for f in os.listdir(kitdir + '/assets'):
+        if f != 'body.json':
+            os.symlink(f'{kitdir}/assets/{f}', f'{d}/assets/{f}')
+    shutil.copy(merged_body(S, kitdir)[0], d + '/assets/body.json')
+    os.remove(d + '/engine')
+    shutil.copytree(kitdir + '/engine', d + '/engine')
+    h = d + '/engine/render.html'
+    s = open(h, encoding='utf-8').read()
+    if face and 'lookAt:camera.position,' not in s:
+        sys.exit('[studio] движок Адрианы изменился: некуда подключить --arkit')
+    open(h, 'w', encoding='utf-8').write(s.replace('lookAt:camera.position,', 'lookAt:camera.position,arkit:F.ak,', 1))
+    return d
 
 
 def rig(S):
@@ -57,42 +81,3 @@ def dispatch(a, S):
     elif a.cmd == 'mc':
         S.setup(['motion-canvas'])
         S.run(['node', HERE + '/motion-canvas/render.mjs', S.HOME + '/mc'] + a.args)
-    elif a.cmd == 'gocrazy':
-        gocrazy(a, S)
-
-
-def gocrazy(a, S):
-    """GoCrazy with the extra modules: a working copy in ~/studio/gocrazy, the installed skill is not modified"""
-    S.setup(['js'])
-    src = os.path.expanduser('~/gocrazy-src/skills/gocrazy')               # the branch is newer than the packaged skill
-    if not os.path.exists(src + '/render.cjs'):
-        S.run(['git', 'clone', '-q', '--depth', '1', '-b', 'gocrazy', 'https://github.com/unrllq/cc', os.path.expanduser('~/gocrazy-src')])
-    dst = S.HOME + '/gocrazy'
-    shutil.copytree(src, dst, dirs_exist_ok=True, ignore=shutil.ignore_patterns('*.mp4', '__pycache__'))
-    for f in glob.glob(src + '/assets/host/*.mp4'):
-        t = dst + '/assets/host/' + os.path.basename(f)
-        if not os.path.exists(t):
-            os.symlink(f, t)
-    v = dst + '/runtime/vendor'
-    os.makedirs(v, exist_ok=True)
-    for f in ('gsap', 'SplitText', 'MorphSVGPlugin', 'DrawSVGPlugin', 'ScrambleTextPlugin', 'CustomEase', 'Flip'):
-        shutil.copy(f'{S.NM}/gsap/dist/{f}.min.js', v)
-    shutil.copy(S.NM + '/lottie-web/build/player/lottie.min.js', v)
-    shutil.copy(S.NM + '/@rive-app/canvas/rive.js', v)
-    shutil.copy(S.NM + '/@rive-app/canvas/rive.wasm', v)
-    shutil.copy(HERE + '/gocrazy/modules_gsap.js', dst + '/runtime/modules_gsap.js')
-    h = dst + '/runtime/index.html'
-    s = open(h, encoding='utf-8').read()
-    if 'modules_gsap.js' not in s:
-        tags = ''.join(f'<script src="vendor/{f}"></script>\n' for f in sorted(os.listdir(v)) if f.endswith('.js') and f != 'gsap.min.js')
-        tags = '<script src="vendor/gsap.min.js"></script>\n' + tags + '<script src="modules_gsap.js"></script>\n'
-        i = s.index('props3d.js')
-        i = s.index('</script>', i) + len('</script>')
-        s = s[:i] + '\n' + tags + s[i:]
-        open(h, 'w', encoding='utf-8').write(s)
-    r = dst + '/render.cjs'
-    s = open(r, encoding='utf-8').read()
-    if '/* studio */' not in s:                                       # lottie / rive `src` = a file in JOB
-        s = s.replace("const uses3d", "for (const it of tl.items) if (/^(lottie|rive)$/.test(it.type) && it.src) it.url = '/__fs' + path.resolve(job, it.src); /* studio */\nconst uses3d", 1)
-        open(r, 'w', encoding='utf-8').write(s)
-    S.run([sys.executable, dst + '/gocrazy.py'] + a.args)

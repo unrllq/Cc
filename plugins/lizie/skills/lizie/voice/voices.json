@@ -1,0 +1,9 @@
+{
+ "lizie": {
+  "file": "lizie.wav",
+  "lang": "ru",
+  "ref_text": "Привет, это Лизи. Сегодня расскажу кое-что интересное, так что не листай дальше и досмотри до конца.",
+  "design": "female, young adult, high pitch; seed 11",
+  "whisper": "female, young adult, high pitch, whisper"
+ }
+}
