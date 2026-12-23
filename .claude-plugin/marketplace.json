@@ -8,6 +8,11 @@
       "name": "adriana",
       "source": "./plugins/adriana",
       "description": "Адриана — говорящая 3D-девушка с телом: сценарий → озвученный MP4 (липсинк, мимика, танцы, камера, субтитры)."
+    },
+    {
+      "name": "studio",
+      "source": "./plugins/studio",
+      "description": "UNRL STUDIO: Blender/Godot для Адрианы и Лизи, GSAP/Lottie/Rive для GoCrazy, Manim, Motion Canvas, мокап, импорт анимаций."
     }
   ],
   "metadata": {

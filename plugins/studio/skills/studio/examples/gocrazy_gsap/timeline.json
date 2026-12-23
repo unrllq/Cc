@@ -1,0 +1,161 @@
+{
+ "name": "gsap_demo",
+ "fps": 30,
+ "duration": 8,
+ "crf": 16,
+ "items": [
+  {
+   "type": "bg",
+   "color": "paper",
+   "at": 0,
+   "until": 3
+  },
+  {
+   "type": "gtext",
+   "text": "НОВЫЙ",
+   "fx": "rise",
+   "size": 300,
+   "x": 120,
+   "y": 130,
+   "at": 0.1,
+   "until": 2.9
+  },
+  {
+   "type": "gtext",
+   "text": "ДВИЖОК",
+   "fx": "flip",
+   "size": 300,
+   "x": 120,
+   "y": 450,
+   "color": "alt",
+   "at": 0.5,
+   "until": 2.9
+  },
+  {
+   "type": "gmorph",
+   "paths": [
+    "M50 88 C20 62 8 46 8 30 C8 14 20 6 32 6 C41 6 47 11 50 18 C53 11 59 6 68 6 C80 6 92 14 92 30 C92 46 80 62 50 88 Z",
+    "M58 4 L18 56 L46 56 L38 96 L82 40 L54 40 Z",
+    "M50 5 L61 38 L96 38 L68 59 L79 93 L50 72 L21 93 L32 59 L4 38 L39 38 Z"
+   ],
+   "x": 1330,
+   "y": 120,
+   "w": 460,
+   "h": 460,
+   "at": 0.3,
+   "until": 2.9,
+   "hold": 0.25,
+   "dur": 0.55,
+   "color": "acc"
+  },
+  {
+   "type": "lottie",
+   "src": "ball.json",
+   "x": 1400,
+   "y": 640,
+   "w": 330,
+   "h": 330,
+   "at": 0,
+   "until": 3
+  },
+  {
+   "type": "gtrans",
+   "kind": "stairs",
+   "mid": 3,
+   "at": 2.3,
+   "until": 3.7,
+   "z": 80
+  },
+  {
+   "type": "bg",
+   "color": "dark",
+   "at": 3,
+   "until": 6
+  },
+  {
+   "type": "gtext",
+   "text": "РАССЫПАЛСЯ",
+   "fx": "scatter",
+   "size": 230,
+   "x": 120,
+   "y": 180,
+   "color": "paper",
+   "at": 3.2,
+   "until": 5.9
+  },
+  {
+   "type": "gtext",
+   "text": "ДОСТУП ОТКРЫТ",
+   "fx": "scramble",
+   "font": "Sans",
+   "weight": 800,
+   "size": 110,
+   "x": 130,
+   "y": 500,
+   "color": "acc",
+   "at": 3.6,
+   "until": 5.9
+  },
+  {
+   "type": "gdraw",
+   "paths": [
+    "M50 5 L61 38 L96 38 L68 59 L79 93 L50 72 L21 93 L32 59 L4 38 L39 38 Z",
+    "M50 88 C20 62 8 46 8 30 C8 14 20 6 32 6 C41 6 47 11 50 18 C53 11 59 6 68 6 C80 6 92 14 92 30 C92 46 80 62 50 88 Z"
+   ],
+   "stroke": 1.5,
+   "color": "alt",
+   "x": 1300,
+   "y": 520,
+   "w": 460,
+   "h": 460,
+   "at": 3.5,
+   "until": 5.9
+  },
+  {
+   "type": "gtrans",
+   "kind": "liquid",
+   "mid": 6,
+   "at": 5.3,
+   "until": 6.7,
+   "z": 80,
+   "color": "alt"
+  },
+  {
+   "type": "bg",
+   "color": "acc",
+   "at": 6,
+   "until": 8
+  },
+  {
+   "type": "gsap",
+   "at": 6,
+   "until": 8,
+   "html": "<div class='c'>GSAP</div><div class='r'></div>",
+   "css": ".c{position:absolute;left:120px;top:300px;font:800 420px Sans;letter-spacing:-.05em;color:#0a0a0a}.r{position:absolute;left:130px;top:800px;width:1500px;height:40px;background:#0a0a0a;transform-origin:0 50%}",
+   "tl": [
+    {
+     "sel": ".c",
+     "vars": {
+      "split": "chars",
+      "yPercent": 60,
+      "opacity": 0,
+      "rotation": 20,
+      "stagger": 0.06,
+      "duration": 0.8,
+      "ease": "elastic.out(1,.6)"
+     },
+     "at": 6.2
+    },
+    {
+     "sel": ".r",
+     "vars": {
+      "scaleX": 0,
+      "duration": 1,
+      "ease": "expo.inOut"
+     },
+     "at": 6.4
+    }
+   ]
+  }
+ ]
+}

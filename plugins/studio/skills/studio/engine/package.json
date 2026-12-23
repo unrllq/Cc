@@ -1,0 +1,1 @@
+{"private":true,"dependencies":{"gsap":"3.15.1","lottie-web":"5.13.0","@rive-app/canvas":"2.61.0","@gltf-transform/core":"^4","@gltf-transform/extensions":"^4","@gltf-transform/functions":"^4","meshoptimizer":"*"}}
