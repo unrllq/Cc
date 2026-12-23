@@ -10,7 +10,7 @@ if ext == 'bvh':
 elif ext == 'fbx':
     bpy.ops.import_scene.fbx(filepath=src, automatic_bone_orientation=False)
 else:
-    bpy.ops.import_scene.gltf(filepath=src)
+    bpy.ops.import_scene.gltf(filepath=src, guess_original_bind_pose=False)
 sc = bpy.context.scene
 arms = [o for o in bpy.data.objects if o.type == 'ARMATURE' and o.animation_data and o.animation_data.action] or sys.exit('в файле нет скелета с анимацией')
 arm = max(arms, key=lambda o: len(o.data.bones))
@@ -21,8 +21,14 @@ for s, rx in (('Left', r'(left|l_|_l$|\.l$|^l)'), ('Right', r'(right|r_|_r$|\.r$
 names = [b.name for b in arm.data.bones if b.name]
 key = lambda n: re.sub(r'\s+', '', n.split(':')[-1]).lower()
 roles, used = {}, set()
+CC = {'hip': 'Hips', 'waist': 'Spine', 'spine01': 'Spine1', 'spine02': 'Spine2', 'necktwist01': 'Neck', 'head': 'Head'}                      # Character Creator / Adriana herself (Cascadeur round trip)
+for a, s in (('l', 'Left'), ('r', 'Right')):
+    CC |= {f'{a}_{k}': s + v for k, v in {'clavicle': 'Shoulder', 'upperarm': 'Arm', 'forearm': 'ForeArm', 'hand': 'Hand', 'thigh': 'UpLeg', 'calf': 'Leg', 'foot': 'Foot', 'toebase': 'ToeBase'}.items()}
+for n in names:
+    m = re.match(r'cc_base_(.+?)(_\d+)?$', key(n)); r = m and CC.get(m[1])
+    if r and r not in roles: roles[r] = n; used.add(n)
 for role in S:                                                      # exact Mixamo names first, then patterns
-    hit = next((n for n in names if key(n) == role.lower()), None)
+    hit = None if role in roles else next((n for n in names if key(n) == role.lower()), None)
     if hit: roles[role] = hit; used.add(hit)
 for role, p in S.items():
     if role in roles: continue

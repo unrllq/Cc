@@ -37,7 +37,7 @@ description: UNRL STUDIO — новые движки для роликов Се�
 
 ### Отдать наружу
 - `--blend p.blend`: проект Blender с ключами камеры, фокуса и света для ручной доводки.
-- `--fbx p.fbx`: анимация для Unreal, Cascadeur, Maya.
+- `--fbx p.fbx`: анимация для Unreal, Cascadeur, Maya. Поправленный FBX возвращается через `import-anim` (кости Character Creator распознаются).
 - `studio.py alpha <out>_work -o layer.mov`: ProRes 4444 с прозрачностью для After Effects (рендерить с `@stage: none`).
 
 ### Мокап

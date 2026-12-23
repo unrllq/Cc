@@ -1,5 +1,5 @@
 """UNRL STUDIO — Blender renderer for baked.glb + cam.json.
-python render.py WORK [--frames 0,40] [--samples 24] [--stage none|studio|neon] [--scale 1.0] [--device auto|cpu] [--blend out.blend] [--fbx out.fbx]"""
+python render.py WORK [--samples 24] [--stage none|studio|neon] [--scale 1.0] [--device auto|cpu] [--blend out.blend] [--fbx out.fbx]"""
 import argparse, json, math, os, sys, time
 import bpy
 from mathutils import Matrix, Vector
@@ -17,7 +17,7 @@ log = lambda *x: print('[blender]', *x, flush=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 sc.render.fps = meta['fps']
-bpy.ops.import_scene.gltf(filepath=os.path.join(W, 'baked.glb'))
+bpy.ops.import_scene.gltf(filepath=os.path.join(W, 'baked.glb'), guess_original_bind_pose=False)
 C = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))      # three (Y up) -> blender (Z up)
 P = lambda v: C @ Vector(v)
 sc.frame_start, sc.frame_end = 0, len(cams) - 1

@@ -87,12 +87,13 @@ async function bake() {
   for (const i of meta.hidden) nodes[i].setMesh(null);
   const n = frames.length, K = Math.max(n, 2), pad = (a, c) => { if (n > 1) return a; const o = new Float32Array(c * 2); o.set(a); o.set(a, c); return o; };
   const time = doc.createAccessor().setType('SCALAR').setArray(Float32Array.from({ length: K }, (_, i) => i / meta.fps)).setBuffer(buf);
-  const anim = doc.createAnimation('take');
+  const anim = doc.createAnimation('take'), joints = new Set(R.listSkins().flatMap(s => s.listJoints()));
   const add = (node, pathName, type, arr, c) => {
     const a = pad(arr, c); let vary = false; for (let i = c; i < a.length && !vary; i++) if (Math.abs(a[i] - a[i % c]) > 1e-6) vary = true;
     const setter = { translation: 'setTranslation', rotation: 'setRotation', scale: 'setScale', weights: 'setWeights' }[pathName];
-    node[setter](Array.from(a.slice(0, c)));
-    if (!vary) return;
+    if (joints.has(node)) {                                                                    // bones keep the kit's bind pose as rest: Unreal / Cascadeur / import-anim need it
+      const r0 = node['get' + setter.slice(3)](); if (!vary && r0.every((v, i) => Math.abs(v - a[i]) < 1e-5)) return;
+    } else { node[setter](Array.from(a.slice(0, c))); if (!vary) return; }
     const s = doc.createAnimationSampler().setInput(time).setOutput(doc.createAccessor().setType(type).setArray(a).setBuffer(buf)).setInterpolation('LINEAR');
     anim.addSampler(s).addChannel(doc.createAnimationChannel().setTargetNode(node).setTargetPath(pathName).setSampler(s));
   };
